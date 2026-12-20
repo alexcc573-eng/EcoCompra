@@ -25,3 +25,13 @@
 - Se añadió un enlace desde la aplicación hacia la página pública.
 - No se modificó la rama `main`.
 - No se agregaron claves API ni servicios de pago.
+
+
+## 2026-12-20 — Panel de evidencia ISO en fichas de producto
+
+- Añadido un bloque de certificaciones y normas ambientales en la ficha detallada de cada producto.
+- Diferencia ISO 14001 (sistema de gestión de la organización) de una certificación del artículo individual.
+- Explica ISO 14020 e ISO 14025 sin presentarlas como sellos automáticos.
+- Incluye acceso a IAF CertSearch y documentación oficial de ISO.
+- Estado conservador: «Sin certificado verificado para este modelo» cuando no hay número, alcance y vigencia contrastados; no interpreta la falta de datos como ausencia de certificación.
+- La consulta automática con API de certificación queda pendiente; el panel enlaza al registro público para verificación manual.

@@ -45,3 +45,12 @@
 3. Diseñar endpoints Workers con validación y autorización.
 4. Implementar primero fuentes de datos legales y verificables.
 5. Añadir autenticación y controles de privacidad antes de guardar datos personales en servidor.
+
+
+## EcoCertify — panel ISO inicial
+
+1. Revisar el bloque «Certificaciones y normas ambientales» dentro de la ficha detallada del producto.
+2. Comprobar el fabricante identificado y buscarlo en IAF CertSearch o solicitar el certificado al fabricante.
+3. Para una futura verificación automática, integrar una API o fuente autorizada y contrastar titular, sede, alcance, estándar, organismo certificador/acreditación y vigencia.
+4. Añadir registros de EPD conforme a ISO 14025 desde programas verificables; no confundir una declaración ambiental con certificación ISO 14001.
+5. No cambiar el estado a verificado basándose solo en palabras clave, logos o texto comercial.

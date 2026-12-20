@@ -1455,6 +1455,25 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
 .web-discovery-empty{grid-column:1/-1;margin:.25rem 0;color:var(--muted,#64756b);font-size:.9rem;line-height:1.5}
 @media(max-width:600px){.web-discovery{padding:1rem}.web-discovery-grid{grid-template-columns:1fr}}
 
+
+.iso-evidence{border:1px solid #d5e4d8;border-radius:18px;padding:20px;background:linear-gradient(145deg,#f6fbf6,#fff);margin:20px 0}
+.iso-evidence-heading{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.iso-evidence-heading h3{margin:0 0 4px;color:#153b29}
+.iso-evidence-heading p,.iso-evidence-status p{margin:0;color:#607267;font-size:.9rem;line-height:1.5}
+.iso-evidence-icon{display:grid;place-items:center;min-width:46px;height:46px;border-radius:13px;background:#e1f0e5;color:#1b6840;font-weight:850;letter-spacing:-.04em}
+.iso-evidence-status{display:flex;gap:10px;padding:14px;border:1px solid #eadfbd;border-radius:13px;background:#fffaf0;margin-bottom:14px}
+.iso-status-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#c18a27;margin-top:6px}
+.iso-evidence-status strong{display:block;color:#6c4c12;margin-bottom:4px}
+.iso-evidence-facts{display:grid;gap:10px;margin:0}
+.iso-evidence-facts>div{padding:10px 0;border-bottom:1px solid #e7eee8}
+.iso-evidence-facts dt{font-weight:750;color:#294b37;margin-bottom:3px}
+.iso-evidence-facts dd{margin:0;color:#5e6e63;font-size:.9rem;line-height:1.5}
+.iso-evidence-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+.iso-evidence-actions a{font-size:.88rem}
+.iso-evidence-note,.iso-evidence-source{font-size:.82rem;color:#647469;line-height:1.5;margin:14px 0 0}
+.iso-evidence a{ text-underline-offset:3px }
+@media(max-width:520px){.iso-evidence{padding:15px}.iso-evidence-actions{align-items:stretch;flex-direction:column}.iso-evidence-actions a{width:100%;text-align:center}}
+
 </style>
 </head>
 <body>
@@ -9474,6 +9493,32 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     }).join("")+'</div>';
   }
 
+  function isoEvidenceMarkup(product) {
+    const manufacturer = String(product.brand || product.manufacturer || "").trim();
+    const safeManufacturer = esc(manufacturer || "Fabricante no identificado");
+    const certSearch = "https://www.cert-search.org/";
+    const iso14001 = "https://www.iso.org/standard/14001";
+    const isoFamily = "https://www.iso.org/standards/popular/iso-14000-family";
+    const isoCertification = "https://www.iso.org/certification.html";
+    return `<section class="iso-evidence" aria-labelledby="iso-evidence-title">
+      <div class="iso-evidence-heading"><span class="iso-evidence-icon" aria-hidden="true">ISO</span><div><h3 id="iso-evidence-title">Certificaciones y normas ambientales</h3><p>Revisión de evidencia disponible para este producto y su fabricante.</p></div></div>
+      <div class="iso-evidence-status"><span class="iso-status-dot" aria-hidden="true"></span><div><strong>Sin certificado verificado para este modelo</strong><p>Esto no significa que el fabricante no esté certificado: todavía no contamos con un número de certificado y un alcance comprobables para este producto.</p></div></div>
+      <dl class="iso-evidence-facts">
+        <div><dt>Fabricante o marca identificada</dt><dd>${safeManufacturer}</dd></div>
+        <div><dt>ISO 14001 · Gestión ambiental</dt><dd>Se certifica el sistema de gestión de una organización o sede, no este artículo de forma automática.</dd></div>
+        <div><dt>ISO 14020 · Etiquetas y declaraciones ambientales</dt><dd>Marco para comunicar atributos ambientales; no constituye por sí solo un sello de aprobación del producto.</dd></div>
+        <div><dt>ISO 14025 · Declaraciones ambientales tipo III</dt><dd>Puede respaldar declaraciones ambientales de producto (EPD) verificadas y basadas en análisis de ciclo de vida.</dd></div>
+      </dl>
+      <div class="iso-evidence-actions">
+        <a class="secondary-button" href="${certSearch}" target="_blank" rel="noopener noreferrer">Buscar certificado del fabricante ↗</a>
+        <a class="text-button" href="${iso14001}" target="_blank" rel="noopener noreferrer">Qué verifica ISO 14001 ↗</a>
+        <a class="text-button" href="${isoFamily}" target="_blank" rel="noopener noreferrer">Familia ISO 14000 ↗</a>
+      </div>
+      <p class="iso-evidence-note">Para marcar una certificación como verificada, EcoCompra deberá contrastar el número, titular, sede, alcance, organismo certificador, acreditación y vigencia. ISO no emite certificados.</p>
+      <p class="iso-evidence-source">Criterio: <a href="${isoCertification}" target="_blank" rel="noopener noreferrer">guía oficial de certificación de ISO</a>.</p>
+    </section>`;
+  }
+
   function showDetails(product, status="") {
     const offers=groupShoppingOffers(datedOffers(product.offers));
     const facts=product.specs.filter(f=>f.value!=null);
@@ -9487,6 +9532,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       <section><h3>Características</h3>${facts.length?`<dl class="spec-snapshot">${facts.map(f=>
         `<div><dt>${esc(f.label||f.key)}</dt><dd>${specValue(f)} ${esc(f.note||"")} ${f.sourceUrl?link(f.sourceUrl,"Fuente"):""}</dd></div>`).join("")}</dl>`:'<p>Las tiendas aún no han publicado especificaciones para esta variante.</p>'}</section>
       ${product.footprint||impact.energy.annualKwh!=null?`<section><h3>Impacto documentado</h3>${product.footprint?`<p><b>${esc(formattedNumber.format(product.footprint.value))} kg CO₂e</b> · ${esc(product.footprint.scope||"")} ${link(product.footprint.sourceUrl,"Fuente")}</p>`:""}${impact.energy.annualKwh!=null?`<p>Electricidad en uso · ${link(impact.energy.sourceUrl,formattedNumber.format(impact.energy.annualKwh)+" kWh/año")}</p>`:""}${climateText(impact)}</section>`:""}
+      ${isoEvidenceMarkup(product)}
       ${buyer.historyMarkup(product)}${devices.sourceConstruction(product,{asSection:true})}
       <details><summary>Buscar este modelo en otras tiendas y marketplaces</summary><div class="related-items">${otherShops.map(m=>link(m.url,m.name)).join("")}</div></details>
       ${alternativesMarkup(suggestions(product,new Set([product.id])))}`;
