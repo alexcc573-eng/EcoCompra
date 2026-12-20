@@ -21,7 +21,7 @@ La búsqueda directa de Promart, plazaVea, Oechsle, Coolbox y Metro no necesita 
 
 ## 3. Prueba física en Android
 
-El APK debug actualizado se está generando en [GitHub Actions 50687969020](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687969020). Cuando termine, descarga el artefacto `ecocompra-android-debug` de esa ejecución. El APK anterior no incluye la búsqueda web restaurada ni el proxy de tiendas corregido.
+El APK debug actualizado 0.20.0 ya se generó correctamente en [GitHub Actions 50687886973](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687886973). Descarga el artefacto `ecocompra-android-debug` (ID `17391366175`, 8.1 MB). Este APK incluye el panel de búsqueda web y el proxy de tiendas corregido.
 
 Probar:
 1. Instalar el APK actualizado.
