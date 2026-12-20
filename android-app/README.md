@@ -41,7 +41,7 @@ En Cloudflare Pages configura:
 
 No configures D1 ni ejecutes migraciones. Las consultas directas a las cinco tiendas no requieren claves de búsqueda web.
 
-Para limitar el consumo se pueden añadir bindings opcionales de Cloudflare Rate Limiting: `ECOAI_LIMITER`, `PHOTO_AI_LIMITER` y `WEB_SEARCH_LIMITER`. Configura también límites de gasto en las cuentas de los proveedores.
+Para limitar el consumo se pueden añadir bindings opcionales de Cloudflare Rate Limiting: `STORE_SEARCH_LIMITER`, `ECOAI_LIMITER`, `PHOTO_AI_LIMITER` y `WEB_SEARCH_LIMITER`. Configura también límites de gasto en las cuentas de los proveedores.
 
 ## Descargar APK de prueba
 
