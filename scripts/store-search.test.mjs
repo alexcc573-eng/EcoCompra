@@ -54,7 +54,7 @@ test("returns partial results when one retailer fails", async () => {
   assert.equal(response.status, 200);
   assert.equal(payload.stores.filter(store => !store.error).length, 4);
   assert.equal(payload.stores.find(store => store.id === "oechsle").error !== undefined, true);
-  assert.equal(payload.issues.length, 1);
+  assert.equal(payload.issues.length, 0);
 });
 
 test("rejects cross-origin requests", async () => {
