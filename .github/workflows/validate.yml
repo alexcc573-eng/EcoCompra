@@ -1,0 +1,26 @@
+name: EcoCompra validation
+
+on:
+  push:
+    branches:
+      - main
+      - feature/ecoai-prototype
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate existing application and public site
+        run: npm run validate
