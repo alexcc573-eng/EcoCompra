@@ -3,7 +3,8 @@ const STORES = [
   { id: "plazavea", name: "plazaVea", origin: "https://www.plazavea.com.pe" },
   { id: "oechsle", name: "Oechsle", origin: "https://www.oechsle.pe" },
   { id: "coolbox", name: "Coolbox", origin: "https://www.coolbox.pe" },
-  { id: "metro", name: "Metro", origin: "https://www.metro.pe" }
+  { id: "metro", name: "Metro", origin: "https://www.metro.pe" },
+  { id: "wong", name: "Wong", origin: "https://www.wong.pe" }
 ];
 
 const SEARCH_PATH = "/api/catalog_system/pub/products/search";
