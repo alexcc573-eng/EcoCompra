@@ -20,7 +20,7 @@
     "@capacitor/app": "^8.1.0",
     "@capacitor/camera": "^8.1.0",
     "@capacitor/core": "^8.1.0",
-    "@capacitor/browser": "^8.1.0",
+    "@capacitor/browser": "^8.0.5",
     "capacitor-native-ocr": "^0.2.0",
     "@capacitor-mlkit/image-labeling": "^8.2.2"
   },
