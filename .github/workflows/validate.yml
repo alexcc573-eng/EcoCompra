@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/ecoai-prototype
+      - feature/android-app
   pull_request:
     branches:
       - main
@@ -26,3 +27,5 @@ jobs:
         run: npm run validate
       - name: Test EcoVision photo-recognition API
         run: npm run test:photo
+      - name: Test ECOAI agent API
+        run: npm run test:ecoai
