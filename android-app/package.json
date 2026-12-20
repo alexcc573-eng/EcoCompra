@@ -1,6 +1,6 @@
 {
   "name": "ecocompra-android",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,7 +19,10 @@
     "@capacitor/android": "^8.1.0",
     "@capacitor/app": "^8.1.0",
     "@capacitor/camera": "^8.1.0",
-    "@capacitor/core": "^8.1.0"
+    "@capacitor/core": "^8.1.0",
+    "@capacitor/browser": "^8.1.0",
+    "capacitor-native-ocr": "^0.2.0",
+    "@capacitor-mlkit/image-labeling": "^8.2.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.1.0",
