@@ -27,7 +27,7 @@ if (Capacitor.isNativePlatform()) {
     if (init.signal?.aborted) throw new DOMException("La consulta fue cancelada.", "AbortError");
     let data = init.body;
     if (data instanceof URLSearchParams) data = data.toString();
-    if (typeof data === "string" && /application\\/json/i.test(headers["content-type"] || "")) {
+    if (typeof data === "string" && /application\/json/i.test(headers["content-type"] || "")) {
       try { data = JSON.parse(data); } catch {}
     }
     const result = await CapacitorHttp.request({
@@ -61,6 +61,8 @@ if (Capacitor.isNativePlatform()) {
 
   window.ECOCOMPRA_PLATFORM = "android";
   window.ECOCOMPRA_MOBILE_READY = true;
+  const ecoAiMode = document.getElementById("ecoai-mode");
+  if (ecoAiMode) ecoAiMode.textContent = "ECOAI local · sin nube";
 
   const style = document.createElement("style");
   style.textContent = `
