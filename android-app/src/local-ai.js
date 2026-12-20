@@ -147,7 +147,8 @@ export function extractLocalPhotoQuery(ocrText, labels = []) {
   const brand = brands.find(name => normalized.includes(normalize(name))) || "";
   const modelPattern = /\b(?:[A-Z]{1,5}[- ]?\d{2,}[A-Z0-9-]*|(?:Galaxy|Redmi|POCO|iPhone|ThinkPad|IdeaPad|WH[- ]?1000XM|WF[- ]?1000XM)\s*[A-Z0-9.+ -]{1,24})\b/i;
   const modelMatch = joined.match(modelPattern);
-  const model = modelMatch ? modelMatch[0].trim().replace(/\s+/g, " ") : "";
+  const rawModel = modelMatch ? modelMatch[0].trim().replace(/\s+/g, " ") : "";
+  const model = brand && normalize(rawModel).startsWith(normalize(brand)) ? rawModel.slice(brand.length).trim() : rawModel;
   const labelList = (Array.isArray(labels) ? labels : []).filter(item => item && Number(item.confidence) >= 0.45)
     .slice(0, 6).map(item => String(item.text || "").trim()).filter(Boolean);
   const labelText = normalize(labelList.join(" "));
