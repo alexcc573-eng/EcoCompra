@@ -18,7 +18,7 @@ EcoCompra mantiene `index.html` como interfaz y lógica compartida.
 
 ## 2. Búsqueda directa desde Android
 
-El puente nativo `android-app/src/mobile-bridge.js` expone `ECOCOMPRA_HTTP_FETCH`, implementado con `CapacitorHttp.request`. Así Android realiza solicitudes HTTPS desde su propio stack de red y no depende de CORS del WebView.
+El puente nativo `android-app/src/mobile-bridge.js` llama a `EcoRetailPlugin` mediante `registerPlugin("EcoRetail")`. El plugin Java utiliza `HttpURLConnection` desde el teléfono. Replica el mecanismo de red del APK 0.14 y evita depender de CORS del WebView. No existe un servidor de EcoCompra en esa ruta.
 
 Catálogos VTEX públicos consultados directamente:
 - Promart.
