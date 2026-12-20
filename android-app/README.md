@@ -8,7 +8,7 @@ Esta aplicación empaqueta la interfaz existente de EcoCompra. No crea una segun
 
 ## Arquitectura Android: sin servidor propio ni base de datos
 
-En Android, las búsquedas salen directamente del teléfono hacia las fuentes públicas de cada comercio mediante un plugin Android propio que usa `HttpURLConnection` directamente desde el teléfono, igual que el puente nativo del APK 0.14:
+En Android, las búsquedas salen directamente del teléfono hacia las fuentes públicas de cada comercio mediante `EcoRetailPlugin`, un puente nativo que usa `HttpURLConnection` en el propio teléfono, siguiendo el mecanismo del APK 0.14 que compartiste:
 
 - No consulta Cloudflare Pages Functions ni ninguna API propia.
 - No requiere Cloudflare D1, Firebase, Supabase ni una base de datos propia.
