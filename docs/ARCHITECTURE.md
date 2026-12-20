@@ -12,49 +12,69 @@
 - Recursos vectoriales en `assets/`.
 - Consultas externas realizadas desde el navegador, sujetas a CORS y políticas de cada proveedor.
 
-### Ausencias observadas
+### Ausencias generales
 
-No se encontró en el repositorio auditado:
-- API backend propia.
-- Esquema SQL o migraciones D1.
-- Binding Cloudflare D1 en configuración versionada.
-- Sistema de autenticación general.
-- Colas o tareas programadas.
-- Proveedor de IA configurado.
-- Conectores de tiendas implementados como servicios de servidor.
+La aplicación todavía no dispone de un backend general, autenticación de usuarios, conectores comerciales server-side, tareas programadas ni persistencia completa de productos. La auditoría inicial de la rama no encontró esos componentes. La función EcoVision que se describe a continuación es el primer endpoint específico y no equivale a una API de dominio completa.
 
-## 2. Estructura de esta primera evolución
+## 2. Estructura relevante
 
 ```text
 /
-├── index.html                 # EcoCompra App existente (se conserva)
+├── index.html
 ├── manifest.webmanifest
 ├── sw.js
-├── assets/
-│   └── icon.svg
+├── functions/
+│   └── api/
+│       └── recognize-product.js
+├── migrations/
+│   └── 0001_ai_usage.sql
+├── scripts/
+│   ├── validate.mjs
+│   ├── validate-site.mjs
+│   └── photo-recognition.test.mjs
 ├── web/
-│   ├── index.html             # Nueva página pública
+│   ├── index.html
 │   └── assets/
 │       ├── site.css
 │       └── site.js
-├── docs/
-│   ├── MASTER_PLAN.md
-│   ├── PROJECT_STATE.md
-│   ├── ARCHITECTURE.md
-│   ├── DECISIONS.md
-│   ├── CHANGELOG.md
-│   ├── NEXT_STEPS.md
-│   ├── API_SETUP.md
-│   └── TEST_REPORT.md
-├── scripts/
-│   ├── validate.mjs
-│   └── validate-site.mjs
-├── .github/workflows/
-│   └── validate.yml
-└── AGENTS.md
+└── docs/
 ```
 
-## 3. Arquitectura objetivo
+## 3. EcoVision — flujo implementado
+
+1. La interfaz permite tomar una fotografía o seleccionar un archivo.
+2. El navegador muestra una vista previa y comprime la imagen a JPEG antes de enviarla.
+3. Si el navegador admite BarcodeDetector, intenta leer EAN/UPC localmente y envía el código como pista opcional.
+4. La interfaz envía la imagen al endpoint `POST /api/recognize-product`.
+5. Cloudflare Pages Functions valida origen, método, tamaño, tipo de imagen, límites de uso y configuración.
+6. El endpoint consulta la tabla D1 `ai_usage`, calcula el hash de la IP y registra la solicitud.
+7. La Responses API de OpenAI analiza la imagen con `gpt-6-luna`.
+8. El endpoint normaliza la respuesta para devolver nombre, marca, modelo, categoría, búsqueda sugerida, texto visible, observaciones y confianza estimada.
+9. La interfaz muestra el resultado para revisión y permite editar la búsqueda antes de consultar tiendas.
+
+### Contrato del endpoint
+
+- Ruta: `POST /api/recognize-product`.
+- Entrada JSON: `image` (data URL JPEG/PNG/WEBP), `barcode` opcional.
+- Salida: `{ ok: true, product, usage }` o un error con código estable.
+- Secret: `OPENAI_API_KEY`.
+- Variables: `PHOTO_AI_ENABLED`, `PHOTO_AI_HOURLY_LIMIT`, `PHOTO_AI_DAILY_LIMIT`.
+- Binding D1: `ECOCOMPRA_DB`.
+- Tabla: `ai_usage`.
+
+### Límites y privacidad
+
+- Máximo de imagen procesada: 2 MB; el cliente reduce la resolución a un máximo de 1600 px por lado.
+- Máximo del archivo original en el navegador: 15 MB.
+- Límite inicial: 8 solicitudes por hora por IP anonimizada y 50 globales por día.
+- No se almacenan fotografías ni prompts completos en D1.
+- Se registra el consumo de tokens y un coste estimado.
+- La fotografía se transmite al proveedor para el análisis. `store: false` evita guardar la respuesta como objeto de Responses, pero no sustituye la revisión de las políticas de datos del proveedor.
+- Los resultados visuales no prueban especificaciones internas, autenticidad, certificaciones ni impacto ambiental.
+
+La activación en producción depende de configurar y comprobar el binding D1, el secreto y el despliegue de Pages.
+
+## 4. Arquitectura objetivo
 
 Separar el sistema en capas:
 
@@ -66,21 +86,18 @@ Separar el sistema en capas:
 6. **Tareas programadas:** actualización autorizada de ofertas, historial y alertas.
 7. **Observabilidad:** errores, tiempos, límites y consumo de IA.
 
-## 4. Selección tecnológica
+## 5. Selección tecnológica
 
 La selección final debe seguir la compatibilidad y el costo real:
 - Cloudflare Pages para servir el sitio y la PWA.
-- Cloudflare Workers para endpoints server-side cuando corresponda.
+- Cloudflare Pages Functions / Workers para endpoints server-side.
 - Cloudflare D1 como opción inicial de base de datos relacional de bajo costo, sujeto a verificar bindings y límites.
 - PostgreSQL/Supabase como alternativa si el modelo de datos, autenticación o consultas requieren capacidades que D1 no cubra adecuadamente.
 - JavaScript modular para la evolución gradual del cliente.
 - GitHub Actions para validaciones automáticas.
-- Chart.js u otra librería ligera para gráficos cuando se implemente historial.
 - Adaptadores desacoplados para modelos de IA y fuentes comerciales.
 
-No introducir una dependencia o servicio de pago sin una justificación y autorización.
-
-## 5. Datos y trazabilidad
+## 6. Datos y trazabilidad
 
 Cada oferta debe incluir como mínimo:
 - producto y variante exacta;
@@ -93,7 +110,7 @@ Cada oferta debe incluir como mínimo:
 
 Los datos ambientales deben guardar método, unidad, alcance, fuente, fecha y cobertura. Las certificaciones deben distinguir titular, organismo, alcance, ubicación y vigencia.
 
-## 6. Seguridad
+## 7. Seguridad
 
 - Secretos solo en variables protegidas del servidor.
 - Nunca insertar claves privadas en HTML, JavaScript del navegador o Git.
