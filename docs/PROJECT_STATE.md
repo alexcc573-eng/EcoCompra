@@ -2,26 +2,36 @@
 
 **Fecha de corte:** 20 de diciembre de 2026  
 **Rama de trabajo:** `feature/ecoai-prototype`  
-**Rama principal:** `main` (sin modificar en esta entrega)  
-**Versión declarada en package.json:** 0.16.0
+**Rama principal:** `main` (sin modificar)  
+**Versión de esta rama:** 0.18.0
 
-## Auditoría del repositorio
+## Implementación EcoVision
+
+- [x] Endpoint `POST /api/recognize-product` en Cloudflare Pages Functions.
+- [x] Integración de análisis de imágenes mediante Responses API y `gpt-6-luna`.
+- [x] Compresión de fotografías en el navegador y vista previa.
+- [x] Integración en la pantalla Escanear y acceso rápido desde la búsqueda.
+- [x] Resultado visual con marca/modelo/categoría, observaciones, confianza estimada y búsqueda editable.
+- [x] Lectura local opcional de códigos EAN/UPC como señal complementaria.
+- [x] Migración D1 para registrar tokens, coste estimado y estado de solicitudes.
+- [x] Validación de origen, formato, tamaño, límites y errores.
+- [x] Pruebas automatizadas del endpoint.
+- [x] Workflow de GitHub Actions ampliado para ejecutar las pruebas.
+- [ ] Verificar GitHub Actions en la rama actual.
+- [ ] Configurar binding D1 `ECOCOMPRA_DB` en Cloudflare Pages.
+- [ ] Aplicar la migración en la base remota.
+- [ ] Configurar el secreto `OPENAI_API_KEY` y las variables de activación.
+- [ ] Verificar despliegue real y probar con fotografías reales en móvil/escritorio.
+
+La implementación está versionada, pero no se declara activa en producción mientras falten las comprobaciones de Cloudflare.
+
+## Auditoría inicial del repositorio
 
 Repositorio: `alexcc573-eng/EcoCompra`
 
-Permisos disponibles: lectura, escritura y administración del repositorio.
+La rama principal conserva la aplicación original. Esta evolución se desarrolla de forma aislada en `feature/ecoai-prototype`.
 
-### Estructura verificada en main
-
-- `index.html`: aplicación existente, aproximadamente 620 KB y 10 953 líneas; contiene estilos y lógica JavaScript inline.
-- `manifest.webmanifest`: manifiesto PWA.
-- `sw.js`: service worker con caché básica.
-- `assets/icon.svg`: icono vectorial.
-- `scripts/validate.mjs`: compila sintácticamente los bloques JavaScript inline con `vm.Script`.
-- `docs/PRODUCT-ROADMAP.md`: hoja de ruta inicial.
-- `README.md`, `package.json`, `LICENSE`, `.gitignore`.
-
-### Funciones visibles en el código existente
+### Funciones existentes identificadas
 
 - Búsqueda y exploración del catálogo.
 - Comparación de productos y precios.
@@ -34,33 +44,30 @@ Permisos disponibles: lectura, escritura y administración del repositorio.
 
 Estas funciones se han identificado en el código; no se certifica aquí que todas las fuentes externas respondan en producción.
 
-### Limitaciones detectadas
+## Limitaciones conocidas
 
-- La aplicación está concentrada en un HTML monolítico con CSS y JavaScript inline.
-- `package.json` no declara dependencias ni una suite de pruebas automatizadas de producto.
-- El validador existente comprueba sintaxis de scripts inline; no equivale a 169 pruebas funcionales.
-- El uso de localStorage aparece en varias partes; no se encontró una capa de autenticación o backend general en los archivos revisados.
-- Las consultas externas dependen de CORS, APIs y políticas de terceros.
-- No se encontró configuración de Cloudflare Workers/D1 ni binding de base de datos en el repositorio auditado.
-- El manifiesto existía, pero no estaba enlazado desde el head de la aplicación.
-- La política CSP inicial no declaraba explícitamente manifest-src ni worker-src.
+- La aplicación principal todavía concentra gran parte de su CSS y JavaScript en un HTML monolítico.
+- El backend general, autenticación y conectores de tiendas server-side siguen pendientes.
+- EcoVision depende de que Cloudflare Pages despliegue la carpeta `functions/` y tenga el binding y los secretos configurados.
+- El reconocimiento visual es orientativo y puede equivocarse; el usuario debe revisar marca, modelo y variante.
+- La salida visual no verifica autenticidad, materiales internos, certificaciones ISO, impacto ambiental, precios ni disponibilidad.
+- Las consultas a tiendas dependen de CORS, APIs y políticas de terceros.
 
-## Trabajo de esta rama
+## Estructura verificada y añadida
 
-- [x] Crear la rama `feature/ecoai-prototype`.
-- [x] Revisar README, package.json, index, manifest, service worker y hoja de ruta.
-- [x] Crear una página pública independiente en `web/`.
-- [x] Preparar enlace desde la web pública hacia la aplicación.
-- [x] Preparar enlace desde la aplicación hacia la web pública.
-- [ ] Ejecutar validación en GitHub Actions.
-- [ ] Verificar despliegue/preview en Cloudflare Pages.
-- [ ] Revisar visualmente en móvil y escritorio.
-- [ ] Confirmar instalación PWA después del cambio de manifiesto.
+- `index.html`: aplicación principal.
+- `web/`: página pública independiente.
+- `functions/api/recognize-product.js`: endpoint EcoVision.
+- `migrations/0001_ai_usage.sql`: tabla de uso de IA.
+- `scripts/photo-recognition.test.mjs`: pruebas del endpoint.
+- `scripts/validate.mjs` y `scripts/validate-site.mjs`: validadores.
+- `.github/workflows/validate.yml`: validación y pruebas automáticas.
+- `sw.js`: caché PWA v0.18.
 
-## Infraestructura remota
+## Reglas de trabajo
 
-El historial de conversación menciona un proyecto Pages y una base D1 denominada `ecocompra-db`. Esta auditoría del repositorio no pudo verificar la configuración del panel Cloudflare ni confirmar un binding desde el código. Se requiere validar ambos antes de declarar backend conectado.
-
-## Estado de la versión publicada
-
-No se ha confirmado que Cloudflare Pages esté conectado a esta rama de GitHub. Los cambios en esta rama no deben considerarse publicados hasta verificar un deployment exitoso y probar la URL resultante.
+- No modificar `main` sin una revisión explícita.
+- No publicar claves API ni credenciales.
+- No declarar despliegue exitoso sin consultar el estado real.
+- No afirmar que las pruebas pasan hasta verificar el workflow.
+- No inventar precios, certificaciones, datos ambientales ni resultados de búsqueda.
