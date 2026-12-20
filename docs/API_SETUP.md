@@ -89,6 +89,7 @@ No agregues `ECOCOMPRA_DB`, no crees una base D1 y no ejecutes migraciones.
 ### Control de consumo sin base de datos
 
 Los endpoints aceptan bindings opcionales de Cloudflare Rate Limiting:
+- `STORE_SEARCH_LIMITER`.
 - `ECOAI_LIMITER`.
 - `PHOTO_AI_LIMITER`.
 - `WEB_SEARCH_LIMITER`.
