@@ -52,6 +52,12 @@
 - [ ] Instalar y probar cámara, galería, navegación, búsqueda y comparador en un teléfono físico.
 - [ ] Ajustar icono, splash y firma release antes de publicar.
 
+## Validación automatizada
+
+- [x] GitHub Actions [50687802040](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687802040): validación del sitio y pruebas de EcoVision, ECOAI, tiendas, búsqueda web y estado de servicios, todas aprobadas.
+- [ ] Compilación APK de la versión 0.20.0: workflow [50687801941](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687801941) en ejecución al corte.
+- [ ] Pruebas de instalación y uso en teléfono Android físico.
+
 ## Configuración externa pendiente
 
 Para activar todas las funciones inteligentes y búsqueda ampliada:
