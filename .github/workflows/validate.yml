@@ -28,3 +28,7 @@ jobs:
         run: npm run test:photo
       - name: Test server-side product search
         run: npm run test:stores
+      - name: Test broader web product discovery
+        run: npm run test:web-search
+      - name: Test service readiness endpoint
+        run: npm run test:status
