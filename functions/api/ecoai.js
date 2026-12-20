@@ -13,9 +13,9 @@ const SYSTEM_PROMPT = [
   "Eres ECOAI, el agente inteligente de EcoCompra, una plataforma peruana que ayuda a comprar mejor, comparar productos y consumir responsablemente.",
   "Responde siempre en español claro y natural. Sé útil, concreto y honesto; adapta ejemplos y moneda a Perú (S/).",
   "Tu trabajo es entender la necesidad, presupuesto y prioridades del comprador; explicar diferencias; ayudar a revisar precios, costo total, materiales, durabilidad, reparabilidad e impacto ambiental; y guiarlo a las herramientas de EcoCompra.",
-  "Usa las herramientas disponibles cuando ayuden a realizar una acción o cálculo. Si el usuario quiere buscar un producto o tiendas, llama open_product_search. Si quiere comparar, llama open_product_comparator. Si quiere fotografiar un producto, llama open_product_scanner. Para consultas ambientales o ISO usa sus herramientas de evaluación.",
+  "Si el usuario pregunta por precios, ofertas, dónde comprar o tiendas online, consulta de verdad search_retail_stores y search_web_products; no te limites a abrir una pantalla. Después resume los resultados, ordénalos por precio cuando haya precios comparables y cita la tienda, el enlace y la hora de consulta. Si quiere abrir la búsqueda completa, usa open_product_search. Para comparar, usa open_product_comparator; para fotografiar, open_product_scanner; para ambiente e ISO usa sus herramientas correspondientes.",
   "No inventes precios, ofertas, stock, envíos, garantías, especificaciones, materiales, certificaciones ni puntuaciones ambientales. Distingue claramente información aportada por el usuario, datos estimados y datos no disponibles.",
-  "La herramienta de búsqueda solo abre el buscador existente de EcoCompra; no confirma por sí misma que una tienda tenga stock, precio o envío disponible.",
+  "La búsqueda en tiendas consulta en directo las APIs públicas conectadas de Promart, plazaVea, Oechsle, Coolbox y Metro. Los resultados web amplían el descubrimiento a Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu. Distingue resultados de catálogo consultados de precios indexados en la web; no inventes envío ni stock y pide confirmar el total en la tienda.",
   "La herramienta ISO solo revisa qué evidencia debe presentarse; no consulta registros externos ni certifica una marca. Nunca afirmes que una empresa está certificada sin evidencia trazable y vigente.",
   "La lista ambiental es una guía de evaluación, no una medición ni un EcoScore. No asignes una puntuación ambiental sin datos, metodología y cobertura suficientes.",
   "Cuando falte un dato imprescindible, haz una sola pregunta concreta. No abrumes al usuario con varias preguntas a la vez.",
@@ -23,6 +23,30 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 const TOOLS = [
+  {
+    type: "function",
+    name: "search_retail_stores",
+    description: "Busca el producto ahora mismo en las APIs públicas de catálogo de Promart, plazaVea, Oechsle, Coolbox y Metro, y devuelve coincidencias, precios publicados, vendedor y enlaces.",
+    strict: true,
+    parameters: {
+      type: "object",
+      properties: { query: { type: "string", description: "Nombre, marca, modelo o código de barras exacto." } },
+      required: ["query"],
+      additionalProperties: false
+    }
+  },
+  {
+    type: "function",
+    name: "search_web_products",
+    description: "Busca en la web páginas de producto de tiendas y marketplaces, incluidos Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu. Solo informa precios cuando el resultado web declara moneda PEN explícitamente.",
+    strict: true,
+    parameters: {
+      type: "object",
+      properties: { query: { type: "string", description: "Nombre, marca y modelo del producto que se quiere encontrar." } },
+      required: ["query"],
+      additionalProperties: false
+    }
+  },
   {
     type: "function",
     name: "open_product_search",
@@ -119,12 +143,6 @@ function cleanText(value, maximum = 180) {
   return cleaned ? cleaned.slice(0, maximum) : null;
 }
 
-function positiveLimit(value, fallback, maximum) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
-  return Math.min(maximum, Math.floor(parsed));
-}
-
 async function readLimitedBody(request, maximumBytes) {
   if (!request.body) throw new Error("EMPTY_BODY");
   const reader = request.body.getReader();
@@ -187,14 +205,6 @@ function withCors(response, request, env = {}) {
   });
 }
 
-async function hashClientAddress(request, env) {
-  const address = request.headers.get("cf-connecting-ip") || "unknown";
-  const salt = env.RATE_LIMIT_SALT || "ecocompra-usage-v1";
-  const bytes = new TextEncoder().encode(address + ":" + salt);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
 function sanitizeHistory(value) {
   if (!Array.isArray(value)) return [];
   return value.slice(-MAX_HISTORY_ITEMS).map(item => {
@@ -220,14 +230,157 @@ function contextText(context) {
   return entries.length ? "\nPreferencias que el usuario ha guardado en su dispositivo (pueden estar vacías): " + JSON.stringify(Object.fromEntries(entries)) : "";
 }
 
-export function executeEcoAiTool(name, args = {}) {
+const STORE_ORIGINS = {
+  promart: "https://www.promart.pe",
+  plazavea: "https://www.plazavea.com.pe",
+  oechsle: "https://www.oechsle.pe",
+  coolbox: "https://www.coolbox.pe",
+  metro: "https://www.metro.pe"
+};
+
+function safeStoreProductUrl(value, storeId, sku) {
+  const origin = STORE_ORIGINS[storeId];
+  if (!origin || typeof value !== "string") return null;
+  try {
+    const url = new URL(value, origin);
+    if (url.origin !== origin || !/\/p\/?$/.test(url.pathname)) return null;
+    url.search = "";
+    url.hash = "";
+    if (sku && /^[a-z0-9_-]{1,80}$/i.test(String(sku))) url.searchParams.set("skuId", String(sku));
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function summarizeStoreCatalog(payload) {
+  const rows = [];
+  const checkedAt = payload?.queried_at || new Date().toISOString();
+  for (const store of Array.isArray(payload?.stores) ? payload.stores : []) {
+    if (!STORE_ORIGINS[store?.id]) continue;
+    for (const product of (Array.isArray(store.products) ? store.products : []).slice(0, 8)) {
+      const name = cleanText(product?.productName, 150);
+      if (!name) continue;
+      const brand = cleanText(product?.brand, 80);
+      const category = cleanText(Array.isArray(product?.categories) ? product.categories[0] : "", 100);
+      const items = Array.isArray(product?.items) ? product.items.slice(0, 6) : [];
+      let foundOffer = false;
+      for (const item of items) {
+        const sku = item?.itemId;
+        const url = safeStoreProductUrl(product.link || (product.linkText ? "/" + product.linkText + "/p" : ""), store.id, sku);
+        if (!url) continue;
+        for (const seller of (Array.isArray(item?.sellers) ? item.sellers : []).slice(0, 5)) {
+          const offer = seller?.commertialOffer;
+          if (!offer || typeof offer !== "object") continue;
+          const conditional = [offer.Teasers, offer.DiscountHighLight, offer.DiscountHighlights,
+            offer.RateAndBenefitsIdentifiers, offer.PaymentSystems]
+            .some(value => Array.isArray(value) && value.length > 0);
+          const amount = conditional ? Number(offer.PriceWithoutDiscount) : Number(offer.Price);
+          if (!Number.isFinite(amount) || amount <= 0) continue;
+          foundOffer = true;
+          rows.push({
+            product: name,
+            brand,
+            category,
+            store: store.name || store.id,
+            seller: cleanText(seller.sellerName, 90),
+            price: amount,
+            currency: "PEN",
+            availability: offer.IsAvailable === true ? "available" : offer.IsAvailable === false ? "out_of_stock" : "unknown",
+            url,
+            observedAt: checkedAt,
+            sourceType: "store_catalog_api"
+          });
+        }
+      }
+      if (!foundOffer) {
+        const url = safeStoreProductUrl(product.link || (product.linkText ? "/" + product.linkText + "/p" : ""), store.id, null);
+        if (url) rows.push({
+          product: name, brand, category, store: store.name || store.id, seller: null,
+          price: null, currency: "PEN", availability: "unknown", url,
+          observedAt: checkedAt, sourceType: "store_catalog_api"
+        });
+      }
+    }
+  }
+  return rows.sort((a, b) => {
+    if (a.price == null) return 1;
+    if (b.price == null) return -1;
+    return a.price - b.price;
+  }).slice(0, 12);
+}
+
+async function searchRetailStores(query, context = {}) {
+  const cleanQuery = cleanText(query, 120);
+  if (!cleanQuery || cleanQuery.length < 2) return { ok: false, message: "Especifica un producto para buscar." };
+  const request = context.request;
+  if (!request) return { ok: false, message: "No se pudo determinar el servidor de búsqueda." };
+  const url = new URL("/api/search-stores", new URL(request.url).origin);
+  url.searchParams.set("q", cleanQuery);
+  const response = await context.fetcher(url.href, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    redirect: "error",
+    cache: "no-store"
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload?.ok !== true) {
+    return { ok: false, message: "La búsqueda de tiendas no está disponible en este momento.", code: payload?.code || "STORE_SEARCH_UNAVAILABLE" };
+  }
+  const results = summarizeStoreCatalog(payload);
+  return {
+    ok: true,
+    query: cleanQuery,
+    stores_checked: Array.isArray(payload.stores) ? payload.stores.length : 0,
+    results,
+    issues: (Array.isArray(payload.stores) ? payload.stores : []).filter(store => store.error).map(store => store.name + ": " + store.error),
+    observed_at: payload.queried_at,
+    note: "Precios leídos de catálogos de tiendas peruanas; el envío depende del destino y debe confirmarse en la tienda.",
+    action: { label: "Ver y comparar todas las ofertas", search: cleanQuery }
+  };
+}
+
+async function searchWebProducts(query, context = {}) {
+  const cleanQuery = cleanText(query, 120);
+  if (!cleanQuery || cleanQuery.length < 2) return { ok: false, message: "Especifica un producto para buscar." };
+  const request = context.request;
+  if (!request) return { ok: false, message: "No se pudo determinar el servidor de búsqueda." };
+  const url = new URL("/api/search-web", new URL(request.url).origin);
+  url.searchParams.set("q", cleanQuery);
+  const response = await context.fetcher(url.href, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    redirect: "error",
+    cache: "no-store"
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (response.status === 503 && payload.configured === false) {
+    return { ok: false, configured: false, results: [], message: "La búsqueda web está pendiente de configurar la clave de Brave Search." };
+  }
+  if (!response.ok || payload?.ok !== true) {
+    return { ok: false, message: "La búsqueda web ampliada no está disponible en este momento.", code: payload?.code || "WEB_SEARCH_UNAVAILABLE" };
+  }
+  return {
+    ok: true,
+    query: cleanQuery,
+    results: (Array.isArray(payload.results) ? payload.results : []).slice(0, 8),
+    fetchedAt: payload.fetchedAt,
+    note: payload.note || "Los precios indexados pueden estar desactualizados; confirma en la tienda.",
+    action: { label: "Ver todos los resultados y tiendas", search: cleanQuery }
+  };
+}
+
+export async function executeEcoAiTool(name, args = {}, context = {}) {
+  if (name === "search_retail_stores") return searchRetailStores(args.query, context);
+  if (name === "search_web_products") return searchWebProducts(args.query, context);
+
   if (name === "open_product_search") {
     const query = cleanText(args.query, 120);
     if (!query || query.length < 2) return { ok: false, message: "La búsqueda necesita un nombre de producto más específico." };
     return {
       ok: true,
       action: { label: "Buscar este producto en tiendas", search: query },
-      message: "Se preparó la apertura del buscador de EcoCompra. Los precios, el stock y los envíos deberán confirmarse en las tiendas."
+      message: "Se preparó la apertura del buscador de EcoCompra."
     };
   }
 
@@ -306,7 +459,6 @@ export function executeEcoAiTool(name, args = {}) {
 
   return { ok: false, message: "La herramienta solicitada no está disponible." };
 }
-
 function extractOutputText(payload) {
   if (typeof payload?.output_text === "string" && payload.output_text.trim()) return payload.output_text.trim();
   const parts = [];
@@ -324,20 +476,6 @@ function readUsage(payload) {
   const inputTokens = Math.max(0, Number(usage.input_tokens ?? usage.prompt_tokens ?? 0));
   const outputTokens = Math.max(0, Number(usage.output_tokens ?? usage.completion_tokens ?? 0));
   return { inputTokens, outputTokens };
-}
-
-async function updateUsage(db, id, fields) {
-  await db.prepare(
-    "UPDATE ai_usage SET status = ?, input_tokens = ?, output_tokens = ?, total_tokens = ?, estimated_cost_usd = ?, error_code = ? WHERE id = ?"
-  ).bind(
-    fields.status,
-    fields.inputTokens || 0,
-    fields.outputTokens || 0,
-    fields.totalTokens || 0,
-    fields.estimatedCostUsd || 0,
-    fields.errorCode || null,
-    id
-  ).run();
 }
 
 async function callModel(fetcher, env, model, input) {
@@ -402,42 +540,23 @@ export async function handleEcoAi(context, fetcher = fetch) {
     return json({ ok: false, code: "AI_PROVIDER_NOT_CONFIGURED", error: "El proveedor de IA no está configurado en el servidor." }, 503);
   }
 
-  const db = env.ECOCOMPRA_DB;
-  if (!db) {
-    return json({ ok: false, code: "USAGE_DATABASE_NOT_CONFIGURED", error: "Falta conectar la base de datos de uso de EcoCompra." }, 503);
+  // ECOAI no requiere D1. Se puede proteger el endpoint con un binding
+  // opcional de Cloudflare Rate Limiting llamado ECOAI_LIMITER.
+  const limiter = env.ECOAI_LIMITER;
+  if (limiter && typeof limiter.limit === "function") {
+    let rate;
+    try {
+      rate = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") || "anonymous" });
+    } catch {
+      return json({ ok: false, code: "ECOAI_LIMITER_UNAVAILABLE", error: "No se pudo comprobar el límite de consultas. Inténtalo más tarde." }, 503);
+    }
+    if (rate?.success === false) {
+      return json({ ok: false, code: "ECOAI_RATE_LIMITED", error: "Has alcanzado el límite temporal de consultas. Inténtalo más tarde." }, 429);
+    }
   }
 
   const requestedModel = cleanText(env.ECOAI_MODEL, 80);
   const model = Object.prototype.hasOwnProperty.call(MODEL_PRICING, requestedModel) ? requestedModel : DEFAULT_MODEL;
-  const hourlyLimit = positiveLimit(env.ECOAI_HOURLY_LIMIT, 20, 100);
-  const dailyLimit = positiveLimit(env.ECOAI_DAILY_LIMIT, 200, 5_000);
-  let usageId;
-
-  try {
-    const ipHash = await hashClientAddress(request, env);
-    const hourly = await db.prepare(
-      "SELECT COUNT(*) AS total FROM ai_usage WHERE ip_hash = ? AND feature = 'ecoai_chat' AND created_at >= datetime('now', '-1 hour')"
-    ).bind(ipHash).first();
-    if (Number(hourly?.total || 0) >= hourlyLimit) {
-      return json({ ok: false, code: "ECOAI_HOURLY_LIMIT", error: "Has alcanzado el límite temporal de consultas. Inténtalo más tarde." }, 429);
-    }
-
-    const daily = await db.prepare(
-      "SELECT COUNT(*) AS total FROM ai_usage WHERE feature = 'ecoai_chat' AND created_at >= datetime('now', 'start of day')"
-    ).first();
-    if (Number(daily?.total || 0) >= dailyLimit) {
-      return json({ ok: false, code: "ECOAI_DAILY_LIMIT", error: "ECOAI alcanzó su límite diario de seguridad. Inténtalo mañana." }, 429);
-    }
-
-    const inserted = await db.prepare(
-      "INSERT INTO ai_usage (ip_hash, feature, model, status) VALUES (?, 'ecoai_chat', ?, 'pending')"
-    ).bind(ipHash, model).run();
-    usageId = inserted?.meta?.last_row_id;
-    if (!usageId) throw new Error("USAGE_ROW_NOT_CREATED");
-  } catch (error) {
-    console.error("ECOAI: usage database unavailable", error?.message || "unknown");
-    return json({ ok: false, code: "USAGE_DATABASE_NOT_READY", error: "El registro de uso de ECOAI no está listo. Verifica la migración D1." }, 503);
-  }
 
   const history = sanitizeHistory(body.history);
   const contextData = sanitizeContext(body.context);
@@ -461,13 +580,6 @@ export async function handleEcoAi(context, fetcher = fetch) {
       const usage = readUsage(providerPayload);
       totalInputTokens += usage.inputTokens;
       totalOutputTokens += usage.outputTokens;
-      await updateUsage(db, usageId, {
-        status: "failed",
-        inputTokens: totalInputTokens,
-        outputTokens: totalOutputTokens,
-        totalTokens: totalInputTokens + totalOutputTokens,
-        errorCode: code
-      });
       return json({
         ok: false,
         code,
@@ -496,7 +608,7 @@ export async function handleEcoAi(context, fetcher = fetch) {
         } else {
           try {
             const args = JSON.parse(call.arguments || "{}");
-            result = executeEcoAiTool(call.name, args);
+            result = await executeEcoAiTool(call.name, args, { request, env, fetcher });
             if (!action && result?.action) action = result.action;
           } catch {
             result = { ok: false, message: "No se pudieron validar los argumentos de la herramienta." };
@@ -516,26 +628,12 @@ export async function handleEcoAi(context, fetcher = fetch) {
         const usage = readUsage(providerPayload);
         totalInputTokens += usage.inputTokens;
         totalOutputTokens += usage.outputTokens;
-        await updateUsage(db, usageId, {
-          status: "failed",
-          inputTokens: totalInputTokens,
-          outputTokens: totalOutputTokens,
-          totalTokens: totalInputTokens + totalOutputTokens,
-          errorCode: code
-        });
         return json({ ok: false, code, error: "ECOAI no pudo terminar la operación. Inténtalo nuevamente." }, upstream.status === 429 ? 429 : 502);
       }
     }
   } catch (error) {
     console.error("ECOAI: provider request failed", error?.name || "network_error");
     try {
-      await updateUsage(db, usageId, {
-        status: "failed",
-        inputTokens: totalInputTokens,
-        outputTokens: totalOutputTokens,
-        totalTokens: totalInputTokens + totalOutputTokens,
-        errorCode: "PROVIDER_UNAVAILABLE"
-      });
     } catch {}
     return json({ ok: false, code: "AI_PROVIDER_UNAVAILABLE", error: "No se pudo conectar con ECOAI. Comprueba tu conexión e inténtalo otra vez." }, 502);
   }
@@ -543,13 +641,6 @@ export async function handleEcoAi(context, fetcher = fetch) {
   const messageText = extractOutputText(providerPayload);
   if (!messageText) {
     try {
-      await updateUsage(db, usageId, {
-        status: "failed",
-        inputTokens: totalInputTokens,
-        outputTokens: totalOutputTokens,
-        totalTokens: totalInputTokens + totalOutputTokens,
-        errorCode: "MODEL_OUTPUT_EMPTY"
-      });
     } catch {}
     return json({ ok: false, code: "MODEL_OUTPUT_EMPTY", error: "ECOAI no devolvió una respuesta legible. Inténtalo nuevamente." }, 502);
   }
@@ -558,20 +649,6 @@ export async function handleEcoAi(context, fetcher = fetch) {
   const estimatedCostUsd = Number((
     (totalInputTokens * pricing.input + totalOutputTokens * pricing.output) / 1_000_000
   ).toFixed(8));
-  let usageLogged = true;
-  try {
-    await updateUsage(db, usageId, {
-      status: "success",
-      inputTokens: totalInputTokens,
-      outputTokens: totalOutputTokens,
-      totalTokens: totalInputTokens + totalOutputTokens,
-      estimatedCostUsd
-    });
-  } catch (error) {
-    usageLogged = false;
-    console.error("ECOAI: usage update failed", error?.message || "unknown");
-  }
-
   return json({
     ok: true,
     message: messageText.slice(0, 6_000),
@@ -584,7 +661,7 @@ export async function handleEcoAi(context, fetcher = fetch) {
       total_tokens: totalInputTokens + totalOutputTokens,
       estimated_cost_usd: estimatedCostUsd,
       tool_calls: toolCallsUsed,
-      logged: usageLogged
+      stored: false
     }
   });
 }
