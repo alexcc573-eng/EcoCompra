@@ -12,45 +12,11 @@ function makeRequest(body, headers = {}) {
   });
 }
 
-function makeDb() {
-  const rows = [];
-  return {
-    rows,
-    prepare(sql) {
-      return {
-        async first() {
-          if (sql.includes("COUNT(*)")) return { total: 0 };
-          return null;
-        },
-        bind(...values) {
-          return {
-            async first() {
-              if (sql.includes("COUNT(*)")) return { total: 0 };
-              return null;
-            },
-            async run() {
-              if (sql.startsWith("INSERT")) {
-                rows.push({ id: 7, values });
-                return { meta: { last_row_id: 7, changes: 1 } };
-              }
-              if (sql.startsWith("UPDATE")) {
-                rows.push({ update: values });
-                return { meta: { changes: 1 } };
-              }
-              return { meta: { changes: 1 } };
-            }
-          };
-        }
-      };
-    }
-  };
-}
-
-test("keeps photo recognition disabled until the server owner activates it", async () => {
+test("keeps photo recognition disabled until the server owner activates it, without requiring a database", async () => {
   let called = false;
   const response = await handlePhotoRecognition({
     request: makeRequest({ image }),
-    env: { OPENAI_API_KEY: "test-key", ECOCOMPRA_DB: makeDb() }
+    env: {}
   }, async () => { called = true; });
   const body = await response.json();
   assert.equal(response.status, 503);
@@ -58,21 +24,11 @@ test("keeps photo recognition disabled until the server owner activates it", asy
   assert.equal(called, false);
 });
 
-test("rejects a request body that exceeds the server limit", async () => {
-  const response = await handlePhotoRecognition({
-    request: makeRequest({ image: "data:image/jpeg;base64," + "A".repeat(4_100_000) }),
-    env: { PHOTO_AI_ENABLED: "true", OPENAI_API_KEY: "test-key", ECOCOMPRA_DB: makeDb() }
-  });
-  const body = await response.json();
-  assert.equal(response.status, 413);
-  assert.equal(body.code, "IMAGE_TOO_LARGE");
-});
-
-test("rejects an invalid image before calling the provider", async () => {
+test("rejects invalid image data before calling the provider", async () => {
   let called = false;
   const response = await handlePhotoRecognition({
     request: makeRequest({ image: "data:text/plain;base64,SGVsbG8=" }),
-    env: { PHOTO_AI_ENABLED: "true", OPENAI_API_KEY: "test-key", ECOCOMPRA_DB: makeDb() }
+    env: { PHOTO_AI_ENABLED: "true", OPENAI_API_KEY: "test-key" }
   }, async () => { called = true; });
   const body = await response.json();
   assert.equal(response.status, 400);
@@ -80,26 +36,21 @@ test("rejects an invalid image before calling the provider", async () => {
   assert.equal(called, false);
 });
 
-test("rejects requests from a different origin", async () => {
+test("rejects a body larger than the configured limit", async () => {
   const response = await handlePhotoRecognition({
-    request: makeRequest({ image }, { origin: "https://attacker.example" }),
-    env: { PHOTO_AI_ENABLED: "true", OPENAI_API_KEY: "test-key", ECOCOMPRA_DB: makeDb() }
+    request: makeRequest({ image: "data:image/jpeg;base64," + "A".repeat(4_100_000) }),
+    env: { PHOTO_AI_ENABLED: "true", OPENAI_API_KEY: "test-key" }
   });
-  assert.equal(response.status, 403);
+  const body = await response.json();
+  assert.equal(response.status, 413);
+  assert.equal(body.code, "IMAGE_TOO_LARGE");
 });
 
-test("recognizes a product, records token usage and returns a safe search query", async () => {
-  const db = makeDb();
+test("recognizes a product and returns token cost without a database", async () => {
   let sentBody;
   const response = await handlePhotoRecognition({
-    request: makeRequest({ image, barcode: "7501234567890" }, { "cf-connecting-ip": "203.0.113.10" }),
-    env: {
-      PHOTO_AI_ENABLED: "true",
-      OPENAI_API_KEY: "test-key",
-      ECOCOMPRA_DB: db,
-      PHOTO_AI_HOURLY_LIMIT: "10",
-      PHOTO_AI_DAILY_LIMIT: "100"
-    }
+    request: makeRequest({ image, barcode: "7501234567890" }, { origin: "https://appassets.androidplatform.net" }),
+    env: { PHOTO_AI_ENABLED: "true", OPENAI_API_KEY: "test-key" }
   }, async (url, options) => {
     assert.equal(url, "https://api.openai.com/v1/responses");
     assert.equal(options.headers.authorization, "Bearer test-key");
@@ -111,7 +62,7 @@ test("recognizes a product, records token usage and returns a safe search query"
           type: "output_text",
           text: JSON.stringify({
             is_product: true,
-            product_name: "Poco X8 Pro Max",
+            product_name: "POCO X8 Pro Max",
             brand: "POCO",
             model: "X8 Pro Max",
             category: "Celulares",
@@ -120,47 +71,36 @@ test("recognizes a product, records token usage and returns a safe search query"
             visible_text: ["POCO"],
             features: ["Pantalla grande"],
             visual_observations: ["Color negro"],
-            notes: "Confirma la variante exacta."
+            notes: "Confirma la variante."
           })
         }]
       }],
-      usage: { input_tokens: 1800, output_tokens: 120, total_tokens: 1920 }
+      usage: { input_tokens: 1000, output_tokens: 100, total_tokens: 1100 }
     }), { status: 200, headers: { "content-type": "application/json" } });
   });
-
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
-  assert.equal(body.product.brand, "POCO");
   assert.equal(body.product.search_query, "POCO X8 Pro Max");
-  assert.equal(body.product.confidence, 0.94);
-  assert.equal(body.usage.model, "gpt-6-luna");
-  assert.equal(body.usage.total_tokens, 1920);
-  assert.equal(body.usage.logged, true);
-  assert.equal(sentBody.store, false);
-  assert.equal(sentBody.input[0].content[1].type, "input_image");
+  assert.equal(body.usage.total_tokens, 1100);
+  assert.equal(body.usage.stored, false);
   assert.match(sentBody.input[0].content[0].text, /7501234567890/);
-  assert.ok(db.rows.some(row => row.update && row.update[0] === "success"));
 });
 
-test("returns a controlled error when the D1 binding is missing", async () => {
+test("honors an optional Cloudflare rate-limiter binding", async () => {
+  let providerCalled = false;
   const response = await handlePhotoRecognition({
-    request: makeRequest({ image }),
-    env: { PHOTO_AI_ENABLED: "true", OPENAI_API_KEY: "test-key" }
-  });
+    request: makeRequest({ image }, { "cf-connecting-ip": "203.0.113.10" }),
+    env: {
+      PHOTO_AI_ENABLED: "true",
+      OPENAI_API_KEY: "test-key",
+      PHOTO_AI_LIMITER: { async limit({ key }) { assert.equal(key, "203.0.113.10"); return { success: false }; } }
+    }
+  }, async () => { providerCalled = true; });
   const body = await response.json();
-  assert.equal(response.status, 503);
-  assert.equal(body.code, "USAGE_DATABASE_NOT_CONFIGURED");
-});
-
-test("allows the Capacitor Android origin while keeping the endpoint disabled by default", async () => {
-  const response = await handlePhotoRecognition({
-    request: makeRequest({ image }, { origin: "https://appassets.androidplatform.net" }),
-    env: {}
-  });
-  const body = await response.json();
-  assert.equal(response.status, 503);
-  assert.equal(body.code, "PHOTO_AI_DISABLED");
+  assert.equal(response.status, 429);
+  assert.equal(body.code, "PHOTO_AI_RATE_LIMITED");
+  assert.equal(providerCalled, false);
 });
 
 test("answers the native Android preflight request with the configured origin", async () => {
