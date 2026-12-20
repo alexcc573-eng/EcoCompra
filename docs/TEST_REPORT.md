@@ -6,7 +6,7 @@
 
 ## Validación automatizada
 
-Última ejecución verificada de GitHub Actions: **50682799602**.  
+Última ejecución verificada de GitHub Actions: **50682904461**.  
 Estado: **success**.
 
 - `npm run validate`: correcto.
