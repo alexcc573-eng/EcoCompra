@@ -11,7 +11,10 @@
 - Service worker en `sw.js`.
 - Recursos vectoriales en `assets/`.
 - Consultas a fuentes públicas de conocimiento desde el navegador.
-- Búsqueda comercial web mediante `GET /api/search-stores`, que consulta desde Pages Functions las APIs públicas autorizadas de cinco tiendas peruanas. La app Android empaquetada conserva su adaptador nativo.
+- Búsqueda comercial web mediante `GET /api/search-stores`, que consulta desde Pages Functions las APIs públicas de cinco tiendas peruanas.
+- Descubrimiento web opcional mediante `GET /api/search-web`, que consulta Brave Search y detecta páginas de producto fuera del catálogo local.
+- Estado de servicios mediante `GET /api/status`; no revela secretos y permite mostrar el estado real de activación en la pantalla de escaneo.
+- La app Android empaquetada conserva su adaptador nativo para los conectores de tiendas.
 
 ### Ausencias generales
 
@@ -26,7 +29,10 @@ La aplicación todavía no dispone de un backend general, autenticación de usua
 ├── sw.js
 ├── functions/
 │   └── api/
-│       └── recognize-product.js
+│       ├── recognize-product.js
+│       ├── search-stores.js
+│       ├── search-web.js
+│       └── status.js
 ├── migrations/
 │   └── 0001_ai_usage.sql
 ├── scripts/
@@ -47,11 +53,13 @@ La aplicación todavía no dispone de un backend general, autenticación de usua
 2. La aplicación conserva el catálogo local como referencia y realiza la búsqueda comercial en paralelo.
 3. En web, el navegador consulta el endpoint del mismo origen `GET /api/search-stores?q=...`.
 4. Pages Functions consulta las APIs públicas de catálogo VTEX de Promart, plazaVea, Oechsle, Coolbox y Metro desde el servidor, evitando depender de las políticas CORS del navegador.
-5. Cada respuesta de tienda se normaliza y combina con las referencias locales, sin exigir que el producto exista previamente en una base de datos propia.
-6. Si una tienda falla, se conservan los resultados de las demás y se informa la incidencia.
-7. La app Android empaquetada mantiene el adaptador nativo/directo existente.
+5. En paralelo, el endpoint opcional `GET /api/search-web` consulta Brave Search y devuelve páginas comerciales adicionales, incluso si el producto no existe en el catálogo propio.
+6. Los resultados web se muestran en un panel separado. Solo se presenta un precio de referencia cuando la fuente entrega datos estructurados con moneda PEN; no se mezcla con las cotizaciones directas ni se declara precio vigente.
+7. La interfaz añade búsquedas externas para Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu.
+8. Si una fuente falla o la clave de Brave no está configurada, se conservan los resultados directos y los enlaces de búsqueda externa.
+9. La app Android empaquetada mantiene el adaptador nativo/directo existente.
 
-El endpoint no depende de D1 y no almacena un catálogo cerrado. La cobertura está limitada por las tiendas conectadas y por las respuestas, disponibilidad y condiciones de sus APIs.
+El endpoint de tiendas no depende de D1 ni almacena un catálogo cerrado. El descubrimiento web utiliza D1 para aplicar límites de consumo y depende de la clave de Brave. Ninguno de los dos crea una base de datos cerrada de productos.
 
 ## 4. EcoVision — flujo implementado
 
@@ -68,6 +76,8 @@ El endpoint no depende de D1 y no almacena un catálogo cerrado. La cobertura es
 ### Contrato del endpoint
 
 - Ruta: `POST /api/recognize-product`.
+- Estado seguro de servicios: `GET /api/status`.
+- Descubrimiento web opcional: `GET /api/search-web`.
 - Entrada JSON: `image` (data URL JPEG/PNG/WEBP), `barcode` opcional.
 - Salida: `{ ok: true, product, usage }` o un error con código estable.
 - Secret: `OPENAI_API_KEY`.
