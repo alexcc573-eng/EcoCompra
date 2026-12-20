@@ -3,7 +3,7 @@
 **Misión:** evolucionar EcoCompra hacia una plataforma de decisiones de compra que combine comparación, ahorro, información ambiental y asistencia inteligente, manteniendo trazabilidad y transparencia.
 
 **Mercado inicial:** Perú, comenzando por Huancavelica.  
-**Asistente previsto:** ECOAI.  
+**Asistente:** ECOAI.  
 **Eslogan:** Compra inteligentemente, ahorra dinero y protege el planeta.
 
 ## Principios no negociables
@@ -16,56 +16,70 @@
 6. No publicar claves ni consumir servicios de pago sin autorización expresa.
 7. Respetar las condiciones de uso y los límites de las fuentes comerciales.
 8. Diseñar primero para móvil, accesibilidad y conexiones de baja velocidad.
+9. No hacer que la búsqueda de productos dependa de una base de datos propia: consultar fuentes externas cuando el usuario busque.
+10. Mantener datos personales, favoritos y preferencias localmente, salvo que más adelante se apruebe expresamente una sincronización con cuenta.
 
 ## Ecosistema objetivo
 
 - **EcoCompra Web:** sitio público de presentación, ayuda y acceso.
 - **EcoCompra App:** aplicación de consumo y comparación.
 - **ECOAI:** asistente con acceso controlado a herramientas.
-- **EcoAdmin:** administración de catálogo, fuentes, calidad, seguridad y consumo.
-- **EcoBackend:** servicios, base de datos, conectores y proveedores de IA.
+- **EcoAdmin:** administración de fuentes, calidad, seguridad y consumo, si se requiere.
+- **EcoBackend:** endpoints server-side, adaptadores comerciales y proveedores de IA; no presupone una base de datos central.
 
 ## Capacidades objetivo
 
 - EcoVision: identificación por imagen, OCR y código de barras.
 - EcoCompare: comparación por categoría y variante.
-- EcoFinder: búsqueda de ofertas y costo total.
+- EcoFinder: búsqueda de ofertas y costo total en tiendas y web.
 - EcoScore: evaluación ambiental con metodología y cobertura visibles.
-- EcoCertify: consulta de certificaciones con evidencia trazable.
-- EcoWatch: seguimiento y alertas.
-- EcoPrice History: historial de precios observados.
-- EcoHistory: favoritos, búsquedas y actividad personal.
+- EcoCertify: revisión de certificaciones con evidencia trazable.
+- EcoWatch: seguimiento y alertas, sujeto a fuentes autorizadas.
+- EcoPrice History: historial de precios, solo si se aprueba una fuente y persistencia apropiadas.
+- EcoHistory: favoritos, búsquedas y actividad personal almacenados localmente.
 - ECOAI: asistente conversacional y orquestador de herramientas.
 
-Las capacidades son objetivos de producto; su presencia en este documento no significa que ya estén operativas.
+La presencia de una capacidad en este documento no significa que esté completamente operativa.
 
 ## Experiencia de usuario objetivo
 
 Cinco secciones principales: Inicio, Guardados, Escanear, ECOAI y Perfil.  
 Tres acciones prioritarias: buscar, fotografiar y preguntar a ECOAI.  
-La ficha de producto debe integrar ofertas, historial, impacto, certificaciones y características, revelando detalles progresivamente.
+La ficha de producto integra ofertas, características e impacto documentado, revelando detalles progresivamente.
 
 ## Fases oficiales
 
 | Fase | Alcance | Estado al 20-12-2026 |
 |---|---|---|
 | 0 | Auditoría del repositorio, respaldo y continuidad | En curso |
-| 1 | Sitio público y conexión clara con la PWA | En curso |
-| 2 | Rediseño de la aplicación y ficha universal | Pendiente |
-| 3 | Backend, base de datos, autenticación y seguridad | Pendiente de verificación técnica |
-| 4 | EcoVision | Pendiente |
-| 5 | EcoFinder y fuentes de ofertas | Pendiente |
-| 6 | EcoCompare avanzado | Parcial en prototipo; ampliar |
-| 7 | EcoScore por categoría | Parcial en prototipo; validar |
-| 8 | EcoCertify | Pendiente |
-| 9 | EcoHistory | Pendiente de validar y ampliar |
+| 1 | Sitio público y conexión con la PWA | En curso |
+| 2 | Rediseño gradual de la aplicación y ficha universal | Pendiente |
+| 3 | API/BFF, conectores, validación y protección de consumo | En implementación |
+| 4 | EcoVision | Implementado en código; falta activar y probar en dispositivo |
+| 5 | EcoFinder y fuentes de ofertas | Búsqueda en cinco tiendas implementada; ampliar fuentes |
+| 6 | EcoCompare avanzado | Parcial; ampliar pruebas |
+| 7 | EcoScore por categoría | Parcial; validar evidencia y cobertura |
+| 8 | EcoCertify | Checklist inicial; falta consulta verificable de registros |
+| 9 | EcoHistory | Almacenamiento local existente; validar y ampliar |
 | 10 | EcoWatch | Pendiente |
-| 11 | EcoPrice History | Pendiente |
-| 12 | ECOAI | Pendiente |
-| 13 | EcoAdmin | Pendiente |
+| 11 | EcoPrice History | Pendiente; requiere decidir persistencia y fuente |
+| 12 | ECOAI | Implementado en código; falta activar y probar con servicios reales |
+| 13 | EcoAdmin | Pendiente, solo si el alcance lo necesita |
 | 14 | Planes Free/Premium | Pendiente; sin cobros |
-| 15 | Pruebas funcionales, seguridad y rendimiento | Pendiente |
+| 15 | Pruebas funcionales, seguridad y rendimiento | En curso |
 | 16 | Piloto con usuarios | Pendiente |
+
+## Fuentes y servicios
+
+- Catálogos públicos VTEX conectados mediante Cloudflare Pages Functions.
+- Brave Search para búsqueda web ampliada, si se configura su clave.
+- OpenAI Responses API para ECOAI y EcoVision, si se configura su clave.
+- APIs oficiales, feeds y programas autorizados para futuros conectores.
+- Cloudflare Rate Limiting opcional para proteger endpoints sin una base de datos.
+
+## Persistencia
+
+La arquitectura inicial no requiere D1 ni otra base central para buscar, comparar, conversar o escanear. Los favoritos y preferencias se guardan localmente. Solo se evaluará una base de datos si el producto requiere cuentas, sincronización multidispositivo, listas compartidas o historial centralizado, y después de aprobar ese cambio.
 
 ## Criterios de salida
 
@@ -75,7 +89,3 @@ Una fase se considera completada solo cuando:
 - los errores y limitaciones conocidos quedan registrados;
 - no se compromete la rama principal ni los datos existentes;
 - se actualizan PROJECT_STATE, CHANGELOG, TEST_REPORT y NEXT_STEPS.
-
-## Alcance de esta primera entrega
-
-La fase 0 documenta la situación real del repositorio. La fase 1 incorpora una página pública independiente en `web/`, sin reemplazar la PWA existente en la raíz.
