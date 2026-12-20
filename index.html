@@ -9189,7 +9189,6 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
   });
   const characters = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const esc = (value) => String(value).replace(/[&<>"']/g, (character) => characters[character]);
-  const shopHosts=Object.fromEntries(PUBLIC_STORES.map(store=>[new URL(store.origin).hostname,store.id]));
   const dialog=node("shop-detail");
   let detailHistory=false;
   let openedId="", opener=null, detailRequest=null, activeTerm="";
