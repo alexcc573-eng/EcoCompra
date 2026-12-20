@@ -9094,27 +9094,65 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
       }
       if(scanStatus)scanStatus.textContent="Analizando la fotografía con EcoVision…";
       const image=await prepareScanImage(f);
-      const apiBase=String(window.ECOCOMPRA_CONFIG?.apiBaseUrl||location.origin).replace(/\/+$/,"");
-      const response=await fetch(apiBase+"/api/recognize-product",{
-        method:"POST",
-        headers:{"content-type":"application/json"},
-        body:JSON.stringify({image,barcode})
-      });
-      let payload={};
-      try{payload=await response.json();}catch{}
-      if(!response.ok||!payload.ok){
-        const error=payload.error||"No se pudo completar el reconocimiento.";
-        if(barcode){
-          if(scanStatus)scanStatus.textContent=error+" Se encontró un código de barras; intentaremos buscarlo directamente.";
-          showView("real");
-          node("shop-query").value=barcode;
-          resetFilters();
-          search(barcode);
-          return;
+      let product={};
+      if(packagedAndroid){
+        const nativeAi=window.ECOCOMPRA_NATIVE_AI;
+        if(!nativeAi?.ocr || !nativeAi?.imageLabeling) throw new Error("El reconocimiento local no está disponible en este dispositivo.");
+        const photoPath=e.target.dataset.nativePhotoPath||"";
+        const [ocrResult,labelResult]=await Promise.allSettled([
+          nativeAi.ocr.recognize({base64:image,languages:["es","en"]}),
+          photoPath ? nativeAi.imageLabeling.processImage({path:photoPath,confidenceThreshold:0.4}) : Promise.resolve({labels:[]})
+        ]);
+        const ocrText=ocrResult.status==="fulfilled" ? String(ocrResult.value?.text||"") : "";
+        const labels=labelResult.status==="fulfilled" && Array.isArray(labelResult.value?.labels) ? labelResult.value.labels : [];
+        const parsed=nativeAi.extractPhotoQuery(ocrText,labels);
+        const validGtin=code=>{
+          const digits=String(code||"").replace(/[^0-9]/g,"");
+          if(!/^(?:\d{8}|\d{12,14})$/.test(digits))return false;
+          let sum=0,weight=3;
+          for(let i=digits.length-2;i>=0;i--){sum+=Number(digits[i])*weight;weight=weight===3?1:3;}
+          return (10-sum%10)%10===Number(digits.at(-1));
+        };
+        if(!barcode){
+          const candidates=[...ocrText.matchAll(/(?:\d[\s-]?){8,14}/g)].map(match=>match[0].replace(/[^0-9]/g,""));
+          const unique=[...new Set(candidates.filter(validGtin))];
+          if(unique.length===1)barcode=unique[0];
         }
-        throw new Error(error);
+        const query=barcode||parsed.query;
+        product={
+          product_name:barcode?"Producto identificado por código de barras":query||"Producto no identificado",
+          brand:parsed.brand,model:parsed.model,category:parsed.category,
+          confidence:barcode?0.99:parsed.confidence,
+          visible_text:parsed.visibleText,
+          features:parsed.labels,
+          visual_observations:[],
+          notes:ocrText||labels.length?"Identificación local mediante lectura de texto y etiquetas visuales. Confirma el modelo antes de comprar.":"No se detectó texto ni un objeto reconocible; intenta una foto más cercana y nítida.",
+          is_product:Boolean(barcode||parsed.isProduct),
+          search_query:query
+        };
+      }else{
+        const apiBase=String(window.ECOCOMPRA_CONFIG?.apiBaseUrl||location.origin).replace(/\/+$/,"");
+        const response=await fetch(apiBase+"/api/recognize-product",{
+          method:"POST",
+          headers:{"content-type":"application/json"},
+          body:JSON.stringify({image,barcode})
+        });
+        let payload={};
+        try{payload=await response.json();}catch{}
+        if(!response.ok||!payload.ok){
+          const error=payload.error||"No se pudo completar el reconocimiento.";
+          if(barcode){
+            if(scanStatus)scanStatus.textContent=error+" Se encontró un código de barras; intentaremos buscarlo directamente.";
+            showView("real");
+            node("shop-query").value=barcode;
+            resetFilters();
+            search(barcode);
+            return;
+          }
+          throw new Error(error);
+        }
+        product=payload.product||{};
       }
-      const product=payload.product||{};
       const name=product.product_name||"Producto identificado parcialmente";
       const query=product.search_query||[product.brand,product.model||name].filter(Boolean).join(" ")||name;
       lastScanSearchQuery=query;
@@ -9122,14 +9160,14 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
         node("scan-result-name").textContent=name;
         node("scan-result-meta").textContent=[product.brand,product.model,product.category].filter(Boolean).join(" · ")||"Categoría o modelo por confirmar";
         const confidence=Number(product.confidence);
-        node("scan-result-confidence").textContent="Confianza estimada por IA: "+(Number.isFinite(confidence)?Math.round(Math.max(0,Math.min(1,confidence))*100):0)+"%";
+        node("scan-result-confidence").textContent=(packagedAndroid?"Reconocimiento local estimado: ":"Confianza estimada por IA: ")+(Number.isFinite(confidence)?Math.round(Math.max(0,Math.min(1,confidence))*100):0)+"%";
         const details=[...(product.visible_text||[]),...(product.features||[]),...(product.visual_observations||[])].filter(Boolean);
         node("scan-result-details").textContent=details.length?details.join(" · "):(product.notes||"No se encontraron suficientes detalles legibles.");
         node("scan-correction").value=query;
         node("scan-search-result").hidden=product.is_product===false||!query;
         scanResult.hidden=false;
       }
-      if(scanStatus)scanStatus.textContent=product.is_product===false?"No se pudo identificar con suficiente seguridad. Prueba con una foto más clara o escribe el nombre del producto.":"Producto reconocido. Revisa los datos y corrige el nombre antes de buscar tiendas.";
+      if(scanStatus)scanStatus.textContent=product.is_product===false?"No se pudo identificar con suficiente seguridad. Prueba con una foto más cercana o escribe el nombre del producto.":packagedAndroid?"Producto analizado en el dispositivo. La fotografía no se envió a ningún servidor; revisa el nombre antes de buscar tiendas.":"Producto reconocido. Revisa los datos y corrige el nombre antes de buscar tiendas.";
     }catch(error){
       const note=error?.message||"No se pudo analizar la fotografía. Inténtalo con otra imagen.";
       if(scanStatus)scanStatus.textContent=note;
@@ -9137,6 +9175,7 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
     }finally{
       bitmap?.close();
       e.target.value="";
+      delete e.target.dataset.nativePhotoPath;
     }
   };
   node("buyer-scan").addEventListener("change",handleScanFile);
