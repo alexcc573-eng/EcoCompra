@@ -45,7 +45,7 @@ Para limitar el consumo se pueden añadir bindings opcionales de Cloudflare Rate
 
 ## Descargar APK de prueba
 
-La primera compilación debug fue generada antes de restaurar el proxy de tiendas y la búsqueda web. Descarga la compilación más reciente desde el workflow Android de la rama `feature/android-app` una vez que termine correctamente:
+La compilación debug 0.20.0 incluye la búsqueda web ampliada y el proxy de tiendas para Android. Descarga el artefacto generado correctamente:
 
 - [Descargar artefacto APK 0.20.0 — ejecución 50687886973](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687886973)
 
