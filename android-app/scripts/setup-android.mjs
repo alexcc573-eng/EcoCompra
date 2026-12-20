@@ -15,5 +15,6 @@ if (!existsSync(resolve(root, "android"))) {
   console.log("Generando el proyecto nativo Android de Capacitor…");
   run("npx", ["cap", "add", "android"]);
 }
+run("node", ["scripts/install-native-retail.mjs"]);
 run("npx", ["cap", "sync", "android"]);
 console.log("Android está sincronizado. Ejecuta npm run open:android para abrir Android Studio.");
