@@ -9690,7 +9690,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
 
   node("buyer-clear").addEventListener("click",()=>{choices.clear();renderProducts();renderComparison();});
   node("buyer-reset").addEventListener("click",()=>{
-    activeRequest?.abort();generation++;activeTerm="";visibleLimit=9;buyer.resetFilters();input.value="";results=new Map(rankShoppingProducts("",[...buyer.records.values()]).map(p=>[p.id,p]));
+    activeRequest?.abort();generation++;activeTerm="";visibleLimit=9;buyer.resetFilters();input.value="";const resetCatalog=[...buyer.records.values()].map(product=>packagedAndroid?{...product,offers:[]}:product);results=new Map(rankShoppingProducts("",resetCatalog).map(p=>[p.id,p]));
     node("shop-result-title").textContent="Explora el catálogo";node("shop-status").textContent="Referencias y fichas documentadas.";node("shop-feedback").textContent="";node("shop-web-results").hidden=true;node("shop-web-results-grid").innerHTML="";node("shop-web-marketplaces").innerHTML="";
     devices.updateQuery("",[]);media.updateSearch("",[]);node("construction-research").hidden=true;renderProducts();
   });
