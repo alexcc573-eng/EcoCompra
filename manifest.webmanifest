@@ -1,0 +1,10 @@
+{
+  "name": "EcoCompra",
+  "short_name": "EcoCompra",
+  "description": "Compara productos, ofertas y evidencia de impacto ambiental.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7faf8",
+  "theme_color": "#176b52",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
