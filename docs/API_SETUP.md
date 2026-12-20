@@ -55,3 +55,25 @@ La API registra tokens y un coste estimado en `ai_usage`. Los límites iniciales
 ## Fuentes comerciales
 
 Usar APIs oficiales, feeds o programas de afiliados autorizados. Cada adaptador debe manejar errores, cuotas, CORS, fecha de observación y URL de fuente. No automatizar evasión de CAPTCHA ni restricciones de acceso.
+
+
+## ECOAI — agente conversacional con herramientas
+
+La rama `feature/android-app` añade el endpoint `POST /api/ecoai`:
+- Usa Responses API con el modelo predeterminado `gpt-6-luna` (configurable con `ECOAI_MODEL`: `gpt-6-luna`, `gpt-6.1-terra` o `gpt-6.2-sol`).
+- Ejecuta herramientas internas controladas: abrir búsqueda, comparador y escáner; devolver una lista de verificación ambiental; revisar qué evidencia ISO falta; calcular el costo total.
+- Recibe hasta ocho mensajes previos y contexto limitado de presupuesto, ciudad y prioridad.
+- No almacena el texto completo de las conversaciones; registra uso y tokens en la tabla D1 `ai_usage`.
+- Tiene límites por IP anonimizada y un límite diario global.
+- Se mantiene desactivado mientras `ECOAI_ENABLED` no sea exactamente `true`.
+
+Variables adicionales:
+- `ECOAI_ENABLED=true` (solo después de verificar D1 y el secreto).
+- `ECOAI_MODEL=gpt-6-luna` (opcional; modelo de menor costo por defecto).
+- `ECOAI_HOURLY_LIMIT=20`.
+- `ECOAI_DAILY_LIMIT=200`.
+- `APP_ALLOWED_ORIGINS=https://appassets.androidplatform.net` para permitir solicitudes desde el contenedor Android Capacitor.
+
+## CORS para Android
+
+EcoVision y ECOAI aceptan el origen propio de Pages y el origen nativo de Capacitor `https://appassets.androidplatform.net`. Si el identificador del host Android cambia, actualiza `APP_ALLOWED_ORIGINS` en Cloudflare. No uses comodines. La clave `OPENAI_API_KEY` permanece exclusivamente en Cloudflare.
