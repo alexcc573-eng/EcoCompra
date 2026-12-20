@@ -1,47 +1,35 @@
 # Próximos pasos
 
-## Bloqueantes para activar EcoVision
+## Android — validar el primer APK
 
-1. Confirmar que GitHub Actions aprueba `npm run validate` y `npm run test:photo`.
-2. Confirmar que Cloudflare Pages despliega la rama con la carpeta `functions/`.
-3. Crear o verificar la base D1 `ecocompra-db` y su binding `ECOCOMPRA_DB`.
-4. Aplicar `migrations/0001_ai_usage.sql` a la base remota.
-5. Configurar `OPENAI_API_KEY` como Secret y los límites de uso en Cloudflare Pages.
-6. Activar `PHOTO_AI_ENABLED=true` únicamente después de comprobar lo anterior.
-7. Probar la función desde móvil y escritorio con productos de distintas categorías; revisar identificación, corrección manual, búsqueda y consumo registrado.
+1. Revisar el resultado del workflow `EcoCompra Android build` en GitHub Actions.
+2. Si el workflow genera el APK, instalarlo en un Android físico y comprobar cámara, galería, búsqueda, comparador, guardados y navegación.
+3. En Windows, desde VS Code ejecutar `cd android-app`, `npm install`, `npm run setup:android` y `npm run open:android`.
+4. Generar APK local con `npm run build:apk` y revisar `android/app/build/outputs/apk/debug/app-debug.apk`.
+5. Ajustar icono, splash, firma y versión antes de cualquier publicación.
 
-## EcoVision — siguientes mejoras después de activar
+## Activar EcoVision y ECOAI en Cloudflare
 
-1. Probar fotografías reales de celulares, ropa, calzado, alimentos y electrodomésticos.
-2. Medir precisión por categoría y calibrar la confianza mostrada; no presentar la confianza del modelo como una probabilidad estadística validada.
-3. Añadir reconocimiento de variantes cuando la etiqueta o el modelo sean legibles.
-4. Conectar la salida con el catálogo y con fuentes de productos por código de barras, sin inventar coincidencias.
-5. Añadir una opción explícita para borrar la vista previa y limpiar la imagen temporal.
-6. Revisar límites y costes reales antes de aumentar el tráfico.
+1. Confirmar que Cloudflare Pages despliega la rama `feature/android-app` o una rama de integración revisada.
+2. Verificar el binding D1 `ECOCOMPRA_DB` y aplicar `migrations/0001_ai_usage.sql` a la base remota.
+3. Configurar `OPENAI_API_KEY` como Secret; nunca en Android, HTML o Git.
+4. Configurar `APP_ALLOWED_ORIGINS=https://appassets.androidplatform.net`.
+5. Configurar `PHOTO_AI_ENABLED=true`, `ECOAI_ENABLED=true` y límites iniciales.
+6. Probar `/api/recognize-product` y `/api/ecoai` desde la aplicación Android instalada.
+7. Revisar registros D1, errores, tokens y costo real antes de abrir el servicio a más usuarios.
 
-## Fase 1 — Criterios de aceptación
+## ECOAI — siguientes mejoras
 
-- La landing pública carga sin errores de recursos.
-- Los enlaces de “Abrir aplicación” conducen a la PWA.
-- La PWA conserva sus vistas y lógica existentes.
-- El enlace “Sitio oficial” aparece en el pie de la aplicación.
-- Navegación móvil accesible por teclado.
-- Diseño usable en anchuras de 360 px, 768 px y escritorio.
-- El contenido no afirma que ECOAI, EcoVision, alertas o verificación ISO estén activos sin despliegue y pruebas.
-- No aparecen precios ni puntuaciones ficticias.
+1. Probar conversaciones reales en español peruano y preguntas de compra de distintas categorías.
+2. Verificar que el agente abra el buscador, comparador y escáner correctos.
+3. Evaluar precisión, latencia y costo por consulta con el modelo `gpt-6-luna`.
+4. Añadir conectores de tiendas autorizados cuando existan APIs o feeds disponibles.
+5. Considerar búsqueda web externa solo después de estimar y autorizar su costo.
+6. Conectar ECOAI con resultados reales del buscador y con fichas de producto verificables.
 
-## Fase 2
+## Mantener la aplicación existente
 
-1. Inventariar componentes y funciones del HTML monolítico.
-2. Diseñar una estructura modular sin reescritura de golpe.
-3. Prototipar las cinco secciones: Inicio, Guardados, Escanear, ECOAI y Perfil.
-4. Diseñar ficha universal de producto.
-5. Crear pruebas de regresión antes de mover lógica.
-
-## Infraestructura posterior
-
-1. Confirmar el estado real del proyecto Cloudflare Pages y D1.
-2. Versionar el esquema y las migraciones de base de datos.
-3. Diseñar endpoints Workers con validación y autorización.
-4. Implementar primero fuentes de datos legales y verificables.
-5. Añadir autenticación y controles de privacidad antes de guardar datos personales en servidor.
+- No reconstruir el HTML monolítico de golpe.
+- La app Android copia el `index.html` y los recursos de la raíz; la PWA continúa siendo la fuente común de interfaz y lógica.
+- Después de cambios en la app principal, ejecutar `npm run sync:android` dentro de `android-app`.
+- No modificar `main` sin revisión explícita.
