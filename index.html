@@ -11338,6 +11338,41 @@ async function processEcoAiQuestion(question) {
   const value = String(question || "").trim();
   if (!value) return;
 
+  if (packagedAndroid) {
+    addEcoAiMessage(value, "user");
+    const pending = addEcoAiMessage("ECOAI Local está analizando tu consulta en este dispositivo…", "assistant");
+    const agent = window.ECOCOMPRA_LOCAL_AI;
+    try {
+      const intent = agent?.classify ? agent.classify(value) : "general";
+      if (intent === "search") {
+        const query = agent.extractProductQuery(value);
+        if (query) {
+          setView("real");
+          $("#shop-query").value = query;
+          await shopping.searchShops(query);
+        }
+      }
+      const budgetValue = $("#profile-budget")?.value?.trim() || "";
+      const context = {
+        budget: budgetValue ? Number(budgetValue) : null,
+        city: $("#profile-city")?.value?.trim() || null,
+        priority: $("#profile-priority")?.value || null,
+        getImpact: product => shopping.getImpact(product)
+      };
+      const reply = agent.createReply(value, shopping.getResults(), context);
+      pending?.remove();
+      addEcoAiMessage(reply?.text || "No pude interpretar la consulta. Prueba con el producto o modelo exacto.", "assistant", reply?.action || null);
+      const mode = $("#ecoai-mode");
+      if (mode) mode.textContent = "ECOAI local · sin nube";
+    } catch (error) {
+      pending?.remove();
+      addEcoAiMessage("ECOAI Local tuvo un problema al procesar la consulta. Puedes usar directamente el buscador; no se envió tu conversación a un servidor.", "assistant", { label: "Abrir buscador", view: "real" });
+      const mode = $("#ecoai-mode");
+      if (mode) mode.textContent = "ECOAI local";
+    }
+    return;
+  }
+
   const messages = $("#ecoai-messages");
   const history = messages
     ? [...messages.querySelectorAll(".assistant-message")].slice(-8).map((bubble) => ({
