@@ -9112,6 +9112,32 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
   }
 
   let lastScanSearchQuery = "";
+  async function updateScanServiceStatus() {
+    const badge = document.getElementById("scan-service-status");
+    const status = document.getElementById("scan-status");
+    if (!badge) return;
+    try {
+      const response = await fetch("/api/status", { headers: { Accept: "application/json" }, cache: "no-store" });
+      const payload = await response.json();
+      if (payload?.services?.photoRecognition) {
+        badge.textContent = "EcoVision disponible";
+        if (status && !status.dataset.userMessage) {
+          status.textContent = "EcoVision está activo. Fotografía el producto, su caja o su etiqueta para identificar marca, modelo y características visibles.";
+        }
+      } else {
+        badge.textContent = "EcoVision pendiente de activación";
+        if (status && !status.dataset.userMessage) {
+          status.textContent = "El módulo de fotografía ya está integrado. Falta activar el servicio seguro en el servidor; la lectura de códigos de barras puede funcionar si tu navegador la admite.";
+        }
+      }
+    } catch {
+      badge.textContent = "Estado de EcoVision sin verificar";
+      if (status && !status.dataset.userMessage) {
+        status.textContent = "El módulo está integrado, pero no se pudo verificar si el servidor de reconocimiento está activo.";
+      }
+    }
+  }
+  updateScanServiceStatus();
   const handleScanFile = async (e) => {
     const f=e.target.files?.[0];
     if(!f)return;
