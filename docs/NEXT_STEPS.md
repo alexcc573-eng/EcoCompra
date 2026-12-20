@@ -17,7 +17,7 @@ La búsqueda directa de Promart, plazaVea, Oechsle, Coolbox y Metro no necesita 
 3. Configurar `APP_ALLOWED_ORIGINS=https://appassets.androidplatform.net`.
 4. No crear `ECOCOMPRA_DB`, no ejecutar migraciones y no conectar D1.
 5. Establecer límites de gasto en las cuentas de OpenAI y Brave.
-6. Si se necesita control adicional de solicitudes, configurar los bindings opcionales `ECOAI_LIMITER`, `PHOTO_AI_LIMITER` y `WEB_SEARCH_LIMITER` de Cloudflare Rate Limiting.
+6. Si se necesita control adicional de solicitudes, configurar los bindings opcionales `STORE_SEARCH_LIMITER`, `ECOAI_LIMITER`, `PHOTO_AI_LIMITER` y `WEB_SEARCH_LIMITER` de Cloudflare Rate Limiting.
 
 ## 3. Prueba física en Android
 
