@@ -1,8 +1,8 @@
 # Estado del proyecto EcoCompra
 
 **Fecha de corte:** 20 de diciembre de 2026  
-**Rama de trabajo:** `feature/ecoai-prototype`  
-**Rama principal:** `main` (sin modificar)  
+**Rama de trabajo:** `main`  
+**Rama de desarrollo:** `feature/ecoai-prototype`  
 **Versión de esta rama:** 0.18.0
 
 ## Corrección de búsqueda comercial
@@ -44,9 +44,7 @@
 - [ ] Activar `PHOTO_AI_ENABLED=true` en Cloudflare Pages después de verificar la configuración.
 - [ ] Verificar despliegue real y probar con fotografías reales en móvil/escritorio.
 
-La implementación está versionada, pero no se declara activa en producción mientras falten las comprobaciones de Cloudflare.
-
-La validación automática más reciente terminó correctamente (run 50685800399). El workflow de publicación de preview terminó sin errores, pero omitió el despliegue porque aún no están configurados los secretos de Cloudflare en GitHub Actions. Por tanto, esta rama todavía no se considera publicada en una URL de Pages.
+La versión 0.18.0 fue integrada en `main` mediante el PR #1. Las pruebas de validación del código integrado finalizaron correctamente. La publicación en Cloudflare Pages todavía está pendiente: el workflow de producción se ejecutó, pero omitió los pasos de despliegue porque no están configurados los secretos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_PAGES_PROJECT` en GitHub Actions. No se afirma que exista una URL pública actualizada hasta verificar un despliegue real.
 
 ## Auditoría inicial del repositorio
 
@@ -85,7 +83,7 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - `scripts/photo-recognition.test.mjs`: pruebas del endpoint.
 - `scripts/validate.mjs` y `scripts/validate-site.mjs`: validadores.
 - `.github/workflows/validate.yml`: validación y pruebas automáticas.
-- `.github/workflows/deploy-cloudflare-preview.yml`: publicación opcional de preview si se configuran los secretos de Cloudflare.
+- `.github/workflows/deploy-cloudflare-preview.yml`: publicación de producción desde `main` y previews desde ramas feature, una vez configurados los secretos de Cloudflare.
 - `sw.js`: caché PWA v0.18.
 
 ## Reglas de trabajo
