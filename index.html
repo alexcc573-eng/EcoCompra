@@ -9277,7 +9277,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         let permalink;
         try {
           permalink = new URL(item.permalink);
-          if (permalink.protocol !== "https:" || !/(^|\\.)mercadolibre\\.com\\.pe$/i.test(permalink.hostname)) return [];
+          if (permalink.protocol !== "https:" || !(permalink.hostname === "mercadolibre.com.pe" || permalink.hostname.endsWith(".mercadolibre.com.pe"))) return [];
         } catch { return []; }
         const attributes = Array.isArray(item.attributes) ? item.attributes : [];
         const attribute = id => attributes.find(entry => entry?.id === id)?.value_name || "";
