@@ -2,53 +2,48 @@
 
 **Fecha de corte:** 20 de diciembre de 2026  
 **Rama:** `feature/android-app`  
-**Versión:** 0.19.0
+**Versión:** 0.20.0
 
 ## Validación automatizada — aprobada
 
-Ejecución GitHub Actions: [50685041960](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50685041960), estado **success**.
-- [x] `npm run validate`.
-- [x] `npm run test:photo`.
-- [x] `npm run test:ecoai`.
-- [x] Validación del HTML y del sitio público.
-- [x] Pruebas EcoVision, incluidos origen nativo Android y CORS preflight.
-- [x] Pruebas ECOAI: endpoint desactivado por defecto, validación de mensaje, rechazo de origen ajeno, ejecución de herramienta de búsqueda y CORS preflight Android.
+Ejecución GitHub Actions: [50687527411](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687527411), estado **success**.
 
-Las pruebas usan respuestas simuladas para el proveedor. No acreditan llamadas reales facturadas ni precisión con fotografías reales.
+- [x] `npm run validate`: HTML, scripts integrados y sitio público.
+- [x] `npm run test:photo`: validación de EcoVision, reconocimiento simulado, CORS Android y control de uso opcional sin D1.
+- [x] `npm run test:ecoai`: activación, validación de mensajes, CORS, llamadas a herramientas y búsqueda simulada en tiendas/web sin D1.
+- [x] `npm run test:stores`: consultas simultáneas a cinco catálogos, código EAN, errores parciales, validación y CORS Android.
+- [x] `npm run test:web-search`: consulta Brave simulada, lectura de precios PEN estructurados, configuración ausente, límites opcionales y CORS Android.
 
-## Compilación Android — aprobada
+Las pruebas de proveedor utilizan respuestas simuladas. No acreditan todavía disponibilidad real de las APIs de las tiendas, consumo facturado de Brave/OpenAI ni precisión de fotografías reales.
 
-Ejecución GitHub Actions: [50685042020](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50685042020), estado **success**.
+## Arquitectura sin base de datos
+
+- [x] Ningún endpoint requiere `ECOCOMPRA_DB`.
+- [x] Se eliminó la migración D1 de uso.
+- [x] Búsquedas de tiendas y web se ejecutan al momento de la consulta.
+- [x] Los favoritos y preferencias se conservan localmente en el dispositivo.
+- [x] ECOAI y EcoVision devuelven el consumo estimado de la solicitud, sin persistirlo.
+- [x] Los bindings opcionales de Cloudflare Rate Limiting pueden proteger endpoints sin una base de datos.
+
+## Compilación Android
+
+Ejecución GitHub Actions: [50687527412](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687527412).
+
 - [x] Instalación de dependencias Node.
-- [x] Preparación del bundle desde el `index.html` existente.
+- [x] Preparación del bundle web desde la aplicación existente.
 - [x] Generación del proyecto nativo con Capacitor.
 - [x] Sincronización de plugins y recursos Android.
-- [x] Compilación `assembleDebug`.
-- [x] Carga del artefacto `ecocompra-android-debug`.
+- [ ] Compilación `assembleDebug` y carga del APK: en proceso al corte de este informe.
+- [ ] Instalar y probar en un teléfono Android real.
 
-Artefacto:
-- ID: `17390310607`.
-- Tamaño del APK: 8,422,906 bytes (aprox. 8.1 MB).
-- SHA-256 del APK: `01ca26429d196f3cbd8064f6244aaf13ebb91912eeb1586070f70a24c07c62dc`.
-- Tipo: APK debug, no firmado para publicación en Play Store.
+## Pendiente de activación y pruebas reales
 
-## Pendiente de validación física
+- Configurar `BRAVE_SEARCH_API_KEY` y `WEB_SEARCH_ENABLED=true` para la búsqueda web ampliada.
+- Configurar `OPENAI_API_KEY`, `ECOAI_ENABLED=true` y `PHOTO_AI_ENABLED=true` para las funciones inteligentes.
+- Configurar `APP_ALLOWED_ORIGINS=https://appassets.androidplatform.net`.
+- Confirmar que Cloudflare Pages despliega las funciones de esta rama.
+- Probar búsquedas reales, conversaciones ECOAI y fotografías reales.
+- Revisar cuotas, costo, privacidad y disponibilidad de los proveedores.
+- Instalar el APK en Android y probar cámara, galería, navegación, tiendas y comparador.
 
-- [ ] Instalar el APK en un teléfono Android.
-- [ ] Abrir la app y verificar navegación.
-- [ ] Probar cámara y permisos.
-- [ ] Probar selección desde galería.
-- [ ] Confirmar que la fotografía llega al flujo de EcoVision.
-- [ ] Probar búsqueda, comparador, guardados y enlaces externos.
-- [ ] Verificar rendimiento y cierre/reapertura de la app.
-
-## Pendiente de producción
-
-- Configurar binding D1 `ECOCOMPRA_DB` y aplicar `migrations/0001_ai_usage.sql`.
-- Configurar `OPENAI_API_KEY` como Secret.
-- Configurar `APP_ALLOWED_ORIGINS`, `PHOTO_AI_ENABLED` y `ECOAI_ENABLED`.
-- Confirmar que Cloudflare Pages despliega las rutas de esta rama.
-- Probar reconocimiento con fotografías reales y conversación ECOAI real.
-- Revisar consumo, límites, privacidad y errores del proveedor.
-
-**Alcance:** la validación automatizada y la compilación APK están aprobadas; la instalación en teléfono físico y la activación de IA en Cloudflare todavía no se han verificado.
+**Alcance:** validación automatizada aprobada; la disponibilidad de proveedores externos, la activación de Secrets en Cloudflare y la prueba física del APK siguen pendientes.
