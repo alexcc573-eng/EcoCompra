@@ -17,6 +17,40 @@ function json(data, status = 200) {
   });
 }
 
+
+function isOriginAllowed(origin, requestUrl, env = {}) {
+  if (!origin) return true;
+  let normalized;
+  let ownOrigin;
+  try {
+    normalized = new URL(origin).origin;
+    ownOrigin = new URL(requestUrl).origin;
+  } catch {
+    return false;
+  }
+  if (normalized === ownOrigin) return true;
+  const configured = typeof env.APP_ALLOWED_ORIGINS === "string"
+    ? env.APP_ALLOWED_ORIGINS.split(",").map(value => value.trim()).filter(Boolean)
+    : [];
+  return new Set(["https://appassets.androidplatform.net", ...configured]).has(normalized);
+}
+
+function withCors(response, request, env = {}) {
+  const origin = request.headers.get("Origin");
+  if (!origin || !isOriginAllowed(origin, request.url, env)) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Access-Control-Allow-Origin", new URL(origin).origin);
+  headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "Content-Type");
+  headers.set("Access-Control-Max-Age", "86400");
+  headers.append("Vary", "Origin");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 function positiveLimit(value, fallback, maximum) {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed < 1) return fallback;
@@ -139,14 +173,8 @@ async function updateUsage(db, id, fields) {
 export async function handlePhotoRecognition(context, fetcher = fetch) {
   const { request, env = {} } = context;
   const origin = request.headers.get("Origin");
-  if (origin) {
-    try {
-      if (new URL(origin).origin !== new URL(request.url).origin) {
-        return json({ ok: false, code: "ORIGIN_NOT_ALLOWED", error: "Origen no permitido." }, 403);
-      }
-    } catch {
-      return json({ ok: false, code: "INVALID_ORIGIN", error: "Origen no válido." }, 403);
-    }
+  if (origin && !isOriginAllowed(origin, request.url, env)) {
+    return json({ ok: false, code: "ORIGIN_NOT_ALLOWED", error: "Origen no permitido." }, 403);
   }
 
   if (request.method !== "POST") {
@@ -381,5 +409,14 @@ export async function handlePhotoRecognition(context, fetcher = fetch) {
 }
 
 export async function onRequestPost(context) {
-  return handlePhotoRecognition(context);
+  const response = await handlePhotoRecognition(context);
+  return withCors(response, context.request, context.env || {});
+}
+
+export async function onRequestOptions(context) {
+  const { request, env = {} } = context;
+  if (!isOriginAllowed(request.headers.get("Origin"), request.url, env)) {
+    return json({ ok: false, code: "ORIGIN_NOT_ALLOWED", error: "Origen no permitido." }, 403);
+  }
+  return withCors(new Response(null, { status: 204 }), request, env);
 }
