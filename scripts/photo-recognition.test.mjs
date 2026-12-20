@@ -18,6 +18,10 @@ function makeDb() {
     rows,
     prepare(sql) {
       return {
+        async first() {
+          if (sql.includes("COUNT(*)")) return { total: 0 };
+          return null;
+        },
         bind(...values) {
           return {
             async first() {
@@ -52,6 +56,16 @@ test("keeps photo recognition disabled until the server owner activates it", asy
   assert.equal(response.status, 503);
   assert.equal(body.code, "PHOTO_AI_DISABLED");
   assert.equal(called, false);
+});
+
+test("rejects a request body that exceeds the server limit", async () => {
+  const response = await handlePhotoRecognition({
+    request: makeRequest({ image: "data:image/jpeg;base64," + "A".repeat(4_100_000) }),
+    env: { PHOTO_AI_ENABLED: "true", OPENAI_API_KEY: "test-key", ECOCOMPRA_DB: makeDb() }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 413);
+  assert.equal(body.code, "IMAGE_TOO_LARGE");
 });
 
 test("rejects an invalid image before calling the provider", async () => {
