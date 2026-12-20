@@ -47,9 +47,9 @@ Para limitar el consumo se pueden añadir bindings opcionales de Cloudflare Rate
 
 La primera compilación debug fue generada antes de restaurar el proxy de tiendas y la búsqueda web. Descarga la compilación más reciente desde el workflow Android de la rama `feature/android-app` una vez que termine correctamente:
 
-- [GitHub Actions — EcoCompra Android build](https://github.com/alexcc573-eng/EcoCompra/actions/workflows/android.yml?query=branch%3Afeature%2Fandroid-app)
+- [Descargar artefacto APK 0.20.0 — ejecución 50687886973](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687886973)
 
-El artefacto `ecocompra-android-debug` contiene `app-debug.apk`. Es un APK debug para pruebas, no una versión firmada para Play Store.
+El artefacto `ecocompra-android-debug` (ID `17391366175`, 8.1 MB) contiene `app-debug.apk`. Es un APK debug para pruebas, no una versión firmada para Play Store.
 
 ## Instalar en un teléfono
 
