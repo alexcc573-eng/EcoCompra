@@ -89,7 +89,7 @@ No se requiere:
 
 Favoritos, preferencias e historial personal permanecen en el dispositivo. Solo si en el futuro se solicita iniciar sesión, sincronizar datos entre dispositivos, compartir listas o mantener historial centralizado se evaluará una base de datos, como una mejora opcional y con aprobación del proyecto.
 
-Los bindings opcionales de Cloudflare Rate Limiting pueden proteger los endpoints sin introducir una base de datos.
+Los bindings opcionales `STORE_SEARCH_LIMITER`, `WEB_SEARCH_LIMITER`, `ECOAI_LIMITER` y `PHOTO_AI_LIMITER` de Cloudflare Rate Limiting pueden proteger los endpoints sin introducir una base de datos.
 
 ## 9. Seguridad, costo y límites
 
