@@ -4,7 +4,8 @@
 
 ### Cliente actual
 
-- Aplicación estática servida desde `index.html`.
+- Aplicación web estática/PWA servida desde `index.html`.
+- Paquete Android Capacitor en `android-app/`, que reutiliza el HTML y los recursos de la raíz.
 - CSS y JavaScript integrados en el documento principal.
 - Datos y preferencias locales mediante `localStorage`.
 - Manifiesto PWA en `manifest.webmanifest`.
@@ -14,7 +15,7 @@
 
 ### Ausencias generales
 
-La aplicación todavía no dispone de un backend general, autenticación de usuarios, conectores comerciales server-side, tareas programadas ni persistencia completa de productos. La auditoría inicial de la rama no encontró esos componentes. La función EcoVision que se describe a continuación es el primer endpoint específico y no equivale a una API de dominio completa.
+La aplicación todavía no dispone de un backend general de dominio, autenticación de usuarios, conectores comerciales server-side, tareas programadas ni persistencia completa de productos. Ahora existen dos endpoints específicos —EcoVision y ECOAI—, pero no equivalen a una API de dominio completa ni sustituyen conectores reales de tiendas.
 
 ## 2. Estructura relevante
 
@@ -25,7 +26,12 @@ La aplicación todavía no dispone de un backend general, autenticación de usua
 ├── sw.js
 ├── functions/
 │   └── api/
-│       └── recognize-product.js
+│       ├── recognize-product.js
+│       └── ecoai.js
+├── android-app/
+│   ├── capacitor.config.json
+│   ├── src/mobile-bridge.js
+│   └── scripts/
 ├── migrations/
 │   └── 0001_ai_usage.sql
 ├── scripts/
@@ -120,3 +126,40 @@ Los datos ambientales deben guardar método, unidad, alcance, fuente, fecha y co
 - Separar rol de administrador y usuario.
 - Registrar operaciones administrativas sin almacenar contraseñas ni tokens.
 - No ejecutar scraping que viole términos, CAPTCHA o controles de acceso.
+
+
+## 8. Aplicación Android — paquete Capacitor
+
+La aplicación Android se mantiene como una línea de empaquetado separada en `android-app/`, pero comparte la aplicación web principal.
+
+1. `scripts/prepare-web.mjs` copia el `index.html`, `assets/`, manifiesto y service worker de la raíz.
+2. Vite genera `dist/` e integra `src/mobile-bridge.js`.
+3. Capacitor carga esos recursos dentro de un WebView Android.
+4. El host local `appassets.androidplatform.net` conserva la detección Android ya existente en el cliente.
+5. El puente nativo intercepta las acciones de fotografía de EcoVision y ofrece cámara o galería con `@capacitor/camera`.
+6. La foto se convierte a `File` y se entrega al mismo evento `change` de `#scan-file` o `#buyer-scan`; así se conserva el procesamiento de imagen y el endpoint existente.
+7. Las solicitudes API usan la URL de Cloudflare Pages configurada en `VITE_ECOCOMPRA_API_BASE`.
+
+El proyecto nativo `android/` se genera con `npx cap add android`; no se versiona en esta primera fase. Para compilar se requiere Node 22, JDK 21, Android Studio y Android SDK.
+
+## 9. ECOAI — agente con herramientas internas
+
+`POST /api/ecoai` usa OpenAI Responses API con modelo predeterminado `gpt-6-luna` y function calling.
+
+Herramientas disponibles:
+- `open_product_search`: prepara una búsqueda en el buscador existente.
+- `open_product_comparator`: abre el comparador existente.
+- `open_product_scanner`: abre el escáner de EcoVision.
+- `get_environmental_checklist`: devuelve criterios de evaluación sin inventar EcoScore.
+- `check_iso_evidence`: organiza la evidencia documental necesaria; no certifica ni consulta registros externos.
+- `calculate_total_cost`: suma precio, envío y otros cargos proporcionados.
+
+El endpoint acepta historial acotado y contexto de presupuesto, ciudad y prioridad. Aplica límites horarios/diarios, registra tokens y costo estimado en D1 y no guarda prompts completos. La interfaz conserva el modo de orientación local cuando el endpoint está desactivado.
+
+### Límites funcionales actuales
+
+- Abrir el buscador no equivale a obtener una oferta verificada; el resultado depende de las fuentes comerciales que ya use la app.
+- El checklist ambiental no es una medición ni asigna EcoScore por sí solo.
+- La herramienta ISO no confirma vigencia ni autenticidad sin consulta al emisor o registro competente.
+- La búsqueda web externa no está habilitada en esta entrega.
+- La clave de OpenAI solo existe en Cloudflare como Secret.
