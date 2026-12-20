@@ -8764,7 +8764,7 @@ const readAmount = __ecoModules.readAmount;
 const recordBuyerPrice = __ecoModules.recordBuyerPrice;
 const shippingClimateRange = __ecoModules.shippingClimateRange;
 
-function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,choices,all,showView}) {
+function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,choices,all,showView,liveOnly=false}) {
   const key="ecocompra.buyer.v14";
   let saved={};
   try { saved=JSON.parse(localStorage.getItem(key)) || {}; } catch {}
@@ -8776,7 +8776,7 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
   const records = new Map(all.map(p=>[p.id,p]));
   for(const p of Array.isArray(saved.extra)?saved.extra:[]){
     if(!p?.id || typeof p.name!=="string" || !Array.isArray(p.specs) || !Array.isArray(p.offers))continue;
-    records.set(p.id,{...p,offers:p.offers.map(o=>({...o,source:"public_snapshot",availability:o.availability==="out_of_stock"?"out_of_stock":"unknown"}))});
+    records.set(p.id,{...p,offers:liveOnly?[]:p.offers.map(o=>({...o,source:"public_snapshot",availability:o.availability==="out_of_stock"?"out_of_stock":"unknown"}))});
   }
   for(const id of (Array.isArray(saved.selection)?saved.selection:[]).slice(0,4))if(records.has(id))choices.set(id,records.get(id));
   let onlySaved=false;
@@ -9424,7 +9424,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       <small>${esc(fact.note)}</small></p>`;
   }
 
-  const buyer = initBuyerTools({node,esc,link,money,search:searchShops,redraw:()=>renderProducts(),onManual:p=>{results=new Map([[p.id,p]]);activeRequest?.abort();generation++;node("shop-result-title").textContent="Mi ficha personal";node("shop-status").textContent="Datos guardados en este dispositivo.";renderProducts();},openCompare,choices,all:appCatalog,showView});
+  const buyer = initBuyerTools({node,esc,link,money,search:searchShops,redraw:()=>renderProducts(),onManual:p=>{results=new Map([[p.id,p]]);activeRequest?.abort();generation++;node("shop-result-title").textContent="Mi ficha personal";node("shop-status").textContent="Datos guardados en este dispositivo.";renderProducts();},openCompare,choices,all:appCatalog,showView,liveOnly:packagedAndroid});
   function renderCounts() {
     buyer.updateTray();
     node("shop-review-selection").hidden = true;
