@@ -206,9 +206,9 @@ function sanitizeHistory(value) {
 
 function sanitizeContext(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const budget = Number(value.budget);
+  const budget = value.budget === null || value.budget === undefined || value.budget === "" ? null : Number(value.budget);
   return {
-    budget: Number.isFinite(budget) && budget >= 0 && budget <= 1_000_000 ? budget : null,
+    budget: budget !== null && Number.isFinite(budget) && budget >= 0 && budget <= 1_000_000 ? budget : null,
     city: cleanText(value.city, 60),
     priority: cleanText(value.priority, 60),
     platform: value.platform === "android" ? "android" : "web"
@@ -288,10 +288,10 @@ export function executeEcoAiTool(name, args = {}) {
   }
 
   if (name === "calculate_total_cost") {
-    const price = Number(args.price);
-    const shipping = Number(args.shipping);
-    const otherCosts = Number(args.other_costs);
-    if (![price, shipping, otherCosts].every(value => Number.isFinite(value) && value >= 0 && value <= 1_000_000)) {
+    const price = args.price;
+    const shipping = args.shipping;
+    const otherCosts = args.other_costs;
+    if (![price, shipping, otherCosts].every(value => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1_000_000)) {
       return { ok: false, message: "Los importes deben ser números positivos en soles." };
     }
     return {
