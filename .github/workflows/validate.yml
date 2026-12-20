@@ -1,0 +1,34 @@
+name: EcoCompra validation
+
+on:
+  push:
+    branches:
+      - main
+      - feature/ecoai-prototype
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate existing application and public site
+        run: npm run validate
+      - name: Test EcoVision photo-recognition API
+        run: npm run test:photo
+      - name: Test server-side product search
+        run: npm run test:stores
+      - name: Test broader web product discovery
+        run: npm run test:web-search
+      - name: Test service readiness endpoint
+        run: npm run test:status
