@@ -9587,6 +9587,15 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       <tbody>${rows.map(([label, cell]) => `<tr><th scope="row">${esc(label)}</th>${selected.map((product, index) => `<td>${cell(product, index)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   }
 
+  function sortLivePrice(products) {
+    if (!packagedAndroid) return products;
+    const price = product => {
+      const offers = groupShoppingOffers(datedOffers(product.offers));
+      return offers.lowest?.amount ?? Infinity;
+    };
+    return [...products].sort((a, b) => price(a) - price(b));
+  }
+
   async function searchShops(query) {
     if (activeRequest) activeRequest.abort();
     activeRequest = new AbortController();
@@ -9645,7 +9654,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
           partial.set(id,rows);
           if(rows.length){
             const received=PUBLIC_STORES.flatMap(store=>partial.get(store.id)||[]);
-            const ranked=rankShoppingProducts(corrected,combineShoppingResults(matches,received),{requireMatch:true});
+            const ranked=sortLivePrice(rankShoppingProducts(corrected,combineShoppingResults(matches,received),{requireMatch:true}));
             results=new Map(ranked.map(p=>[p.id,p])); renderProducts({loading:true});
           }
           status.textContent=partial.size+" de "+PUBLIC_STORES.length+" tiendas respondieron. Buscando más ofertas…";
@@ -9655,7 +9664,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       ]);
       if (turn !== generation) return;
       const combined = combineShoppingResults(matches, [...response.results, ...marketplace.results]);
-      const ranked = rankShoppingProducts(corrected, combined,{requireMatch:true});
+      const ranked = sortLivePrice(rankShoppingProducts(corrected, combined,{requireMatch:true}));
       results = new Map(ranked.map((product) => [product.id, product]));
       media.updateSearch(corrected, ranked);
       devices.updateCommercial(ranked);
