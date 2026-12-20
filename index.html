@@ -8945,13 +8945,14 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
     let temporaryUrl = "";
     try {
       if (typeof createImageBitmap === "function") {
-        source = await createImageBitmap(file);
-      } else {
+        try { source = await createImageBitmap(file); } catch {}
+      }
+      if (!source) {
         temporaryUrl = URL.createObjectURL(file);
         source = await new Promise((resolve, reject) => {
           const image = new Image();
           image.onload = () => resolve(image);
-          image.onerror = () => reject(new Error("No se pudo abrir la fotografía."));
+          image.onerror = () => reject(new Error("No se pudo abrir la fotografía. Prueba con JPG o PNG."));
           image.src = temporaryUrl;
         });
       }
