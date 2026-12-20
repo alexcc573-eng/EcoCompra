@@ -19,6 +19,17 @@ El endpoint `GET /api/search-stores?q=...` consulta desde Cloudflare Pages Funct
 
 Para que funcione en producción, el proyecto Pages debe desplegar la carpeta `functions/` desde la raíz configurada del repositorio. Si Pages está configurado para publicar únicamente una subcarpeta estática o se usa carga directa sin incluir Functions, la ruta devolverá 404 y habrá que ajustar la configuración de despliegue. La búsqueda no se limita al catálogo local: combina las referencias locales con las respuestas actuales de las tiendas conectadas.
 
+## Publicación de una vista previa
+
+Se añadió el workflow `.github/workflows/deploy-cloudflare-preview.yml`. Cuando se sube un cambio a `feature/ecoai-prototype`, intenta publicar una vista previa en Cloudflare Pages. Para habilitarlo, agrega en Settings → Secrets and variables → Actions estos secretos del repositorio:
+- `CLOUDFLARE_API_TOKEN`: token con permiso Cloudflare Pages Edit para la cuenta.
+- `CLOUDFLARE_ACCOUNT_ID`: identificador de la cuenta.
+- `CLOUDFLARE_PAGES_PROJECT`: nombre exacto del proyecto Pages.
+
+El workflow no imprime los valores. Si faltan, omite el despliegue y deja una nota en el resumen de Actions. El despliegue de la rama feature es una vista previa, no reemplaza la versión de producción en `main`.
+
+En el proyecto Cloudflare Pages, el directorio raíz debe incluir `index.html` y la carpeta `functions/`. Configura también los bindings y secretos descritos en las secciones de EcoVision y búsqueda web. Después del despliegue, visita la URL de preview y comprueba `/api/status`, `/api/search-stores?q=audifonos` y `/api/recognize-product`.
+
 ## Búsqueda web ampliada
 
 La interfaz incorpora un segundo nivel de descubrimiento mediante `GET /api/search-web?q=...`:
