@@ -56,6 +56,7 @@ if (Capacitor.isNativePlatform()) {
         button.textContent = choice === "camera" ? "Abriendo cámara…" : "Abriendo galería…";
         cameraBusy = true;
         try {
+          try { localStorage.setItem("ecoCompraPendingScanTarget", pendingInput?.id || "scan-file"); } catch {}
           if (choice === "camera") {
             const result = await Camera.takePhoto({
               quality: 88,
@@ -105,6 +106,7 @@ if (Capacitor.isNativePlatform()) {
     transfer.items.add(file);
     input.files = transfer.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));
+    try { localStorage.removeItem("ecoCompraPendingScanTarget"); } catch {}
   }
 
   document.addEventListener("click", event => {
@@ -119,7 +121,9 @@ if (Capacitor.isNativePlatform()) {
 
   App.addListener("appRestoredResult", async event => {
     if (event?.pluginId !== "Camera" || !event.success || !event.data) return;
-    const input = document.getElementById("scan-file") || document.getElementById("buyer-scan");
+    let targetId = "scan-file";
+    try { targetId = localStorage.getItem("ecoCompraPendingScanTarget") || targetId; } catch {}
+    const input = document.getElementById(targetId) || document.getElementById("scan-file") || document.getElementById("buyer-scan");
     try {
       await deliverPhoto(event.data, input);
     } catch (error) {
