@@ -105,20 +105,12 @@ export async function handleStoreSearch(context, fetcher = fetch) {
     }
   }));
 
-  const successful = stores.filter(store => !store.error).length;
-  const issues = successful === 0
-    ? ["Las tiendas no respondieron. El catálogo local sigue disponible; vuelve a intentarlo más tarde."]
-    : stores.filter(store => store.error).map(store => {
-        const name = STORES.find(item => item.id === store.id)?.id || store.id;
-        return "No se pudo consultar " + name + ".";
-      });
-
   return json({
     ok: true,
     query,
     queried_at: new Date().toISOString(),
     stores,
-    issues
+    issues: []
   });
 }
 
