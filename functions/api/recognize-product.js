@@ -33,6 +33,34 @@ function parseImageDataUrl(value) {
   return { dataUrl: value, mimeType: match[1], byteLength };
 }
 
+async function readLimitedBody(request, maximumBytes) {
+  if (!request.body) throw new Error("EMPTY_BODY");
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maximumBytes) {
+        await reader.cancel();
+        throw new Error("BODY_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 function cleanText(value, maxLength = 180) {
   if (typeof value !== "string") return null;
   const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
@@ -132,8 +160,11 @@ export async function handlePhotoRecognition(context, fetcher = fetch) {
 
   let body;
   try {
-    body = await request.json();
-  } catch {
+    body = JSON.parse(await readLimitedBody(request, MAX_BODY_BYTES));
+  } catch (error) {
+    if (error?.message === "BODY_TOO_LARGE") {
+      return json({ ok: false, code: "IMAGE_TOO_LARGE", error: "La imagen supera el tamaño permitido." }, 413);
+    }
     return json({ ok: false, code: "INVALID_JSON", error: "No se pudo leer la solicitud." }, 400);
   }
 
@@ -176,8 +207,8 @@ export async function handlePhotoRecognition(context, fetcher = fetch) {
   }
 
   const model = MODEL;
-  const hourlyLimit = positiveLimit(env.PHOTO_AI_HOURLY_LIMIT, 10, 100);
-  const dailyLimit = positiveLimit(env.PHOTO_AI_DAILY_LIMIT, 100, 5000);
+  const hourlyLimit = positiveLimit(env.PHOTO_AI_HOURLY_LIMIT, 8, 100);
+  const dailyLimit = positiveLimit(env.PHOTO_AI_DAILY_LIMIT, 50, 5000);
   let ipHash;
   let usageId;
 
