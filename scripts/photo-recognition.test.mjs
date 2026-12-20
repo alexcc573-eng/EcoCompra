@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handlePhotoRecognition } from "../functions/api/recognize-product.js";
+import { handlePhotoRecognition, onRequestOptions } from "../functions/api/recognize-product.js";
 
 const image = "data:image/jpeg;base64," + "A".repeat(400);
 
@@ -151,4 +151,24 @@ test("returns a controlled error when the D1 binding is missing", async () => {
   const body = await response.json();
   assert.equal(response.status, 503);
   assert.equal(body.code, "USAGE_DATABASE_NOT_CONFIGURED");
+});
+
+test("allows the Capacitor Android origin while keeping the endpoint disabled by default", async () => {
+  const response = await handlePhotoRecognition({
+    request: makeRequest({ image }, { origin: "https://appassets.androidplatform.net" }),
+    env: {}
+  });
+  const body = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(body.code, "PHOTO_AI_DISABLED");
+});
+
+test("answers the native Android preflight request with the configured origin", async () => {
+  const request = new Request("https://ecocompra.test/api/recognize-product", {
+    method: "OPTIONS",
+    headers: { origin: "https://appassets.androidplatform.net" }
+  });
+  const response = await onRequestOptions({ request, env: {} });
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://appassets.androidplatform.net");
 });
