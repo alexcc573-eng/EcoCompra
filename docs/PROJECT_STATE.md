@@ -83,6 +83,7 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - `scripts/photo-recognition.test.mjs`: pruebas del endpoint.
 - `scripts/validate.mjs` y `scripts/validate-site.mjs`: validadores.
 - `.github/workflows/validate.yml`: validación y pruebas automáticas.
+- `.github/workflows/deploy-cloudflare-preview.yml`: publicación opcional de preview si se configuran los secretos de Cloudflare.
 - `sw.js`: caché PWA v0.18.
 
 ## Reglas de trabajo
