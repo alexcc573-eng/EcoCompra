@@ -35,3 +35,7 @@ jobs:
         run: npm run test:web-search
       - name: Test service status API
         run: npm run test:status
+      - name: Test local ECOAI and photo parsing
+        run: npm run test:local-ai
+      - name: Test Android serverless architecture
+        run: npm run test:android-local
