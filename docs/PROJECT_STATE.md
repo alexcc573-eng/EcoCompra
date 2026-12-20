@@ -17,7 +17,7 @@
 - [x] Validación de origen, formato, tamaño, límites y errores.
 - [x] Pruebas automatizadas del endpoint.
 - [x] Workflow de GitHub Actions ampliado para ejecutar las pruebas.
-- [ ] Verificar GitHub Actions en la rama actual.
+- [x] Verificar GitHub Actions en la rama actual (ejecución 50682799602: success; 6 pruebas EcoVision aprobadas).
 - [ ] Configurar binding D1 `ECOCOMPRA_DB` en Cloudflare Pages.
 - [ ] Aplicar la migración en la base remota.
 - [ ] Configurar el secreto `OPENAI_API_KEY` y las variables de activación.
