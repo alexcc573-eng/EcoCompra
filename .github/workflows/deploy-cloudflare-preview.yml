@@ -1,16 +1,17 @@
-name: Deploy EcoCompra preview to Cloudflare Pages
+name: Deploy EcoCompra to Cloudflare Pages
 
 on:
   push:
     branches:
       - feature/ecoai-prototype
+      - main
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  deploy-preview:
+  deploy-pages:
     runs-on: ubuntu-latest
     steps:
       - name: Check Cloudflare deployment credentials
@@ -23,11 +24,15 @@ jobs:
         run: |
           if [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$CLOUDFLARE_PAGES_PROJECT" ]]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
-            echo "Cloudflare credentials are configured. A preview deployment will be created."
+            if [[ "$GITHUB_REF_NAME" == "main" ]]; then
+              echo "Cloudflare credentials are configured. A production deployment will be created."
+            else
+              echo "Cloudflare credentials are configured. A preview deployment will be created."
+            fi
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
             {
-              echo "## Cloudflare preview deployment not started"
+              echo "## Cloudflare deployment not started"
               echo "Add the repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and CLOUDFLARE_PAGES_PROJECT to enable automatic preview deployments."
               echo "No secret values were printed or stored in the repository."
             } >> "$GITHUB_STEP_SUMMARY"
@@ -43,7 +48,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Deploy preview with Cloudflare Pages Functions
+      - name: Deploy with Cloudflare Pages Functions
         if: steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
