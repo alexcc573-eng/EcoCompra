@@ -26,3 +26,5 @@ jobs:
         run: npm run validate
       - name: Test EcoVision photo-recognition API
         run: npm run test:photo
+      - name: Test server-side product search
+        run: npm run test:stores
