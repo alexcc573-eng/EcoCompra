@@ -4,10 +4,10 @@ const normalize = (value) => String(value || "")
 
 export function classifyLocalIntent(question) {
   const text = normalize(question);
-  if (/\b(iso|certificad|certificacion|norma|14001|9001|45001)\b/.test(text)) return "iso";
-  if (/\b(ecoscore|eco score|ambient|contamin|huella|carbono|materiales|recicl|sostenib|reparab|energia)\b/.test(text)) return "environment";
+  if (/\b(iso|certificado|certificados|certificada|certificadas|certificacion|norma|14001|9001|45001)\b/.test(text)) return "iso";
+  if (/\b(ecoscore|eco score|impacto ambiental|ambiental|contaminacion|contaminante|huella|carbono|material|materiales|reciclaje|sostenibilidad|reparabilidad|energia)\b/.test(text)) return "environment";
   if (/\b(compara|comparar|comparacion|diferencia|versus|contra| vs |mejor entre)\b/.test(text)) return "compare";
-  if (/\b(precio|cuanto cuesta|cuanto vale|donde comprar|donde venden|busca|buscar|encuentra|comprar|tienda|oferta|barato|economico|recomiend|producto|celular|telefono|audifono|laptop|computadora|tablet|televisor|refrigeradora|lavadora|cargador|mochila|zapatilla)\b/.test(text)) return "search";
+  if (/\b(precio|cuanto cuesta|cuanto vale|donde comprar|donde venden|busca|buscar|encuentra|comprar|tienda|oferta|barato|economico|recomiendame|recomienda|recomiendas|producto|celular|telefono|audifono|laptop|computadora|tablet|televisor|refrigeradora|lavadora|cargador|mochila|zapatilla)\b/.test(text)) return "search";
   if (/\b(hola|buenos dias|buenas tardes|buenas noches|gracias|quien eres|que puedes hacer)\b/.test(text)) return "greeting";
   return "general";
 }
