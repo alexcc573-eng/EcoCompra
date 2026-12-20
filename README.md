@@ -33,9 +33,9 @@ EcoCompra consulta cinco catálogos de tiendas en tiempo real y puede añadir de
 
 Las consultas a tiendas y fuentes externas dependen de la disponibilidad, políticas, límites y cambios de sus APIs. No se incluyen claves privadas ni se garantiza que cada tienda exponga un catálogo consultable directamente desde el navegador. Las certificaciones ISO y otras declaraciones ambientales deben mostrarse como verificadas solo cuando exista documentación trazable del fabricante o certificador.
 
-## Publicación de vista previa
+## Publicación en Cloudflare Pages
 
-El workflow de Cloudflare Pages puede publicar la rama `feature/ecoai-prototype` como preview cuando existan los secretos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_PAGES_PROJECT` en GitHub Actions. Consulta `docs/API_SETUP.md` para configurar los servicios y bindings de EcoVision y la búsqueda web.
+El workflow `.github/workflows/deploy-cloudflare-preview.yml` está preparado para publicar `main` en producción y las ramas de desarrollo como preview. Requiere los secretos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_PAGES_PROJECT` en GitHub Actions. EcoVision y la búsqueda web requieren además sus claves, variables y binding D1 en Cloudflare Pages. Consulta `docs/API_SETUP.md`.
 
 ## Validación
 
