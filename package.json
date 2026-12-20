@@ -1,10 +1,12 @@
 {
   "name": "ecocompra",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "private": false,
   "type": "module",
   "scripts": {
     "validate": "node scripts/validate.mjs && node scripts/validate-site.mjs",
-    "test:photo": "node --test scripts/photo-recognition.test.mjs"
+    "test:photo": "node --test scripts/photo-recognition.test.mjs",
+    "test:ecoai": "node --test scripts/ecoai.test.mjs",
+    "test": "npm run test:photo && npm run test:ecoai"
   }
 }
