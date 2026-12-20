@@ -6,28 +6,29 @@
 
 ## Validación automatizada — aprobada
 
-Ejecución GitHub Actions: [50687527411](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687527411), estado **success**.
+Ejecución GitHub Actions: [50687802040](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687802040), estado **success**.
 
 - [x] `npm run validate`: HTML, scripts integrados y sitio público.
-- [x] `npm run test:photo`: validación de EcoVision, reconocimiento simulado, CORS Android y control de uso opcional sin D1.
-- [x] `npm run test:ecoai`: activación, validación de mensajes, CORS, llamadas a herramientas y búsqueda simulada en tiendas/web sin D1.
-- [x] `npm run test:stores`: consultas simultáneas a cinco catálogos, código EAN, errores parciales, validación y CORS Android.
-- [x] `npm run test:web-search`: consulta Brave simulada, lectura de precios PEN estructurados, configuración ausente, límites opcionales y CORS Android.
+- [x] `npm run test:photo`: EcoVision, validación de imagen, reconocimiento simulado, CORS Android y rate limiting opcional sin D1.
+- [x] `npm run test:ecoai`: activación, validación de mensajes, CORS, ejecución de herramientas y búsqueda simulada en tiendas/web sin D1.
+- [x] `npm run test:stores`: consultas simultáneas a cinco catálogos, código EAN, fallos parciales, validación, rate limiting opcional y CORS Android.
+- [x] `npm run test:web-search`: Brave simulado, precios PEN estructurados, configuración ausente, rate limiting opcional y CORS Android.
+- [x] `npm run test:status`: estado de servicios sin base de datos y CORS Android.
 
-Las pruebas de proveedor utilizan respuestas simuladas. No acreditan todavía disponibilidad real de las APIs de las tiendas, consumo facturado de Brave/OpenAI ni precisión de fotografías reales.
+Las pruebas de proveedores usan respuestas simuladas. No acreditan todavía disponibilidad real de APIs comerciales, consumo facturado de Brave/OpenAI ni precisión de fotografías reales.
 
 ## Arquitectura sin base de datos
 
 - [x] Ningún endpoint requiere `ECOCOMPRA_DB`.
 - [x] Se eliminó la migración D1 de uso.
-- [x] Búsquedas de tiendas y web se ejecutan al momento de la consulta.
-- [x] Los favoritos y preferencias se conservan localmente en el dispositivo.
-- [x] ECOAI y EcoVision devuelven el consumo estimado de la solicitud, sin persistirlo.
-- [x] Los bindings opcionales de Cloudflare Rate Limiting pueden proteger endpoints sin una base de datos.
+- [x] Las ofertas se consultan en las fuentes externas al momento de buscar.
+- [x] Favoritos, historial personal y preferencias se guardan localmente.
+- [x] ECOAI y EcoVision devuelven tokens y costo estimado sin persistirlos.
+- [x] Los bindings opcionales de Cloudflare Rate Limiting protegen los endpoints sin introducir una base de datos.
 
 ## Compilación Android
 
-Ejecución GitHub Actions: [50687527412](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687527412).
+Ejecución GitHub Actions: [50687801941](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687801941).
 
 - [x] Instalación de dependencias Node.
 - [x] Preparación del bundle web desde la aplicación existente.
@@ -46,4 +47,4 @@ Ejecución GitHub Actions: [50687527412](https://github.com/alexcc573-eng/EcoCom
 - Revisar cuotas, costo, privacidad y disponibilidad de los proveedores.
 - Instalar el APK en Android y probar cámara, galería, navegación, tiendas y comparador.
 
-**Alcance:** validación automatizada aprobada; la disponibilidad de proveedores externos, la activación de Secrets en Cloudflare y la prueba física del APK siguen pendientes.
+**Alcance:** validación automatizada aprobada; la activación de Secrets en Cloudflare, las llamadas reales a proveedores y la prueba física del APK siguen pendientes.
