@@ -33,3 +33,5 @@ jobs:
         run: npm run test:stores
       - name: Test broad web product search API
         run: npm run test:web-search
+      - name: Test service status API
+        run: npm run test:status
