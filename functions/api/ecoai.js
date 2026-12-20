@@ -362,7 +362,12 @@ async function searchWebProducts(query, context = {}) {
   return {
     ok: true,
     query: cleanQuery,
-    results: (Array.isArray(payload.results) ? payload.results : []).slice(0, 8),
+    results: (Array.isArray(payload.results) ? [...payload.results] : [])
+      .sort((a, b) => {
+        const left = a?.currency === "PEN" && Number.isFinite(a?.price) && a.price > 0 ? a.price : Infinity;
+        const right = b?.currency === "PEN" && Number.isFinite(b?.price) && b.price > 0 ? b.price : Infinity;
+        return left - right;
+      }).slice(0, 8),
     fetchedAt: payload.fetchedAt,
     note: payload.note || "Los precios indexados pueden estar desactualizados; confirma en la tienda.",
     action: { label: "Ver todos los resultados y tiendas", search: cleanQuery }
