@@ -1,42 +1,34 @@
 # Informe de pruebas
 
-**Fecha:** 20 de diciembre de 2026  
-**Rama:** `feature/ecoai-prototype`  
-**Versión:** 0.18.0
+**Fecha de corte:** 20 de diciembre de 2026  
+**Rama de trabajo:** `feature/android-app`  
+**Versión:** 0.19.0
 
-## Validación automatizada
+## Validación heredada de EcoCompra
 
-Última ejecución verificada de GitHub Actions: **50682904461**.  
-Estado: **success**.
+La rama base `feature/ecoai-prototype` tenía una ejecución GitHub Actions verificada: **50682904461**, estado **success**.
+- `npm run validate`: correcto en la rama base.
+- `npm run test:photo`: seis pruebas EcoVision aprobadas en la rama base.
+- Estas pruebas usan respuestas simuladas y no acreditan llamadas reales facturadas ni precisión con fotografías reales.
 
-- `npm run validate`: correcto.
-  - Sintaxis del JavaScript inline de la aplicación principal.
-  - Validación de la landing, metadatos, enlaces locales, CSS y JavaScript.
-- `npm run test:photo`: correcto.
-  - 6 pruebas automatizadas del endpoint EcoVision.
+## Pruebas añadidas en esta rama
 
-## Casos cubiertos por las pruebas de EcoVision
+- [x] Se añadieron pruebas automatizadas para endpoint ECOAI: desactivado por defecto, validación de mensaje, rechazo de origen no permitido, ejecución de herramienta y CORS preflight Android.
+- [x] Se añadieron pruebas para permitir el origen Capacitor en el endpoint EcoVision.
+- [x] Se añadió un workflow de GitHub Actions para generar un APK debug desde el proyecto Capacitor.
+- [ ] Ejecutar y verificar `npm run test:ecoai`.
+- [ ] Ejecutar y verificar `npm run test:photo` tras los cambios CORS.
+- [ ] Ejecutar `npm run validate` en esta rama.
+- [ ] Verificar el workflow de compilación Android y descargar el artefacto APK.
+- [ ] Instalar y probar en dispositivo Android real.
 
-1. El endpoint permanece desactivado si no se activa explícitamente en el servidor.
-2. Rechaza cuerpos de solicitud que superan el límite.
-3. Rechaza formatos de imagen no permitidos.
-4. Rechaza solicitudes desde un origen distinto.
-5. Reconoce un producto en una respuesta simulada del proveedor, normaliza los campos y registra tokens/coste estimado.
-6. Devuelve un error controlado cuando falta el binding D1.
+## Pendiente de producción
 
-Las pruebas del proveedor usan una respuesta simulada. No representan una llamada real facturada a OpenAI ni prueban la precisión con fotografías del mundo real.
+- Configurar binding D1 `ECOCOMPRA_DB` y aplicar `migrations/0001_ai_usage.sql`.
+- Configurar `OPENAI_API_KEY` como Secret.
+- Configurar `APP_ALLOWED_ORIGINS`, `PHOTO_AI_ENABLED` y `ECOAI_ENABLED`.
+- Confirmar que Cloudflare Pages despliega ambas rutas API.
+- Probar reconocimiento con fotografías reales y conversación ECOAI real.
+- Revisar consumo, límites, privacidad y errores del proveedor.
 
-## Pruebas pendientes antes de producción
-
-- Configurar y verificar el binding D1 `ECOCOMPRA_DB`.
-- Aplicar la migración en la base remota.
-- Configurar `OPENAI_API_KEY` como secreto y habilitar EcoVision en Pages.
-- Confirmar que Cloudflare Pages despliega la ruta `/api/recognize-product`.
-- Probar fotografías reales de celulares, ropa, calzado, alimentos y electrodomésticos.
-- Comprobar la búsqueda posterior y la corrección manual del nombre.
-- Revisar consumo real, límites, logs y política de datos del proveedor.
-- Revisar la interfaz en móvil y escritorio y comprobar errores de consola.
-
-## Alcance de la validación
-
-La aprobación de GitHub Actions confirma las comprobaciones automatizadas del repositorio. No demuestra que el servicio esté desplegado en Cloudflare ni que el secreto, D1 o el proveedor de IA estén configurados. No se declara producción activa hasta completar esas comprobaciones.
+**Alcance:** todavía no se afirma que el APK se haya generado o instalado ni que las funciones IA estén activas en producción. Las pruebas nuevas están escritas, pero requieren ejecución de CI para marcarse como aprobadas.
