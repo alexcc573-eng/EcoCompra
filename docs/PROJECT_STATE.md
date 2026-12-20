@@ -14,7 +14,13 @@
 - [x] Añadidas pruebas automatizadas del proxy de tiendas.
 - [ ] Confirmar en Cloudflare que la rama de despliegue incluye la carpeta `functions/`.
 - [ ] Probar en la URL pública búsquedas de productos que no estén en el catálogo local.
-- [ ] Ampliar progresivamente conectores a más tiendas, incluyendo Mercado Libre y Falabella, tras validar sus APIs y condiciones.
+- [x] Añadida búsqueda web ampliada opcional con Brave Search, fuera del catálogo local y de las cinco tiendas conectadas.
+- [x] Añadido panel de resultados externos y accesos a Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu.
+- [x] Los precios de páginas web solo se muestran como referencia cuando el índice entrega datos estructurados en PEN; se advierte que deben confirmarse en la tienda.
+- [x] Añadidos límites de consumo por IP y globales mediante D1 para la búsqueda web.
+- [ ] Configurar `BRAVE_SEARCH_API_KEY`, `WEB_SEARCH_ENABLED=true` y límites en Cloudflare Pages.
+- [ ] Confirmar en Cloudflare que la rama de despliegue incluye `functions/`.
+- [ ] Probar en la URL pública búsquedas de productos que no estén en el catálogo local.
 
 ## Implementación EcoVision
 
@@ -32,6 +38,10 @@
 - [ ] Configurar binding D1 `ECOCOMPRA_DB` en Cloudflare Pages.
 - [ ] Aplicar la migración en la base remota.
 - [ ] Configurar el secreto `OPENAI_API_KEY` y las variables de activación.
+- [x] Añadido endpoint `GET /api/status` para mostrar si EcoVision y la búsqueda web están activados.
+- [x] La pantalla Escanear muestra el estado real del servicio sin exponer secretos.
+- [ ] Configurar binding D1 `ECOCOMPRA_DB`, migración remota y secreto `OPENAI_API_KEY`.
+- [ ] Activar `PHOTO_AI_ENABLED=true` en Cloudflare Pages después de verificar la configuración.
 - [ ] Verificar despliegue real y probar con fotografías reales en móvil/escritorio.
 
 La implementación está versionada, pero no se declara activa en producción mientras falten las comprobaciones de Cloudflare.
@@ -58,8 +68,8 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 ## Limitaciones conocidas
 
 - La aplicación principal todavía concentra gran parte de su CSS y JavaScript en un HTML monolítico.
-- El backend general, autenticación y sincronización de cuentas siguen pendientes. La búsqueda de cinco tiendas ya tiene un endpoint server-side específico, pero todavía no hay una API comercial general ni una cobertura amplia de tiendas.
-- EcoVision depende de que Cloudflare Pages despliegue la carpeta `functions/` y tenga el binding y los secretos configurados.
+- El backend general, autenticación y sincronización de cuentas siguen pendientes. La búsqueda tiene cinco conectores de catálogo y un endpoint opcional de descubrimiento web; el segundo depende de una clave Brave y sus resultados no sustituyen cotizaciones verificadas de cada comercio.
+- EcoVision y la búsqueda web dependen de que Cloudflare Pages despliegue la carpeta `functions/` y tenga los bindings y secretos configurados.
 - El reconocimiento visual es orientativo y puede equivocarse; el usuario debe revisar marca, modelo y variante.
 - La salida visual no verifica autenticidad, materiales internos, certificaciones ISO, impacto ambiental, precios ni disponibilidad.
 - Las consultas a tiendas dependen de CORS, APIs y políticas de terceros.
