@@ -1,74 +1,74 @@
 # Estado del proyecto EcoCompra
 
 **Fecha de corte:** 20 de diciembre de 2026  
-**Rama de trabajo actual:** `feature/android-app`  
+**Rama de trabajo:** `feature/android-app`  
 **Rama de base:** `feature/ecoai-prototype`  
 **Rama principal:** `main` (sin modificar)  
-**Versión de trabajo:** 0.19.0
+**Versión de trabajo:** 0.20.0
 
-## Aplicación Android — primer APK generado
+## Decisión de arquitectura
+
+- [x] Se descartó que la aplicación dependa de una base de datos central para buscar productos.
+- [x] Favoritos, historial personal y preferencias permanecen localmente en el dispositivo.
+- [x] Las ofertas se consultan en tiempo real desde las fuentes externas disponibles.
+- [x] Se eliminó la dependencia obligatoria de D1 de EcoVision y ECOAI.
+- [x] Ningún endpoint de búsqueda requiere `ECOCOMPRA_DB` ni migraciones.
+
+## Búsqueda comercial y web
+
+- [x] Se restauró `GET /api/search-stores` para consultar en paralelo Promart, plazaVea, Oechsle, Coolbox y Metro.
+- [x] Se añadió CORS restringido para Capacitor Android.
+- [x] La aplicación web y Android llaman al mismo proxy server-side; no dependen del CORS de cada tienda.
+- [x] Se restauró `GET /api/search-web` con Brave Search para ampliar la búsqueda a tiendas y marketplaces.
+- [x] Se integró un panel de resultados web junto a las ofertas de las tiendas.
+- [x] Los resultados web solo muestran precio cuando la moneda PEN aparece explícitamente en datos estructurados.
+- [x] Si Brave no está configurado, la búsqueda directa de tiendas sigue disponible y se muestran enlaces comerciales.
+- [x] Se añadió `GET /api/status` para revisar qué servicios están habilitados.
+
+## ECOAI
+
+- [x] Se creó `POST /api/ecoai` con Responses API.
+- [x] Se añadieron herramientas reales `search_retail_stores` y `search_web_products`, además de abrir búsqueda, comparador y escáner.
+- [x] Se mantienen herramientas para checklist ambiental, evidencia ISO y costo total.
+- [x] El agente puede consultar las APIs de búsqueda desde el servidor y devolver resultados a la conversación.
+- [x] No requiere D1 ni almacena el historial de conversaciones.
+- [ ] Configurar `OPENAI_API_KEY` y `ECOAI_ENABLED=true` en Cloudflare Pages.
+- [ ] Probar conversaciones reales y verificar latencia y costo.
+
+## EcoVision
+
+- [x] Se mantiene `POST /api/recognize-product` y el flujo de fotografía existente.
+- [x] Se eliminó la dependencia de D1.
+- [x] Se mantiene validación de formato, tamaño, origen y salida del modelo.
+- [ ] Configurar `OPENAI_API_KEY` y `PHOTO_AI_ENABLED=true` en Cloudflare Pages.
+- [ ] Probar fotografías reales desde un teléfono Android.
+
+## Aplicación Android
 
 - [x] Se creó `android-app/` como paquete Capacitor separado.
-- [x] El paquete reutiliza la aplicación existente de la raíz; no crea una interfaz alternativa ni reemplaza la PWA.
-- [x] El proceso de build copia `index.html`, `assets/`, manifiesto y service worker existentes.
-- [x] Se configuró el origen Android `https://appassets.androidplatform.net`.
-- [x] Se añadió puente nativo para cámara y galería con Capacitor Camera 8.1.
-- [x] La fotografía se entrega al controlador `handleScanFile` existente para conservar compresión, código de barras, EcoVision y corrección manual.
-- [x] Se añadieron scripts para preparar, sincronizar, abrir y compilar Android.
-- [x] GitHub Actions generó el proyecto Capacitor y compiló `assembleDebug`.
-- [x] Se publicó el artefacto `ecocompra-android-debug` (8.1 MB; artefacto GitHub Actions ID `17390310607`).
-- [ ] Instalar y probar en un teléfono Android real: cámara, galería, búsqueda, comparador, guardados, enlaces y rendimiento.
-- [ ] Ajustar icono y splash screen.
-- [ ] Crear firma de producción y APK/AAB release antes de Play Store.
+- [x] Reutiliza la aplicación existente de la raíz; no crea una interfaz alternativa ni reemplaza la PWA.
+- [x] Se añadió puente nativo para cámara y galería.
+- [x] Se generó un APK debug de 8.1 MB en GitHub Actions (artefacto ID `17390310607`).
+- [ ] Instalar y probar cámara, galería, navegación, búsqueda y comparador en un teléfono físico.
+- [ ] Ajustar icono, splash y firma release antes de publicar.
 
-**Ejecución de compilación aprobada:** [GitHub Actions 50685042020](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50685042020).  
-El APK generado es de depuración; no es una compilación firmada para distribución en Play Store.
+## Configuración externa pendiente
 
-## ECOAI — agente inteligente
+Para activar todas las funciones inteligentes y búsqueda ampliada:
+- `OPENAI_API_KEY` como Secret.
+- `BRAVE_SEARCH_API_KEY` como Secret.
+- `ECOAI_ENABLED=true`.
+- `PHOTO_AI_ENABLED=true`.
+- `WEB_SEARCH_ENABLED=true`.
+- `APP_ALLOWED_ORIGINS=https://appassets.androidplatform.net`.
 
-- [x] Se creó `POST /api/ecoai` con Responses API y modelo predeterminado `gpt-6-luna`.
-- [x] Se añadieron herramientas internas: abrir búsqueda, comparador y escáner; lista de evaluación ambiental; revisión de evidencia ISO; cálculo de costo total.
-- [x] Se añadió historial conversacional acotado y contexto opcional de presupuesto, ciudad y prioridad.
-- [x] Se aplican validaciones, límites por IP anonimizada y límite global diario mediante D1.
-- [x] Se registra consumo de tokens y costo estimado sin almacenar prompts completos.
-- [x] El frontend ECOAI intenta usar el endpoint y mantiene orientación local explícita cuando el agente no está activo.
-- [x] Se añadieron pruebas automatizadas para el endpoint.
-- [ ] Configurar `ECOAI_ENABLED=true`, secreto OpenAI, binding D1 y límites en Cloudflare.
-- [ ] Probar tool calling real, conversación, acciones del agente y costo de uso.
-- [ ] Conectar el agente con resultados reales de las fuentes comerciales existentes.
+No se requiere binding D1, base de datos ni migración SQL. Las búsquedas de los cinco catálogos VTEX no necesitan clave Brave.
 
-## EcoVision — reconocimiento fotográfico
+## Límites conocidos
 
-- [x] Endpoint `POST /api/recognize-product` y UI fotográfica ya estaban implementados en la rama base.
-- [x] Se conserva el análisis visual con Responses API y `gpt-6-luna`.
-- [x] Se mantiene compresión, lectura opcional de EAN/UPC, vista previa, corrección manual y búsqueda posterior.
-- [x] Se añadió CORS limitado para el origen de Capacitor Android.
-- [ ] Configurar binding D1 `ECOCOMPRA_DB` y aplicar la migración remota.
-- [ ] Configurar `OPENAI_API_KEY` y `PHOTO_AI_ENABLED=true` en Cloudflare.
-- [ ] Probar fotografías reales desde Android después del despliegue.
-
-## Validación automatizada
-
-Ejecución aprobada: [GitHub Actions 50685041960](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50685041960).
-- [x] `npm run validate`.
-- [x] `npm run test:photo`.
-- [x] `npm run test:ecoai`.
-- [x] Validación del HTML y del sitio público.
-- [x] Pruebas de EcoVision y ECOAI con respuestas simuladas.
-
-Las pruebas automatizadas no sustituyen la prueba en teléfono físico ni acreditan llamadas reales a OpenAI.
-
-## Estado heredado del proyecto
-
-- La rama principal conserva la aplicación original; no se modifica.
-- La PWA original continúa en `/index.html`.
-- La landing pública sigue en `web/`.
-- La app existente concentra gran parte de su lógica en un HTML monolítico; esta entrega lo reutiliza deliberadamente para no reconstruirlo.
-- Las búsquedas comerciales, EcoScore y certificaciones siguen sujetas a fuentes y evidencia disponibles; no se presentan como verificadas por ECOAI.
-
-## Límites importantes
-
-- El APK debug está compilado y disponible como artefacto de GitHub Actions, pero no se ha instalado en un dispositivo físico.
-- El código versionado no significa que las funciones de IA estén desplegadas o activadas en producción.
-- La IA utiliza API externa facturada por separado de ChatGPT Plus; los endpoints permanecen desactivados hasta configurar secretos, D1 y límites.
-- No se almacenan fotografías ni prompts completos en D1.
+- La búsqueda en tiendas depende de la disponibilidad y las cuotas de sus catálogos públicos.
+- La búsqueda web ampliada requiere una clave y cuota de Brave Search.
+- ECOAI y EcoVision requieren una clave de OpenAI y tienen costo de API independiente de ChatGPT Plus.
+- Envío, stock final, garantía e impuestos deben confirmarse en la tienda.
+- EcoScore no debe inventar un puntaje cuando falta evidencia; la revisión ISO no certifica marcas automáticamente.
+- La compilación APK no equivale a una prueba en un teléfono físico.
