@@ -8308,6 +8308,7 @@ function initLiveSearch({ packagedAndroid, devices, media }) {
     grid.setAttribute("aria-busy", "true");
     try {
       const response = await searchLiveProducts(value, {
+        fetcher: packagedAndroid ? (window.ECOCOMPRA_HTTP_FETCH || globalThis.fetch) : globalThis.fetch,
         signal: request ? request.signal : undefined,
         openFactsContact: openFactsContact ? openFactsContact.content : undefined
       });
@@ -9233,8 +9234,8 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
   let detailHistory=false;
   let openedId="", opener=null, detailRequest=null, activeTerm="";
   const enrichedAt=new Map();
-  const appCatalog = packagedAndroid ? buyerCatalog.map(product => ({ ...product, offers: [] })) : buyerCatalog;
-  let results = new Map(rankShoppingProducts("",appCatalog).map(product=>[product.id,product]));
+  const appCatalog = packagedAndroid ? [] : buyerCatalog;
+  let results = new Map(packagedAndroid ? [] : rankShoppingProducts("",appCatalog).map(product=>[product.id,product]));
   let visibleLimit=9;
   let activeRequest;
   let generation = 0;
@@ -9619,7 +9620,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     const inferred = inferShoppingCategory(modelQuery);
     const corrected = repairShoppingQuery(modelQuery, inferred);
     const catalogMatches = corrected ? rankShoppingProducts(corrected,[...buyer.records.values()],{requireMatch:true}) : [...buyer.records.values()];
-    const matches = packagedAndroid ? catalogMatches.map(product => ({ ...product, offers: [] })) : catalogMatches;
+    const matches = packagedAndroid ? [] : catalogMatches;
     commerce.setQuery(corrected);
     media.updateSearch(corrected, matches);
     node("shop-refine").innerHTML = devices.browseReport({ name: corrected }, "Buscar informes ambientales");
@@ -9637,7 +9638,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       return;
     }
     if(!corrected){node("shop-web-results").hidden=true;status.textContent="Catálogo filtrado por presupuesto, antes del envío.";return;}
-    status.textContent = "Consultando "+PUBLIC_STORES.map(store=>store.name).join(", ")+"…";
+    status.textContent = packagedAndroid ? "Buscando en internet desde este teléfono: "+PUBLIC_STORES.map(store=>store.name).join(", ")+" y Mercado Libre…" : "Consultando "+PUBLIC_STORES.map(store=>store.name).join(", ")+"…";
     try {
       const partial=new Map();
       renderWebDiscovery({ pending: true, results: [] }, corrected);
@@ -9672,10 +9673,10 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       renderProducts();
       if(openedId && results.has(openedId))showDetails(results.get(openedId));
       const reporting = PUBLIC_STORES.length-response.issues.length;
-      status.textContent = reporting + " de " + PUBLIC_STORES.length + " catálogos respondieron. " + (response.issues.length ? response.issues.join(" ") + " " : "") + (marketplace.results.length ? "Mercado Libre también respondió. " : marketplace.issues.length ? marketplace.issues.join(" ") + " " : "") + "Precios consultados ahora; confirma stock, variante y envío en cada tienda."; 
+      status.textContent = reporting + " de " + PUBLIC_STORES.length + " catálogos respondieron en internet. " + (response.issues.length ? response.issues.join(" ") + " " : "") + (marketplace.results.length ? "Mercado Libre también respondió. " : marketplace.issues.length ? marketplace.issues.join(" ") + " " : "") + (ranked.length ? "Datos recopilados en este momento; confirma stock, variante y envío en cada tienda." : "No se encontraron publicaciones directas. No se muestran precios del catálogo local."); 
     } catch {
       if (turn === generation) {
-        status.textContent = "La consulta no respondió. Las referencias guardadas siguen disponibles.";
+        status.textContent = packagedAndroid ? "No se pudo consultar internet en este intento. Revisa la conexión; no se mostrarán precios guardados como actuales." : "La consulta no respondió. Las referencias guardadas siguen disponibles.";
         renderProducts();
       }
     }
@@ -9738,13 +9739,13 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
 
   node("buyer-clear").addEventListener("click",()=>{choices.clear();renderProducts();renderComparison();});
   node("buyer-reset").addEventListener("click",()=>{
-    activeRequest?.abort();generation++;activeTerm="";visibleLimit=9;buyer.resetFilters();input.value="";const resetCatalog=[...buyer.records.values()].map(product=>packagedAndroid?{...product,offers:[]}:product);results=new Map(rankShoppingProducts("",resetCatalog).map(p=>[p.id,p]));
-    node("shop-result-title").textContent="Explora el catálogo";node("shop-status").textContent="Referencias y fichas documentadas.";node("shop-feedback").textContent="";node("shop-web-results").hidden=true;node("shop-web-results-grid").innerHTML="";node("shop-web-marketplaces").innerHTML="";
+    activeRequest?.abort();generation++;activeTerm="";visibleLimit=9;buyer.resetFilters();input.value="";const resetCatalog=[...buyer.records.values()];results=new Map(packagedAndroid?[]:rankShoppingProducts("",resetCatalog).map(p=>[p.id,p]));
+    node("shop-result-title").textContent=packagedAndroid?"Buscar productos en internet":"Explora el catálogo";node("shop-status").textContent=packagedAndroid?"Escribe un producto para consultar tiendas en línea en este momento. No se muestran precios guardados.":"Referencias y fichas documentadas.";node("shop-feedback").textContent="";node("shop-web-results").hidden=true;node("shop-web-results-grid").innerHTML="";node("shop-web-marketplaces").innerHTML="";
     devices.updateQuery("",[]);media.updateSearch("",[]);node("construction-research").hidden=true;renderProducts();
   });
   node("buyer-more").addEventListener("click",()=>{visibleLimit+=9;renderProducts();});
   buyer.track(appCatalog);
-  for(const p of buyer.records.values())if(p.personal)results.set(p.id,packagedAndroid?{...p,offers:[]}:p);
+  if(!packagedAndroid)for(const p of buyer.records.values())if(p.personal)results.set(p.id,p);
   node("shop-status").textContent = packagedAndroid ? "En Android, los precios se consultan directamente en las tiendas cada vez que buscas." : "Precios en soles. Consulta la fecha y la tienda en cada ficha.";
   renderProducts();
   return { renderComparison, searchShops, getResults:()=>[...results.values()], getImpact:impactFor, getSavedProducts:()=>buyer.getFavoriteProducts(), toggleSaved:(id)=>buyer.toggleFavorite(id) };
