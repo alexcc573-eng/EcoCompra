@@ -1,7 +1,9 @@
 {
   "name": "ecocompra",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": false,
   "type": "module",
-  "scripts": { "validate": "node scripts/validate.mjs" }
+  "scripts": {
+    "validate": "node scripts/validate.mjs && node scripts/validate-site.mjs"
+  }
 }
