@@ -3053,7 +3053,7 @@ function relevance(entry, query) {
     (entry.identity === "reference" ? 0 : 8) + Math.min(6, Object.keys(entry.specs).length);
 }
 
-async function searchLiveProducts(raw, { signal, fetcher = globalThis.fetch, openFactsContact } = {}) {
+async function searchLiveProducts(raw, { signal, fetcher = globalThis.window?.ECOCOMPRA_HTTP_FETCH || globalThis.fetch, openFactsContact } = {}) {
   if (signal && signal.aborted) throw liveAbortError();
   const input = parseLiveQuery(raw);
   if (input.issue) return { results: [], issues: [input.issue] };
@@ -5678,7 +5678,7 @@ async function constructionWikiLookup(language, name, fetcher, signal) {
   return { title: page.title, pageId: page.pageid ?? null, language, sourceUrl, segments, license: "CC BY-SA 4.0" };
 }
 
-async function lookupConstructionWiki(query, { signal, fetcher = globalThis.fetch } = {}) {
+async function lookupConstructionWiki(query, { signal, fetcher = globalThis.window?.ECOCOMPRA_HTTP_FETCH || globalThis.fetch } = {}) {
   const name = constructionWikiIdentity(query);
   if (!name) return { documents: [], issues: [] };
   if (signal?.aborted) throw signal.reason;
