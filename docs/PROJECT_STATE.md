@@ -93,3 +93,15 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - No declarar despliegue exitoso sin consultar el estado real.
 - No afirmar que las pruebas pasan hasta verificar el workflow.
 - No inventar precios, certificaciones, datos ambientales ni resultados de búsqueda.
+
+
+## Panel de certificaciones ISO (20-12-2026)
+
+- [x] Añadido panel de evidencia ISO a la ficha detallada de productos del comparador.
+- [x] Muestra fabricante/marca identificada y estado conservador cuando no existe certificado comprobado.
+- [x] Explica que ISO 14001 certifica sistemas de gestión de organizaciones/sedes, no convierte automáticamente un producto en «certificado ISO».
+- [x] Incluye referencias oficiales a ISO 14001, familia ISO 14000, certificación ISO e IAF CertSearch.
+- [ ] Integrar una fuente/API autorizada para consultar certificados automáticamente y validar titular, sede, alcance, organismo acreditado y vigencia.
+- [ ] Añadir soporte de EPD/Declaraciones Ambientales de Producto con identificador y verificación de programa.
+
+La interfaz no afirma que el producto esté certificado si no hay evidencia trazable. El enlace a IAF CertSearch permite una comprobación manual por fabricante o número de certificado; no se ha conectado una API de ese registro.
