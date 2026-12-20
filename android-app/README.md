@@ -1,54 +1,82 @@
 # EcoCompra para Android
 
-Esta carpeta empaqueta la aplicación EcoCompra que ya existe en la raíz del repositorio. **No crea una segunda interfaz ni reemplaza la PWA**: copia el `index.html`, los recursos y la lógica actuales, y los ejecuta dentro de un contenedor Android de Capacitor.
+Esta carpeta empaqueta la aplicación EcoCompra existente de la raíz. **No crea una segunda interfaz ni reemplaza la PWA**: usa Capacitor para ejecutar la misma aplicación en Android.
 
-## Qué incluye esta versión
+## Qué incluye
 
-- Aplicación Android independiente con nombre EcoCompra.
-- La misma búsqueda, comparadores, catálogo, guardados, perfil y pantallas que ya existen en la aplicación web.
-- Cámara nativa y selector de galería mediante Capacitor Camera 8.1.
-- Las fotos pasan al mismo flujo EcoVision ya implementado: compresión, lectura de código de barras cuando el dispositivo lo admite, endpoint de reconocimiento y corrección manual.
-- ECOAI conectado al endpoint de agente con herramientas internas para abrir el buscador, comparador y escáner, calcular costos y orientar la revisión ambiental e ISO.
-- La clave del proveedor de IA permanece en Cloudflare; nunca se incluye en el APK.
+- Aplicación Android EcoCompra.
+- Búsqueda de catálogos en Promart, plazaVea, Oechsle, Coolbox y Metro mediante Cloudflare Pages Functions.
+- Búsqueda web ampliada mediante Brave Search cuando se configura su clave.
+- Comparador, productos guardados, perfil y pantallas existentes.
+- Cámara y galería nativas mediante Capacitor Camera.
+- EcoVision y ECOAI mediante endpoints privados en Cloudflare.
+- ECOAI con herramientas para consultar tiendas y web, abrir comparador y escáner, evaluar criterios ambientales, revisar evidencia ISO y calcular costos.
 
-## APK de prueba disponible
+## Sin base de datos obligatoria
 
-La primera compilación debug se generó correctamente en GitHub Actions.
+EcoCompra no requiere Cloudflare D1, `ECOCOMPRA_DB` ni migraciones SQL para buscar productos, usar el comparador, guardar favoritos en el dispositivo o llamar a los endpoints de IA.
 
-- [Abrir compilación Android y descargar el artefacto](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50685042020)
-- Nombre del artefacto: `ecocompra-android-debug`.
-- Dentro del ZIP encontrarás `app-debug.apk`.
+- Las ofertas se consultan en las tiendas y fuentes externas al momento de buscar.
+- Los favoritos y preferencias se guardan localmente en el teléfono.
+- Las conversaciones no se guardan en una base de datos de EcoCompra.
+- No se incluye ninguna clave de proveedor en el APK.
 
-Esta compilación es para pruebas en dispositivos; no es una versión firmada para Play Store.
+## Configuración del backend
 
-## Instalar en un teléfono Android
+La aplicación Android usa por defecto `https://ecocompra.pages.dev`. El dominio debe desplegar las funciones de esta rama. Si el proyecto Pages usa otro dominio:
 
-1. Descarga el artefacto desde la ejecución de GitHub Actions indicada arriba.
-2. Descomprime el ZIP y copia `app-debug.apk` al teléfono.
-3. Abre el APK desde el teléfono.
-4. Si Android lo solicita, autoriza temporalmente la instalación desde esa fuente.
-5. Instala y abre EcoCompra.
-6. Concede el permiso de cámara cuando pruebes el escáner.
+```powershell
+$env:VITE_ECOCOMPRA_API_BASE="https://tu-dominio.pages.dev"
+npm run build
+```
 
-## Pruebas que faltan en dispositivo físico
+En Cloudflare Pages configura:
 
-- Tomar una fotografía desde la cámara.
-- Seleccionar una imagen de la galería.
-- Verificar que la imagen aparece en el flujo de escaneo existente.
-- Comprobar búsqueda, comparador, guardados, navegación y enlaces.
-- Revisar si el teléfono conserva el proceso al cambiar entre cámara y aplicación.
+- Secret `OPENAI_API_KEY` para ECOAI y EcoVision.
+- Secret `BRAVE_SEARCH_API_KEY` para la búsqueda web ampliada.
+- Variable `APP_ALLOWED_ORIGINS=https://appassets.androidplatform.net`.
+- Variable `ECOAI_ENABLED=true` cuando se autorice activar el agente.
+- Variable `PHOTO_AI_ENABLED=true` cuando se autorice el reconocimiento fotográfico.
+- Variable `WEB_SEARCH_ENABLED=true` para habilitar Brave Search.
 
-El reconocimiento con IA requiere que Cloudflare tenga desplegados y activados los endpoints. Si aún no están configurados, el APK puede instalarse y abrir la interfaz, pero EcoVision y ECOAI no realizarán llamadas reales al proveedor.
+No configures D1 ni ejecutes migraciones. Las consultas directas a las cinco tiendas no requieren claves de búsqueda web.
+
+Para limitar el consumo se pueden añadir bindings opcionales de Cloudflare Rate Limiting: `ECOAI_LIMITER`, `PHOTO_AI_LIMITER` y `WEB_SEARCH_LIMITER`. Configura también límites de gasto en las cuentas de los proveedores.
+
+## Descargar APK de prueba
+
+La primera compilación debug fue generada antes de restaurar el proxy de tiendas y la búsqueda web. Descarga la compilación más reciente desde el workflow Android de la rama `feature/android-app` una vez que termine correctamente:
+
+- [GitHub Actions — EcoCompra Android build](https://github.com/alexcc573-eng/EcoCompra/actions/workflows/android.yml?query=branch%3Afeature%2Fandroid-app)
+
+El artefacto `ecocompra-android-debug` contiene `app-debug.apk`. Es un APK debug para pruebas, no una versión firmada para Play Store.
+
+## Instalar en un teléfono
+
+1. Descarga y descomprime el artefacto.
+2. Copia `app-debug.apk` al teléfono.
+3. Abre el archivo e instala EcoCompra.
+4. Autoriza la instalación desde esa fuente si Android lo solicita.
+5. Concede el permiso de cámara cuando pruebes el escáner.
+
+## Pruebas en dispositivo físico
+
+- Navegación entre Inicio, Guardados, Escanear, ECOAI y Perfil.
+- Búsqueda en las cinco tiendas.
+- Resultados web ampliados.
+- Comparador y orden por precio.
+- Cámara y selección de galería.
+- ECOAI consultando tiendas y web.
+- Favoritos persistentes localmente.
+
+La IA solo responderá realmente si Cloudflare tiene desplegados los endpoints y configuradas las claves de proveedor. Si Brave no está configurado, la búsqueda de tiendas conectadas seguirá disponible.
 
 ## Requisitos para compilar localmente en Windows
 
 1. Node.js 22.12 o superior.
-2. Android Studio instalado.
+2. Android Studio.
 3. JDK 21.
-4. Android SDK y un dispositivo físico o emulador Android.
-5. El repositorio EcoCompra descargado en tu equipo.
-
-Abre una terminal de VS Code y ejecuta:
+4. Android SDK y dispositivo físico o emulador.
 
 ```powershell
 cd android-app
@@ -57,57 +85,18 @@ npm run setup:android
 npm run open:android
 ```
 
-Android Studio abrirá el proyecto nativo. Selecciona un emulador o conecta tu teléfono con depuración USB y pulsa **Run**.
-
-Para generar el APK de prueba desde la terminal:
+Para generar un APK debug desde terminal:
 
 ```powershell
 npm run build:apk
 ```
 
-El archivo se genera en:
+## Actualizar Android
 
-```
-android/app/build/outputs/apk/debug/app-debug.apk
-```
-
-## Actualizar la app Android cuando cambie la aplicación web
-
-Los archivos de `www/` y `dist/` se generan automáticamente a partir de la aplicación de la raíz. No los edites manualmente.
-
-Después de actualizar el proyecto principal:
+Los archivos `www/` y `dist/` se generan desde la aplicación de la raíz; no los edites manualmente.
 
 ```powershell
 npm run sync:android
 ```
 
-## Dirección del backend
-
-Por defecto, la app usa `https://ecocompra.pages.dev` para las funciones API. Puedes cambiarla al compilar:
-
-```powershell
-$env:VITE_ECOCOMPRA_API_BASE="https://tu-dominio.pages.dev"
-npm run build
-```
-
-El dominio debe desplegar las funciones de esta rama. El servidor también debe permitir el origen nativo `https://appassets.androidplatform.net` en `APP_ALLOWED_ORIGINS`.
-
-## Activación de EcoVision y ECOAI
-
-La app Android no lleva claves API. En Cloudflare Pages deben configurarse de forma privada:
-
-- D1 binding: `ECOCOMPRA_DB`.
-- Secret: `OPENAI_API_KEY`.
-- Variable: `APP_ALLOWED_ORIGINS=https://appassets.androidplatform.net`.
-- Variable para fotos: `PHOTO_AI_ENABLED=true`.
-- Variable para el agente: `ECOAI_ENABLED=true`.
-- Opcional: `ECOAI_MODEL=gpt-6-luna`, `ECOAI_HOURLY_LIMIT=20`, `ECOAI_DAILY_LIMIT=200`.
-
-Antes de activar los endpoints, aplica la migración existente `migrations/0001_ai_usage.sql` a D1. No habilites las llamadas hasta comprobar el secreto, el binding y los límites.
-
-## Límites
-
-- El proyecto nativo `android/` se genera con Capacitor; no se versiona en esta primera fase.
-- El APK debug no es una versión de producción ni una app firmada para Play Store.
-- La activación de IA depende del despliegue de Pages y de la configuración privada de Cloudflare.
-- La búsqueda de tiendas sigue dependiendo de las fuentes comerciales existentes; ECOAI no inventa precios ni disponibilidad.
+El APK debug no es una versión de producción ni una app firmada para Play Store.
