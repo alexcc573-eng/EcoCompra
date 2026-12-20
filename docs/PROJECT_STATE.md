@@ -48,14 +48,14 @@
 - [x] Se creó `android-app/` como paquete Capacitor separado.
 - [x] Reutiliza la aplicación existente de la raíz; no crea una interfaz alternativa ni reemplaza la PWA.
 - [x] Se añadió puente nativo para cámara y galería.
-- [x] Se generó un APK debug de 8.1 MB en GitHub Actions (artefacto ID `17390310607`).
+- [x] Se generó el APK debug 0.20.0 de 8.1 MB en GitHub Actions (artefacto ID `17391366175`, SHA-256 `6ab25fa02c57765d28e5114d9ed32745166f8e2e873bca866929e59d1d071c7c`).
 - [ ] Instalar y probar cámara, galería, navegación, búsqueda y comparador en un teléfono físico.
 - [ ] Ajustar icono, splash y firma release antes de publicar.
 
 ## Validación automatizada
 
 - [x] GitHub Actions [50687969076](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687969076): validación del sitio y pruebas de EcoVision, ECOAI, tiendas, búsqueda web y estado de servicios, todas aprobadas.
-- [ ] Compilación APK de la versión 0.20.0: workflow [50687969020](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687969020) en ejecución al corte.
+- [x] Compilación APK de la versión 0.20.0: workflow [50687886973](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687886973) finalizado correctamente; artefacto `17391366175` disponible.
 - [ ] Pruebas de instalación y uso en teléfono Android físico.
 
 ## Configuración externa pendiente
