@@ -224,6 +224,12 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     if (results.length >= 10) break;
   }
 
+  results.sort((a, b) => {
+    const left = a.price != null && a.currency === "PEN" ? a.price : Infinity;
+    const right = b.price != null && b.currency === "PEN" ? b.price : Infinity;
+    return left - right;
+  });
+
   return json({
     ok: true,
     configured: true,
