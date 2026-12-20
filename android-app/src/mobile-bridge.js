@@ -10,7 +10,6 @@ if (Capacitor.isNativePlatform()) {
   // Android performs retailer requests directly from the device through the
   // native HTTP stack. No EcoCompra API server or price database is involved.
   window.ECOCOMPRA_CONFIG = Object.assign({}, window.ECOCOMPRA_CONFIG || {});
-  delete window.ECOCOMPRA_CONFIG.apiBaseUrl;
   window.ECOCOMPRA_NATIVE_AI = {
     ocr: NativeOcr,
     imageLabeling: ImageLabeling,
