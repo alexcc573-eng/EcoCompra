@@ -15,8 +15,8 @@ export function classifyLocalIntent(question) {
 export function extractLocalProductQuery(question) {
   let query = String(question || "").trim();
   query = query.replace(/^(?:hola|oye|ecoai|por favor)[,\s]*/i, "");
-  query = query.replace(/\b(?:quiero comprar|quisiera comprar|me gustaria comprar|donde puedo comprar|donde venden|cuanto cuesta|cuanto vale|precio de|busca|buscar|encuentra|recomiendame|recomiendame|recomienda|recomendar|comparame|compara|necesito|estoy buscando|me interesa|en las tiendas|en tienda|en tiendas online|online|por favor)\b/gi, " ");
-  query = query.replace(/[¿?¡!]/g, " ").replace(/\s+/g, " ").trim();
+  query = query.replace(/\b(?:quiero comprar|quisiera comprar|me gustaria comprar|d[oó]nde puedo comprar|d[oó]nde venden|cu[aá]nto cuesta|cu[aá]nto vale|precio de|busca|buscar|encuentra|recomi[eé]ndame|recomienda|recomendar|me recomiendas|comparame|comp[aá]rame|compara|necesito|estoy buscando|me interesa|en las tiendas|en tienda|en tiendas online|online|por favor)\b/gi, " ");
+  query = query.replace(/^(?:el|la|los|las|un|una|unos|unas)\s+/i, "").replace(/[¿?¡!,]/g, " ").replace(/\s+/g, " ").trim();
   return query.length >= 2 ? query.slice(0, 100) : String(question || "").trim().slice(0, 100);
 }
 
