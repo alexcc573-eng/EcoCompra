@@ -272,10 +272,8 @@ function summarizeStoreCatalog(payload) {
         for (const seller of (Array.isArray(item?.sellers) ? item.sellers : []).slice(0, 5)) {
           const offer = seller?.commertialOffer;
           if (!offer || typeof offer !== "object") continue;
-          const conditional = [offer.Teasers, offer.DiscountHighLight, offer.DiscountHighlights,
-            offer.RateAndBenefitsIdentifiers, offer.PaymentSystems]
-            .some(value => Array.isArray(value) && value.length > 0);
-          const amount = conditional ? Number(offer.PriceWithoutDiscount) : Number(offer.Price);
+          const amount = Number(offer.Price);
+          const listPrice = Number(offer.PriceWithoutDiscount);
           if (!Number.isFinite(amount) || amount <= 0) continue;
           foundOffer = true;
           rows.push({
@@ -285,6 +283,7 @@ function summarizeStoreCatalog(payload) {
             store: store.name || store.id,
             seller: cleanText(seller.sellerName, 90),
             price: amount,
+            ...(Number.isFinite(listPrice) && listPrice > amount ? { listPrice } : {}),
             currency: "PEN",
             availability: offer.IsAvailable === true ? "available" : offer.IsAvailable === false ? "out_of_stock" : "unknown",
             url,
