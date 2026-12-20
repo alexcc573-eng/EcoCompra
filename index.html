@@ -9499,6 +9499,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       node("shop-result-title").textContent="Productos del enlace";
       node("shop-status").textContent=matches.length?"Confirma modelo y variante.":"Enlace sin coincidencia. Busca el nombre o código de la ficha.";
       node("shop-feedback").textContent="";
+      node("shop-web-results").hidden=true;
       devices.updateQuery("",[]); media.updateSearch("",[]);renderProducts();return;
     }
     const request=shoppingRequest(constructionQueryName(query));
@@ -9522,7 +9523,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       status.textContent = "Sin conexión. Se muestran las referencias guardadas del catálogo.";
       return;
     }
-    if(!corrected){status.textContent="Catálogo filtrado por presupuesto, antes del envío.";return;}
+    if(!corrected){node("shop-web-results").hidden=true;status.textContent="Catálogo filtrado por presupuesto, antes del envío.";return;}
     status.textContent = "Consultando "+PUBLIC_STORES.map(store=>store.name).join(", ")+"…";
     try {
       const partial=new Map();
