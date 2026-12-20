@@ -50,6 +50,9 @@ jobs:
       - name: Generate Capacitor Android project
         working-directory: android-app
         run: npx cap add android
+      - name: Install native live internet bridge
+        working-directory: android-app
+        run: node scripts/install-native-retail.mjs
       - name: Sync native plugins and web assets
         working-directory: android-app
         run: npx cap sync android
