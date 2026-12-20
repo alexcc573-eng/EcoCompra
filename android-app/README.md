@@ -14,7 +14,7 @@ En Android, las búsquedas salen directamente del teléfono hacia las fuentes p�
 - No requiere Cloudflare D1, Firebase, Supabase ni una base de datos propia.
 - No necesita una API key de EcoCompra.
 - No guarda precios como catálogo permanente.
-- En cada búsqueda vuelve a consultar las fuentes conectadas y muestra la hora de observación.
+- En cada búsqueda vuelve a consultar las fuentes conectadas y muestra la hora de observación. En Android no usa el catálogo sintético ni los productos guardados como resultados de búsqueda.
 - Los precios antiguos del catálogo de demostración se ocultan en Android para no presentarlos como vigentes.
 
 Los datos personales de la aplicación —favoritos, historial y preferencias— se guardan en el almacenamiento local del teléfono.
