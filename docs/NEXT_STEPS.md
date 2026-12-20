@@ -1,68 +1,50 @@
-# Próximos pasos de EcoCompra 0.21.0
+# Próximos pasos de EcoCompra 0.22.0
 
-## 1. Generar y probar el APK
+## 1. Compilar la nueva arquitectura
 
-La versión 0.21.0 está preparada para compilarse en el workflow **EcoCompra Android build** de GitHub Actions, en la rama `feature/android-app`.
+La aplicación usa un puente nativo Android propio basado en `HttpURLConnection`, siguiendo el mecanismo del APK 0.14 compartido.
 
-Cuando el workflow termine:
-1. Abre la ejecución más reciente del workflow Android.
-2. Descarga el artefacto `ecocompra-android-debug`.
-3. Descomprime el ZIP.
-4. Instala `app-debug.apk` en el teléfono Android.
-5. Autoriza la instalación desde esa fuente si Android lo solicita.
+El workflow **EcoCompra Android build** compila la rama `feature/android-app` y genera el artefacto `ecocompra-android-debug`.
 
-## 2. Pruebas de búsqueda directa
+## 2. Comprobar que no se usa un catálogo local para buscar
 
-Probar búsquedas como:
+En Android:
+- La pantalla comercial inicia sin productos precargados.
+- Cada consulta solicita datos a los catálogos en línea.
+- Los favoritos e historial no se usan como resultados de búsqueda.
+- Si una tienda no responde, la app debe indicarlo sin mostrar precios antiguos.
+
+## 3. Pruebas comerciales
+
+Probar:
 - POCO X8 Pro Max.
 - Audífonos JBL.
 - Laptop Lenovo.
 - Un producto cotidiano de bajo costo.
 
-Verificar:
-- Que cada búsqueda vuelva a consultar las tiendas.
-- Que los precios muestren su hora de observación.
-- Que no aparezcan precios históricos del catálogo local como actuales.
-- Que los resultados se ordenen por precio dentro de la misma variante.
-- Que los precios en otra moneda no se presenten como soles.
-- Que el envío desconocido se indique como pendiente.
-- Que los enlaces a Falabella, Ripley, Sodimac, Hiraoka, AliExpress y Temu abran sus páginas oficiales.
+Comprobar que cada búsqueda consulte Promart, plazaVea, Oechsle, Coolbox, Metro, Wong y Mercado Libre cuando la fuente lo permita. Verificar hora de consulta, moneda, variante, stock y envío.
 
-## 3. Pruebas de ECOAI Local
+## 4. Pruebas de información general
+
+En la búsqueda de fichas públicas, probar un GTIN válido y un modelo conocido. Comprobar la consulta a Wikidata y las bases Open Facts, sin presentar una ficha que no corresponda al producto exacto.
+
+## 5. Prueba de ECOAI
 
 Preguntar:
 - "¿Dónde puedo comprar el POCO X8 Pro Max?"
 - "Recomiéndame un celular hasta S/ 1500".
 - "Compara estos modelos".
-- "¿Qué significa EcoScore?"
+- "¿Qué evidencia necesito para EcoScore?"
 - "¿Cómo verifico una ISO 14001?"
 
-Comprobar que ECOAI:
-- Lance búsquedas directas cuando se pregunta por un producto.
-- Use precios recién consultados.
-- No recomiende snapshots antiguos.
-- No envíe la conversación a un servicio de IA remoto.
-- No invente certificados ni puntuaciones ambientales.
+ECOAI debe lanzar la búsqueda en línea cuando la pregunta sea de compra y explicar los límites de las fuentes cuando no haya datos.
 
-## 4. Pruebas de fotografía
+## 6. Límites técnicos
 
-Probar:
-- Caja con marca y modelo impresos.
-- Etiqueta posterior de un equipo.
-- Código de barras.
-- Foto del producto sin texto.
-- Imágenes con poca luz o texto pequeño.
+El puente nativo evita CORS, pero no elimina las restricciones de cada comercio. Una tienda puede exigir sesión, token, cookies, CAPTCHA, bloquear tráfico automatizado o cambiar su API. En esos casos, EcoCompra debe reportar que no obtuvo datos y abrir la búsqueda oficial, sin inventar precios.
 
-Confirmar que OCR y etiquetado funcionen sin enviar la foto a un servidor. Corregir manualmente la identificación si no hay texto suficiente.
+No se puede garantizar recopilar precios de cualquier página de internet sin API pública o sin que el comercio permita la consulta directa. El objetivo es integrar cada fuente que exponga datos públicos accesibles desde el teléfono.
 
-## 5. Límites conocidos
+## 7. Después de la prueba física
 
-- Solo se muestran precios directos de comercios que permiten consultar sus catálogos o API públicas.
-- Mercado Libre puede limitar el acceso a su API pública.
-- AliExpress, Temu y otros comercios pueden requerir que el usuario abra la búsqueda oficial para confirmar precio y envío.
-- El OCR y etiquetado local no son un modelo generativo capaz de reconocer cualquier producto con exactitud.
-- ECOAI Local es un agente de reglas y herramientas, no un LLM completo.
-
-## 6. Después de la prueba física
-
-Corregir los fallos que se encuentren en el mismo proyecto, volver a ejecutar CI y generar otro APK. No reconstruir EcoCompra desde cero ni introducir una base de datos como requisito.
+Corregir errores en el mismo proyecto, volver a ejecutar CI y generar otro APK. No reconstruir EcoCompra desde cero ni añadir un backend como requisito.
