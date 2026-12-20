@@ -16,6 +16,7 @@ if (!existsSync(androidRoot)) {
   process.exit(1);
 }
 run("npm", ["run", "build"]);
+run("node", ["scripts/install-native-retail.mjs"]);
 run("npx", ["cap", "sync", "android"]);
 const gradle = process.platform === "win32" ? "gradlew.bat" : "./gradlew";
 run(gradle, ["assembleDebug"], androidRoot);
