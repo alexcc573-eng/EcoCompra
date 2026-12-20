@@ -149,27 +149,6 @@ function parseRecognition(text) {
   };
 }
 
-async function hashClientAddress(request) {
-  const address = request.headers.get("CF-Connecting-IP") || "local-development";
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(address));
-  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
-async function updateUsage(db, id, fields) {
-  const statement = db.prepare(
-    "UPDATE ai_usage SET status = ?, input_tokens = ?, output_tokens = ?, total_tokens = ?, estimated_cost_usd = ?, error_code = ? WHERE id = ?"
-  );
-  await statement.bind(
-    fields.status,
-    fields.inputTokens || 0,
-    fields.outputTokens || 0,
-    fields.totalTokens || 0,
-    fields.estimatedCostUsd || 0,
-    fields.errorCode || null,
-    id
-  ).run();
-}
-
 export async function handlePhotoRecognition(context, fetcher = fetch) {
   const { request, env = {} } = context;
   const origin = request.headers.get("Origin");
@@ -225,58 +204,30 @@ export async function handlePhotoRecognition(context, fetcher = fetch) {
     }, 503);
   }
 
-  const db = env.ECOCOMPRA_DB;
-  if (!db) {
-    return json({
-      ok: false,
-      code: "USAGE_DATABASE_NOT_CONFIGURED",
-      error: "Falta conectar la base de datos de uso de EcoCompra."
-    }, 503);
-  }
-
-  const model = MODEL;
-  const hourlyLimit = positiveLimit(env.PHOTO_AI_HOURLY_LIMIT, 8, 100);
-  const dailyLimit = positiveLimit(env.PHOTO_AI_DAILY_LIMIT, 50, 5000);
-  let ipHash;
-  let usageId;
-
-  try {
-    ipHash = await hashClientAddress(request);
-    const hourly = await db.prepare(
-      "SELECT COUNT(*) AS total FROM ai_usage WHERE ip_hash = ? AND feature = 'photo_recognition' AND created_at >= datetime('now', '-1 hour')"
-    ).bind(ipHash).first();
-    if (Number(hourly?.total || 0) >= hourlyLimit) {
+  // No se requiere base de datos. El control de uso puede conectarse opcionalmente
+  // a un binding de Cloudflare Rate Limiting llamado PHOTO_AI_LIMITER.
+  const limiter = env.PHOTO_AI_LIMITER;
+  if (limiter && typeof limiter.limit === "function") {
+    let rate;
+    try {
+      rate = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") || "anonymous" });
+    } catch {
       return json({
         ok: false,
-        code: "PHOTO_AI_HOURLY_LIMIT",
+        code: "PHOTO_AI_LIMITER_UNAVAILABLE",
+        error: "No se pudo comprobar el límite de uso del reconocimiento. Inténtalo más tarde."
+      }, 503);
+    }
+    if (rate?.success === false) {
+      return json({
+        ok: false,
+        code: "PHOTO_AI_RATE_LIMITED",
         error: "Has alcanzado el límite temporal de fotografías. Inténtalo más tarde."
       }, 429);
     }
-
-    const daily = await db.prepare(
-      "SELECT COUNT(*) AS total FROM ai_usage WHERE feature = 'photo_recognition' AND created_at >= datetime('now', 'start of day')"
-    ).first();
-    if (Number(daily?.total || 0) >= dailyLimit) {
-      return json({
-        ok: false,
-        code: "PHOTO_AI_DAILY_LIMIT",
-        error: "El servicio de reconocimiento alcanzó su límite diario de seguridad."
-      }, 429);
-    }
-
-    const inserted = await db.prepare(
-      "INSERT INTO ai_usage (ip_hash, feature, model, status) VALUES (?, 'photo_recognition', ?, 'pending')"
-    ).bind(ipHash, model).run();
-    usageId = inserted?.meta?.last_row_id;
-    if (!usageId) throw new Error("USAGE_ROW_NOT_CREATED");
-  } catch (error) {
-    console.error("EcoVision: usage database unavailable", error?.message || "unknown");
-    return json({
-      ok: false,
-      code: "USAGE_DATABASE_NOT_READY",
-      error: "El registro de uso no está listo. Verifica la migración de la base de datos."
-    }, 503);
   }
+
+  const model = MODEL;
 
   const barcodeContext = barcode
     ? "La cámara también leyó este código de barras: " + barcode + ". Úsalo como pista, pero no afirmes que identifica el producto si la imagen no lo respalda."
@@ -318,9 +269,6 @@ export async function handlePhotoRecognition(context, fetcher = fetch) {
     });
   } catch (error) {
     console.error("EcoVision: provider request failed", error?.name || "network_error");
-    try {
-      await updateUsage(db, usageId, { status: "failed", errorCode: "PROVIDER_UNAVAILABLE" });
-    } catch {}
     return json({
       ok: false,
       code: "AI_PROVIDER_UNAVAILABLE",
@@ -339,9 +287,6 @@ export async function handlePhotoRecognition(context, fetcher = fetch) {
     const code = upstream.status === 429 ? "AI_PROVIDER_RATE_LIMITED"
       : upstream.status === 401 ? "AI_PROVIDER_AUTH"
       : "AI_PROVIDER_ERROR";
-    try {
-      await updateUsage(db, usageId, { status: "failed", errorCode: code });
-    } catch {}
     console.error("EcoVision: provider returned HTTP", upstream.status);
     return json({
       ok: false,
@@ -360,9 +305,6 @@ export async function handlePhotoRecognition(context, fetcher = fetch) {
     if (!outputText) throw new Error("MODEL_OUTPUT_EMPTY");
     product = parseRecognition(outputText);
   } catch (error) {
-    try {
-      await updateUsage(db, usageId, { status: "failed", errorCode: "MODEL_OUTPUT_INVALID" });
-    } catch {}
     console.error("EcoVision: invalid model output", error?.message || "unknown");
     return json({
       ok: false,
@@ -378,21 +320,6 @@ export async function handlePhotoRecognition(context, fetcher = fetch) {
   const estimatedCostUsd = Number((
     (inputTokens * INPUT_PRICE_PER_MILLION + outputTokens * OUTPUT_PRICE_PER_MILLION) / 1_000_000
   ).toFixed(8));
-  let usageLogged = true;
-
-  try {
-    await updateUsage(db, usageId, {
-      status: "success",
-      inputTokens,
-      outputTokens,
-      totalTokens,
-      estimatedCostUsd
-    });
-  } catch (error) {
-    usageLogged = false;
-    console.error("EcoVision: usage update failed", error?.message || "unknown");
-  }
-
   return json({
     ok: true,
     product,
@@ -403,7 +330,7 @@ export async function handlePhotoRecognition(context, fetcher = fetch) {
       output_tokens: outputTokens,
       total_tokens: totalTokens,
       estimated_cost_usd: estimatedCostUsd,
-      logged: usageLogged
+      stored: false
     }
   });
 }
