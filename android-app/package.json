@@ -13,7 +13,8 @@
     "sync:android": "npm run build && npx cap sync android",
     "open:android": "npx cap open android",
     "run:android": "npm run sync:android && npx cap run android",
-    "build:apk": "node scripts/build-apk.mjs"
+    "build:apk": "node scripts/build-apk.mjs",
+    "install:native": "node scripts/install-native-retail.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.1.0",
