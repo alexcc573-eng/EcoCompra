@@ -9746,7 +9746,8 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
   node("buyer-more").addEventListener("click",()=>{visibleLimit+=9;renderProducts();});
   buyer.track(appCatalog);
   if(!packagedAndroid)for(const p of buyer.records.values())if(p.personal)results.set(p.id,p);
-  node("shop-status").textContent = packagedAndroid ? "En Android, los precios se consultan directamente en las tiendas cada vez que buscas." : "Precios en soles. Consulta la fecha y la tienda en cada ficha.";
+  node("shop-result-title").textContent = packagedAndroid ? "Resultados de tiendas en línea" : "Explora el catálogo";
+  node("shop-status").textContent = packagedAndroid ? "Cada búsqueda consulta internet desde este teléfono. No se usan precios guardados ni un catálogo local." : "Precios en soles. Consulta la fecha y la tienda en cada ficha.";
   renderProducts();
   return { renderComparison, searchShops, getResults:()=>[...results.values()], getImpact:impactFor, getSavedProducts:()=>buyer.getFavoriteProducts(), toggleSaved:(id)=>buyer.toggleFavorite(id) };
 }
@@ -11136,6 +11137,7 @@ const escapeHtml = (value) => String(value)
   .replace(/'/g, "&#039;");
 
 const packagedAndroid = location.hostname === "appassets.androidplatform.net";
+if (packagedAndroid) document.querySelector(".real-catalog.offline-catalog")?.setAttribute("hidden", "");
 const viewHashes = {
   real: "#productos",
   saved: "#guardados",
