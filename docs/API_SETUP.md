@@ -21,12 +21,12 @@ Para que funcione en producción, el proyecto Pages debe desplegar la carpeta `f
 
 ## Publicación de una vista previa
 
-Se añadió el workflow `.github/workflows/deploy-cloudflare-preview.yml`. Cuando se sube un cambio a `feature/ecoai-prototype`, intenta publicar una vista previa en Cloudflare Pages. Para habilitarlo, agrega en Settings → Secrets and variables → Actions estos secretos del repositorio:
+Se añadió el workflow `.github/workflows/deploy-cloudflare-preview.yml`. Publica `main` en producción y `feature/ecoai-prototype` como vista previa. Para habilitarlo, agrega en Settings → Secrets and variables → Actions estos secretos del repositorio:
 - `CLOUDFLARE_API_TOKEN`: token con permiso Cloudflare Pages Edit para la cuenta.
 - `CLOUDFLARE_ACCOUNT_ID`: identificador de la cuenta.
 - `CLOUDFLARE_PAGES_PROJECT`: nombre exacto del proyecto Pages.
 
-El workflow no imprime los valores. Si faltan, omite el despliegue y deja una nota en el resumen de Actions. El despliegue de la rama feature es una vista previa, no reemplaza la versión de producción en `main`.
+El workflow no imprime los valores. Si faltan, omite el despliegue y deja una nota en el resumen de Actions. Cuando los secretos estén configurados, un push a `main` publica producción y un push a la rama feature publica una vista previa.
 
 En el proyecto Cloudflare Pages, el directorio raíz debe incluir `index.html` y la carpeta `functions/`. Configura también los bindings y secretos descritos en las secciones de EcoVision y búsqueda web. Después del despliegue, visita la URL de preview y comprueba `/api/status`, `/api/search-stores?q=audifonos` y `/api/recognize-product`.
 
