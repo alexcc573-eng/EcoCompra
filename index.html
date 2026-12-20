@@ -9526,7 +9526,13 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     status.textContent = "Consultando "+PUBLIC_STORES.map(store=>store.name).join(", ")+"…";
     try {
       const partial=new Map();
-      renderWebDiscovery({ pending: true, results: [] }, corrected);\n    fetchWebDiscovery(corrected, activeRequest.signal).then(payload => {\n      if (turn === generation) renderWebDiscovery(payload, corrected);\n    }).catch(() => {\n      if (turn === generation) renderWebDiscovery({ configured: true, results: [] }, corrected);\n    });\n    const response = await searchPublicStores(corrected, { fetcher: globalThis.fetch, serverProxy: true, signal: activeRequest.signal,
+      renderWebDiscovery({ pending: true, results: [] }, corrected);
+      fetchWebDiscovery(corrected, activeRequest.signal).then(payload => {
+        if (turn === generation) renderWebDiscovery(payload, corrected);
+      }).catch(() => {
+        if (turn === generation) renderWebDiscovery({ configured: true, results: [] }, corrected);
+      });
+      const response = await searchPublicStores(corrected, { fetcher: globalThis.fetch, serverProxy: true, signal: activeRequest.signal,
         onStore(id,rows){
           if(turn!==generation)return;
           partial.set(id,rows);
