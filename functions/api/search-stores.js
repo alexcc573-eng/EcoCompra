@@ -107,6 +107,20 @@ export async function handleStoreSearch(context, fetcher = fetch) {
     return json({ ok: false, error: "La búsqueda debe ser un nombre, modelo o código de producto." }, 400, access.origin);
   }
 
+  // Opcional: proteger el proxy público con Cloudflare Rate Limiting, sin D1.
+  const limiter = env.STORE_SEARCH_LIMITER;
+  if (limiter && typeof limiter.limit === "function") {
+    let rate;
+    try {
+      rate = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") || "anonymous" });
+    } catch {
+      return json({ ok: false, code: "STORE_SEARCH_LIMITER_UNAVAILABLE", error: "No se pudo comprobar el límite de búsqueda." }, 503, access.origin);
+    }
+    if (rate?.success === false) {
+      return json({ ok: false, code: "STORE_SEARCH_RATE_LIMITED", error: "Has realizado muchas búsquedas seguidas. Espera un momento." }, 429, access.origin);
+    }
+  }
+
   const stores = await Promise.all(STORES.map(async store => {
     try {
       const products = await queryStore(store, query, fetcher);
