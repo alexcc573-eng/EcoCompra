@@ -29,3 +29,7 @@ jobs:
         run: npm run test:photo
       - name: Test ECOAI agent API
         run: npm run test:ecoai
+      - name: Test live retailer search API
+        run: npm run test:stores
+      - name: Test broad web product search API
+        run: npm run test:web-search
