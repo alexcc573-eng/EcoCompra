@@ -1670,7 +1670,7 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
           <div class="assistant-capabilities"><span>✓ Búsqueda guiada</span><span>✓ Orientación ambiental</span><span>✓ Criterios de verificación</span></div>
         </aside>
         <div class="assistant-panel">
-          <div class="assistant-topbar"><div class="assistant-avatar">✧</div><div><strong>ECOAI</strong><small>Asistente guiado de EcoCompra</small></div><span class="assistant-mode">Modo local</span></div>
+          <div class="assistant-topbar"><div class="assistant-avatar">✧</div><div><strong>ECOAI</strong><small>Asistente guiado de EcoCompra</small></div><span class="assistant-mode" id="ecoai-mode">Agente preparado</span></div>
           <div class="assistant-messages" id="ecoai-messages" role="log" aria-live="polite" aria-relevant="additions">
             <article class="assistant-message assistant"><p>¡Hola! Puedo ayudarte a ordenar tu compra. Dime qué producto buscas o qué quieres evaluar. En esta versión las respuestas son guiadas y no utilizan todavía un modelo de IA externo.</p></article>
           </div>
@@ -1684,7 +1684,7 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
             <input id="ecoai-input" type="text" maxlength="240" placeholder="Ej. Busco un celular por menos de S/ 1,200" autocomplete="off" required>
             <button class="primary-button" type="submit">Enviar <span aria-hidden="true">↑</span></button>
           </form>
-          <p class="assistant-disclaimer">Transparencia: el modo local usa reglas y accesos a funciones existentes. La conexión con un modelo de IA y sus servicios de pago aún no está activada.</p>
+          <p class="assistant-disclaimer">ECOAI está preparado para usar un modelo de IA y herramientas de EcoCompra. La activación requiere configurar el servicio privado en el servidor; si no está disponible, se mostrará orientación local sin datos de precios en tiempo real.</p>
         </div>
       </div>
     </section>
@@ -9031,7 +9031,8 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
       }
       if(scanStatus)scanStatus.textContent="Analizando la fotografía con EcoVision…";
       const image=await prepareScanImage(f);
-      const response=await fetch("/api/recognize-product",{
+      const apiBase=String(window.ECOCOMPRA_CONFIG?.apiBaseUrl||location.origin).replace(/\/+$/,"");
+      const response=await fetch(apiBase+"/api/recognize-product",{
         method:"POST",
         headers:{"content-type":"application/json"},
         body:JSON.stringify({image,barcode})
@@ -11121,6 +11122,7 @@ function addEcoAiMessage(content, role, action) {
   }
   messages.append(bubble);
   messages.scrollTop = messages.scrollHeight;
+  return bubble;
 }
 function getEcoAiGuidance(question) {
   const query = normalizeSearch(question);
@@ -11153,12 +11155,56 @@ function getEcoAiGuidance(question) {
     action: { label: "Ir al buscador", view: "real" }
   };
 }
-function processEcoAiQuestion(question) {
+async function processEcoAiQuestion(question) {
   const value = String(question || "").trim();
   if (!value) return;
+
+  const messages = $("#ecoai-messages");
+  const history = messages
+    ? [...messages.querySelectorAll(".assistant-message")].slice(-8).map((bubble) => ({
+        role: bubble.classList.contains("user") ? "user" : "assistant",
+        content: bubble.querySelector("p")?.textContent?.trim().slice(0, 900) || ""
+      })).filter((item) => item.content)
+    : [];
+
   addEcoAiMessage(value, "user");
-  const guidance = getEcoAiGuidance(value);
-  addEcoAiMessage(guidance.text, "assistant", guidance.action);
+  const pending = addEcoAiMessage("ECOAI está analizando tu consulta…", "assistant");
+  const budgetValue = $("#profile-budget")?.value?.trim() || "";
+  const context = {
+    budget: budgetValue ? Number(budgetValue) : null,
+    city: $("#profile-city")?.value?.trim() || null,
+    priority: $("#profile-priority")?.value || null,
+    platform: window.ECOCOMPRA_PLATFORM === "android" || location.hostname === "appassets.androidplatform.net" ? "android" : "web"
+  };
+  const apiBase = String(window.ECOCOMPRA_CONFIG?.apiBaseUrl || location.origin).replace(/\/+$/, "");
+
+  try {
+    const response = await fetch(apiBase + "/api/ecoai", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: value, history, context })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) {
+      const error = new Error(payload.error || "El agente no pudo responder.");
+      error.code = payload.code || "ECOAI_UNAVAILABLE";
+      throw error;
+    }
+
+    pending?.remove();
+    addEcoAiMessage(payload.message || "No recibí una respuesta legible. Inténtalo otra vez.", "assistant", payload.action || null);
+    const mode = $("#ecoai-mode");
+    if (mode) mode.textContent = "IA conectada";
+  } catch (error) {
+    pending?.remove();
+    const guidance = getEcoAiGuidance(value);
+    const mode = $("#ecoai-mode");
+    if (mode) mode.textContent = "Modo local";
+    const suffix = error?.code === "ECOAI_DISABLED" || error?.code === "AI_PROVIDER_NOT_CONFIGURED"
+      ? "El agente inteligente todavía no está activado en el servidor."
+      : "El agente inteligente no está disponible en este momento.";
+    addEcoAiMessage(guidance.text + "\n\n" + suffix + " Esta orientación local no consulta precios ni disponibilidad en tiempo real.", "assistant", guidance.action);
+  }
 }
 
 
