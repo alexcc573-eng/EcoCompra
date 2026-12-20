@@ -46,6 +46,8 @@
 
 La implementación está versionada, pero no se declara activa en producción mientras falten las comprobaciones de Cloudflare.
 
+La validación automática más reciente terminó correctamente (run 50685800399). El workflow de publicación de preview terminó sin errores, pero omitió el despliegue porque aún no están configurados los secretos de Cloudflare en GitHub Actions. Por tanto, esta rama todavía no se considera publicada en una URL de Pages.
+
 ## Auditoría inicial del repositorio
 
 Repositorio: `alexcc573-eng/EcoCompra`
