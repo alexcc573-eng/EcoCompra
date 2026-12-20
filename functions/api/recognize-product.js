@@ -51,12 +51,6 @@ function withCors(response, request, env = {}) {
   });
 }
 
-function positiveLimit(value, fallback, maximum) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
-  return Math.min(maximum, Math.floor(parsed));
-}
-
 function parseImageDataUrl(value) {
   if (typeof value !== "string" || value.length > MAX_IMAGE_DATA_URL_CHARS) return null;
   const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
