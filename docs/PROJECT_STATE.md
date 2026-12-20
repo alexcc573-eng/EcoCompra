@@ -5,6 +5,17 @@
 **Rama principal:** `main` (sin modificar)  
 **Versión de esta rama:** 0.18.0
 
+## Corrección de búsqueda comercial
+
+- [x] Detectado que la búsqueda web dependía de llamadas directas del navegador a cinco APIs VTEX; un bloqueo CORS podía dejar visible solo el catálogo local.
+- [x] Añadido `GET /api/search-stores` en Cloudflare Pages Functions para consultar las tiendas desde el servidor.
+- [x] La interfaz web utiliza el endpoint del mismo origen y combina los resultados externos con las referencias locales.
+- [x] La búsqueda mantiene resultados parciales si una tienda no responde.
+- [x] Añadidas pruebas automatizadas del proxy de tiendas.
+- [ ] Confirmar en Cloudflare que la rama de despliegue incluye la carpeta `functions/`.
+- [ ] Probar en la URL pública búsquedas de productos que no estén en el catálogo local.
+- [ ] Ampliar progresivamente conectores a más tiendas, incluyendo Mercado Libre y Falabella, tras validar sus APIs y condiciones.
+
 ## Implementación EcoVision
 
 - [x] Endpoint `POST /api/recognize-product` en Cloudflare Pages Functions.
@@ -47,7 +58,7 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 ## Limitaciones conocidas
 
 - La aplicación principal todavía concentra gran parte de su CSS y JavaScript en un HTML monolítico.
-- El backend general, autenticación y conectores de tiendas server-side siguen pendientes.
+- El backend general, autenticación y sincronización de cuentas siguen pendientes. La búsqueda de cinco tiendas ya tiene un endpoint server-side específico, pero todavía no hay una API comercial general ni una cobertura amplia de tiendas.
 - EcoVision depende de que Cloudflare Pages despliegue la carpeta `functions/` y tenga el binding y los secretos configurados.
 - El reconocimiento visual es orientativo y puede equivocarse; el usuario debe revisar marca, modelo y variante.
 - La salida visual no verifica autenticidad, materiales internos, certificaciones ISO, impacto ambiental, precios ni disponibilidad.
