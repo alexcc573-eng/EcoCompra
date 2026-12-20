@@ -2,69 +2,53 @@
 
 **Fecha de actualización:** 20 de diciembre de 2026  
 **Rama:** `feature/android-app`  
-**Versión de trabajo:** 0.21.0
+**Versión de trabajo:** 0.22.0
 
-## Decisión principal
+## Cambio principal tras revisar el APK 0.14 compartido
 
-La aplicación Android debe buscar y analizar desde el propio dispositivo. No debe depender de un servidor ni de una base de datos de EcoCompra para consultar productos, recomendar ofertas, ejecutar ECOAI Local o reconocer fotografías.
+El APK 0.14 no dependía de una base de datos de precios ni de un servidor de EcoCompra para las consultas comerciales. Su WebView interceptaba una ruta local y el código Android consultaba directamente las APIs públicas de Promart y plazaVea mediante `HttpURLConnection`.
 
-## Aplicación Android
+La versión 0.22.0 adapta ese patrón a Capacitor con un plugin Android propio:
 
-- [x] Mantener la interfaz y lógica existentes de EcoCompra; no reconstruir desde cero.
-- [x] Incorporar HTTP nativo con CapacitorHttp para consultar tiendas directamente desde Android.
-- [x] Desactivar el proxy server-side en el flujo Android; la versión web puede conservar sus funciones Cloudflare.
-- [x] Consultar catálogos públicos de Promart, plazaVea, Oechsle, Coolbox, Metro y Wong en cada búsqueda.
-- [x] Añadir intento de consulta directa a la API pública de Mercado Libre Perú.
-- [x] Mostrar enlaces oficiales para Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu cuando no hay API directa utilizable.
-- [x] Ocultar en Android los precios de referencia antiguos del catálogo local.
-- [x] Volver a consultar precios al buscar y al abrir la ficha; no presentar snapshots como precios vigentes.
-- [x] Mantener favoritos, historial y preferencias en almacenamiento local.
-- [x] Abrir enlaces comerciales externos con el navegador nativo.
+- `EcoRetailPlugin.java` hace solicitudes HTTPS GET desde el teléfono.
+- `mobile-bridge.js` convierte las respuestas nativas en respuestas tipo Fetch.
+- La app consulta los catálogos públicos al momento de cada búsqueda.
+- En Android no se usa el catálogo sintético ni el historial local como resultados de búsqueda.
+- Si las tiendas no responden, no se sustituyen sus precios por referencias guardadas.
 
-## ECOAI Local
+## Fuentes de búsqueda en línea
 
-- [x] Añadir motor local de intención y extracción de producto.
-- [x] Conectar ECOAI Local con la búsqueda directa de tiendas.
-- [x] Recomendar ofertas recientes con precio PEN verificable y aplicar presupuesto local.
-- [x] Orientar sobre comparación, EcoScore y evidencia ISO.
-- [x] Evitar envío de conversaciones a OpenAI desde Android.
-- [ ] Validar calidad de respuestas con preguntas reales en un teléfono.
+- Catálogos VTEX públicos: Promart, plazaVea, Oechsle, Coolbox, Metro y Wong.
+- API pública de Mercado Libre Perú, cuando permite la consulta.
+- Wikidata para fichas generales y relaciones de producto.
+- Open Food Facts, Open Beauty Facts, Open Pet Food Facts y Open Products Facts cuando se consulta por código de barras y la fuente tiene una ficha.
 
-**Alcance:** ECOAI Local es un agente ligero basado en reglas y herramientas locales, no un LLM generativo completo. Es una primera versión para probar privacidad, búsqueda real y recomendaciones verificables.
+Para Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu se conservan accesos directos oficiales cuando no existe una API pública conectada.
 
-## Reconocimiento fotográfico local
+## Arquitectura sin servidor propio
 
-- [x] Añadir OCR local mediante `capacitor-native-ocr` / ML Kit.
-- [x] Añadir etiquetas generales de imagen mediante `@capacitor-mlkit/image-labeling`.
-- [x] Extraer marca, modelo, categoría y códigos impresos cuando la foto contiene información legible.
-- [x] Enviar la consulta reconocida al buscador directo.
-- [x] Evitar enviar fotografías a un servidor desde Android.
-- [ ] Probar fotos de cajas, etiquetas, productos y códigos de barras en distintos teléfonos.
+- No se necesita Cloudflare Pages Functions, D1, Firebase, Supabase ni una base de datos remota.
+- No se necesita una API key propia de EcoCompra.
+- Los datos de cada búsqueda se reciben en memoria y se marcan con la hora de consulta.
+- Favoritos, historial y preferencias siguen guardándose localmente en el teléfono. Ese almacenamiento local no es la fuente de los precios.
 
-**Alcance:** el etiquetado de imagen reconoce categorías generales; no garantiza identificar un modelo exacto si la foto no muestra texto o código legible.
+## ECOAI y reconocimiento
 
-## Comparador, EcoScore e ISO
+- ECOAI Local procesa la intención en el dispositivo y puede lanzar búsquedas en línea.
+- Las recomendaciones de precios se basan en ofertas recién recibidas, no en historial.
+- OCR y etiquetas de imagen se procesan en el teléfono con ML Kit.
+- EcoScore e ISO no inventan una evaluación cuando faltan evidencias verificables.
 
-- [x] Mantener comparador de ofertas actuales y características con fuente.
-- [x] Mantener metodología ambiental conservadora: sin puntaje cuando falta evidencia.
-- [x] ECOAI Local explica requisitos de verificación ISO y no declara certificaciones sin evidencia.
-- [ ] Validar comparaciones y resultados ambientales con productos reales.
+## Validación pendiente
 
-## Sin base de datos
+- [x] Añadido plugin nativo Android `EcoRetailPlugin`.
+- [x] Añadido instalador idempotente para registrar el plugin en `MainActivity`.
+- [x] El flujo de Android no utiliza el catálogo local como resultados de búsqueda.
+- [x] El buscador de fuentes públicas y el de comercios usan el puente nativo.
+- [x] Añadidas pruebas de regresión de la arquitectura sin servidor.
+- [ ] Ejecutar CI y compilar el APK 0.22.0.
+- [ ] Instalarlo en un teléfono real con conexión a internet.
+- [ ] Probar consultas de productos en cada tienda y revisar los errores HTTP reales.
+- [ ] Ajustar fuentes que bloqueen o limiten las peticiones directas.
 
-- [x] No se requiere Cloudflare D1, Firebase, Supabase ni catálogo central.
-- [x] No se requiere una API key propia de EcoCompra en el APK.
-- [x] No se requiere despliegue de Cloudflare para búsquedas, ECOAI Local o reconocimiento local.
-- [x] Las consultas comerciales obtienen datos nuevos de las fuentes externas al momento de buscar.
-
-## Validación y distribución
-
-- [x] Añadir pruebas unitarias de ECOAI Local y extracción de texto fotográfico.
-- [x] Añadir pruebas de regresión para confirmar la arquitectura Android sin servidor.
-- [ ] Esperar CI de la versión 0.21.0.
-- [ ] Descargar el artefacto APK debug de GitHub Actions.
-- [ ] Instalar y probar en teléfono Android físico.
-- [ ] Ajustar fallos reales de tiendas, cámara, galería, permisos y navegación.
-- [ ] Preparar una versión release firmada solo después de las pruebas.
-
-La rama `main` permanece sin modificar hasta una integración revisada.
+La rama `main` permanece sin modificar hasta completar la prueba física.
