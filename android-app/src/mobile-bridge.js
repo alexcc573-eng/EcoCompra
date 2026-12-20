@@ -1,5 +1,5 @@
 import { App } from "@capacitor/app";
-import { Capacitor, CapacitorHttp } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Camera } from "@capacitor/camera";
 import { Browser } from "@capacitor/browser";
 import { NativeOcr } from "capacitor-native-ocr";
@@ -17,33 +17,32 @@ if (Capacitor.isNativePlatform()) {
   };
   window.ECOCOMPRA_LOCAL_AI = { createReply: createLocalEcoAiReply, classify: classifyLocalIntent, extractProductQuery: extractLocalProductQuery };
 
+  const EcoRetail = registerPlugin("EcoRetail");
+
+  // Reproduce el puente nativo de EcoCompra 0.14: Android consulta los
+  // catálogos públicos desde el teléfono con HttpURLConnection, sin backend.
   window.ECOCOMPRA_HTTP_FETCH = async (input, init = {}) => {
     const source = input instanceof Request ? input : null;
-    const url = source ? source.url : String(input);
+    const url = source ? source.url : input instanceof URL ? input.href : String(input);
     const method = String(init.method || source?.method || "GET").toUpperCase();
-    const requestHeaders = new Headers(init.headers || source?.headers || {});
-    const headers = Object.fromEntries(requestHeaders.entries());
+    if (method !== "GET") throw new Error("EcoCompra solo permite consultas públicas GET.");
     if (init.signal?.aborted) throw new DOMException("La consulta fue cancelada.", "AbortError");
-    let data = init.body;
-    if (data instanceof URLSearchParams) data = data.toString();
-    if (typeof data === "string" && /application\/json/i.test(headers["content-type"] || "")) {
-      try { data = JSON.parse(data); } catch {}
-    }
-    const result = await CapacitorHttp.request({
+    const requestHeaders = new Headers(init.headers || source?.headers || {});
+    const result = await EcoRetail.fetch({
       url,
       method,
-      headers,
-      ...(data == null ? {} : { data }),
-      connectTimeout: 10000,
-      readTimeout: 15000,
-      responseType: "json"
+      headers: Object.fromEntries(requestHeaders.entries())
     });
     if (init.signal?.aborted) throw new DOMException("La consulta fue cancelada.", "AbortError");
-    const responseHeaders = new Headers(result.headers || {});
+    const status = Number(result?.status || 0);
+    const responseHeaders = new Headers(result?.headers || {});
     if (!responseHeaders.has("content-type")) responseHeaders.set("content-type", "application/json; charset=utf-8");
-    const body = result.data == null ? "" : typeof result.data === "string" ? result.data : JSON.stringify(result.data);
-    return new Response(body, { status: result.status || 200, headers: responseHeaders });
-  };
+    const body = result?.body == null ? "" : String(result.body);
+    return new Response([204, 205, 304].includes(status) ? null : body, {
+      status: status >= 200 && status <= 599 ? status : 502,
+      headers: responseHeaders
+    });
+  };;
 
   document.addEventListener("click", event => {
     const anchor = event.target.closest?.('a[href^="https://"]');
