@@ -22,34 +22,25 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_PAGES_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
         run: |
-          if [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$CLOUDFLARE_PAGES_PROJECT" ]]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-            if [[ "$GITHUB_REF_NAME" == "main" ]]; then
-              echo "Cloudflare credentials are configured. A production deployment will be created."
-            else
-              echo "Cloudflare credentials are configured. A preview deployment will be created."
-            fi
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$CLOUDFLARE_PAGES_PROJECT" ]]; then
+            echo "::error::Missing Cloudflare deployment secrets. Configure CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and CLOUDFLARE_PAGES_PROJECT in GitHub repository Actions secrets."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            echo "Cloudflare credentials are configured. A production deployment will be created."
           else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            {
-              echo "## Cloudflare deployment not started"
-              echo "Add the repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and CLOUDFLARE_PAGES_PROJECT to enable production deployments from main and preview deployments from feature branches."
-              echo "No secret values were printed or stored in the repository."
-            } >> "$GITHUB_STEP_SUMMARY"
+            echo "Cloudflare credentials are configured. A preview deployment will be created."
           fi
 
       - name: Checkout
-        if: steps.credentials.outputs.ready == 'true'
         uses: actions/checkout@v4
 
       - name: Setup Node.js
-        if: steps.credentials.outputs.ready == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Deploy with Cloudflare Pages Functions
-        if: steps.credentials.outputs.ready == 'true'
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
