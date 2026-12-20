@@ -10,11 +10,12 @@
 - Manifiesto PWA en `manifest.webmanifest`.
 - Service worker en `sw.js`.
 - Recursos vectoriales en `assets/`.
-- Consultas externas realizadas desde el navegador, sujetas a CORS y políticas de cada proveedor.
+- Consultas a fuentes públicas de conocimiento desde el navegador.
+- Búsqueda comercial web mediante `GET /api/search-stores`, que consulta desde Pages Functions las APIs públicas autorizadas de cinco tiendas peruanas. La app Android empaquetada conserva su adaptador nativo.
 
 ### Ausencias generales
 
-La aplicación todavía no dispone de un backend general, autenticación de usuarios, conectores comerciales server-side, tareas programadas ni persistencia completa de productos. La auditoría inicial de la rama no encontró esos componentes. La función EcoVision que se describe a continuación es el primer endpoint específico y no equivale a una API de dominio completa.
+La aplicación todavía no dispone de un backend general, autenticación de usuarios, sincronización de cuentas ni persistencia completa de productos. Hay dos endpoints específicos en Pages Functions: búsqueda comercial y reconocimiento fotográfico; no equivalen todavía a una API de dominio completa.
 
 ## 2. Estructura relevante
 
@@ -40,7 +41,19 @@ La aplicación todavía no dispone de un backend general, autenticación de usua
 └── docs/
 ```
 
-## 3. EcoVision — flujo implementado
+## 3. Búsqueda comercial — flujo implementado
+
+1. El usuario escribe un nombre, marca, modelo o código.
+2. La aplicación conserva el catálogo local como referencia y realiza la búsqueda comercial en paralelo.
+3. En web, el navegador consulta el endpoint del mismo origen `GET /api/search-stores?q=...`.
+4. Pages Functions consulta las APIs públicas de catálogo VTEX de Promart, plazaVea, Oechsle, Coolbox y Metro desde el servidor, evitando depender de las políticas CORS del navegador.
+5. Cada respuesta de tienda se normaliza y combina con las referencias locales, sin exigir que el producto exista previamente en una base de datos propia.
+6. Si una tienda falla, se conservan los resultados de las demás y se informa la incidencia.
+7. La app Android empaquetada mantiene el adaptador nativo/directo existente.
+
+El endpoint no depende de D1 y no almacena un catálogo cerrado. La cobertura está limitada por las tiendas conectadas y por las respuestas, disponibilidad y condiciones de sus APIs.
+
+## 4. EcoVision — flujo implementado
 
 1. La interfaz permite tomar una fotografía o seleccionar un archivo.
 2. El navegador muestra una vista previa y comprime la imagen a JPEG antes de enviarla.
@@ -74,7 +87,7 @@ La aplicación todavía no dispone de un backend general, autenticación de usua
 
 La activación en producción depende de configurar y comprobar el binding D1, el secreto y el despliegue de Pages.
 
-## 4. Arquitectura objetivo
+## 5. Arquitectura objetivo
 
 Separar el sistema en capas:
 
@@ -86,7 +99,7 @@ Separar el sistema en capas:
 6. **Tareas programadas:** actualización autorizada de ofertas, historial y alertas.
 7. **Observabilidad:** errores, tiempos, límites y consumo de IA.
 
-## 5. Selección tecnológica
+## 6. Selección tecnológica
 
 La selección final debe seguir la compatibilidad y el costo real:
 - Cloudflare Pages para servir el sitio y la PWA.
@@ -97,7 +110,7 @@ La selección final debe seguir la compatibilidad y el costo real:
 - GitHub Actions para validaciones automáticas.
 - Adaptadores desacoplados para modelos de IA y fuentes comerciales.
 
-## 6. Datos y trazabilidad
+## 7. Datos y trazabilidad
 
 Cada oferta debe incluir como mínimo:
 - producto y variante exacta;
@@ -110,7 +123,7 @@ Cada oferta debe incluir como mínimo:
 
 Los datos ambientales deben guardar método, unidad, alcance, fuente, fecha y cobertura. Las certificaciones deben distinguir titular, organismo, alcance, ubicación y vigencia.
 
-## 7. Seguridad
+## 8. Seguridad
 
 - Secretos solo en variables protegidas del servidor.
 - Nunca insertar claves privadas en HTML, JavaScript del navegador o Git.
