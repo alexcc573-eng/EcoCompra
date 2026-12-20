@@ -7,6 +7,8 @@
     "validate": "node scripts/validate.mjs && node scripts/validate-site.mjs",
     "test:photo": "node --test scripts/photo-recognition.test.mjs",
     "test:ecoai": "node --test scripts/ecoai.test.mjs",
-    "test": "npm run test:photo && npm run test:ecoai"
+    "test": "npm run test:photo && npm run test:ecoai && npm run test:stores && npm run test:web-search",
+    "test:stores": "node --test scripts/store-search.test.mjs",
+    "test:web-search": "node --test scripts/web-search.test.mjs"
   }
 }
