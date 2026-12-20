@@ -40,3 +40,14 @@ Las pruebas del proveedor usan una respuesta simulada. No representan una llamad
 ## Alcance de la validación
 
 La aprobación de GitHub Actions confirma las comprobaciones automatizadas del repositorio. No demuestra que el servicio esté desplegado en Cloudflare ni que el secreto, D1 o el proveedor de IA estén configurados. No se declara producción activa hasta completar esas comprobaciones.
+
+
+## Panel ISO — revisión de implementación
+
+- [x] Se verificó que la ficha de producto contiene un bloque de certificaciones y normas ambientales.
+- [x] Los enlaces de referencia apuntan a páginas oficiales de ISO y al portal IAF CertSearch.
+- [x] El estado por defecto es «Sin certificado verificado para este modelo» y aclara que falta de evidencia no equivale a ausencia de certificación.
+- [ ] `npm run validate` y pruebas de regresión del repositorio: pendientes de ejecución en un entorno de trabajo clonado.
+- [ ] Prueba visual en móvil/escritorio y prueba real de búsqueda de certificados: pendientes.
+
+No se declara verificación automática ni despliegue en producción. El panel es una guía de verificación manual hasta conectar una fuente/API autorizada.
