@@ -6,7 +6,7 @@
 
 ## Validación automatizada — aprobada
 
-Ejecución GitHub Actions: [50687802040](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687802040), estado **success**.
+Ejecución GitHub Actions: [50687969076](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687969076), estado **success**.
 
 - [x] `npm run validate`: HTML, scripts integrados y sitio público.
 - [x] `npm run test:photo`: EcoVision, validación de imagen, reconocimiento simulado, CORS Android y rate limiting opcional sin D1.
@@ -28,13 +28,13 @@ Las pruebas de proveedores usan respuestas simuladas. No acreditan todavía disp
 
 ## Compilación Android
 
-Ejecución GitHub Actions: [50687801941](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687801941).
+Ejecución GitHub Actions: [50687969020](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687969020).
 
 - [x] Instalación de dependencias Node.
 - [x] Preparación del bundle web desde la aplicación existente.
 - [x] Generación del proyecto nativo con Capacitor.
 - [x] Sincronización de plugins y recursos Android.
-- [ ] Compilación `assembleDebug` y carga del APK: en proceso al corte de este informe.
+- [ ] Compilación `assembleDebug` y carga del APK: workflow en ejecución al corte de este informe.
 - [ ] Instalar y probar en un teléfono Android real.
 
 ## Pendiente de activación y pruebas reales
