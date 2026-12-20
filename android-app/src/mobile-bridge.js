@@ -1,11 +1,64 @@
 import { App } from "@capacitor/app";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { Camera } from "@capacitor/camera";
-
-const API_BASE_URL = (import.meta.env.VITE_ECOCOMPRA_API_BASE || "https://ecocompra.pages.dev").replace(/\/$/, "");
-window.ECOCOMPRA_CONFIG = Object.assign({}, window.ECOCOMPRA_CONFIG || {}, { apiBaseUrl: API_BASE_URL });
+import { Browser } from "@capacitor/browser";
+import { NativeOcr } from "capacitor-native-ocr";
+import { ImageLabeling } from "@capacitor-mlkit/image-labeling";
+import { createLocalEcoAiReply, extractLocalPhotoQuery } from "./local-ai.js";
 
 if (Capacitor.isNativePlatform()) {
+  // Android performs retailer requests directly from the device through the
+  // native HTTP stack. No EcoCompra API server or price database is involved.
+  window.ECOCOMPRA_CONFIG = Object.assign({}, window.ECOCOMPRA_CONFIG || {});
+  delete window.ECOCOMPRA_CONFIG.apiBaseUrl;
+  window.ECOCOMPRA_NATIVE_AI = {
+    ocr: NativeOcr,
+    imageLabeling: ImageLabeling,
+    extractPhotoQuery: extractLocalPhotoQuery
+  };
+  window.ECOCOMPRA_LOCAL_AI = { createReply: createLocalEcoAiReply };
+
+  window.ECOCOMPRA_HTTP_FETCH = async (input, init = {}) => {
+    const source = input instanceof Request ? input : null;
+    const url = source ? source.url : String(input);
+    const method = String(init.method || source?.method || "GET").toUpperCase();
+    const requestHeaders = new Headers(init.headers || source?.headers || {});
+    const headers = Object.fromEntries(requestHeaders.entries());
+    if (init.signal?.aborted) throw new DOMException("La consulta fue cancelada.", "AbortError");
+    let data = init.body;
+    if (data instanceof URLSearchParams) data = data.toString();
+    if (typeof data === "string" && /application\\/json/i.test(headers["content-type"] || "")) {
+      try { data = JSON.parse(data); } catch {}
+    }
+    const result = await CapacitorHttp.request({
+      url,
+      method,
+      headers,
+      ...(data == null ? {} : { data }),
+      connectTimeout: 10000,
+      readTimeout: 15000,
+      responseType: "json"
+    });
+    if (init.signal?.aborted) throw new DOMException("La consulta fue cancelada.", "AbortError");
+    const responseHeaders = new Headers(result.headers || {});
+    if (!responseHeaders.has("content-type")) responseHeaders.set("content-type", "application/json; charset=utf-8");
+    const body = result.data == null ? "" : typeof result.data === "string" ? result.data : JSON.stringify(result.data);
+    return new Response(body, { status: result.status || 200, headers: responseHeaders });
+  };
+
+  document.addEventListener("click", event => {
+    const anchor = event.target.closest?.('a[href^="https://"]');
+    if (!anchor || anchor.hasAttribute("download")) return;
+    let destination;
+    try { destination = new URL(anchor.href); } catch { return; }
+    if (destination.origin === location.origin) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    Browser.open({ url: destination.href }).catch(() => {
+      window.open(destination.href, "_blank", "noopener,noreferrer");
+    });
+  }, true);
+
   window.ECOCOMPRA_PLATFORM = "android";
   window.ECOCOMPRA_MOBILE_READY = true;
 
@@ -93,6 +146,7 @@ if (Capacitor.isNativePlatform()) {
     if (!input) return;
     const source = result?.webPath || result?.uri;
     if (!source) throw new Error("El sistema no devolvió una ruta de imagen.");
+    input.dataset.nativePhotoPath = result?.path || result?.uri || "";
     const response = await fetch(source);
     if (!response.ok) throw new Error("No se pudo leer la fotografía del dispositivo.");
     const blob = await response.blob();
