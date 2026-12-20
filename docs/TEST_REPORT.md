@@ -28,13 +28,13 @@ Las pruebas de proveedores usan respuestas simuladas. No acreditan todavía disp
 
 ## Compilación Android
 
-Ejecución GitHub Actions: [50687969020](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687969020).
+Ejecución GitHub Actions: [50687886973](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687886973).
 
 - [x] Instalación de dependencias Node.
 - [x] Preparación del bundle web desde la aplicación existente.
 - [x] Generación del proyecto nativo con Capacitor.
 - [x] Sincronización de plugins y recursos Android.
-- [ ] Compilación `assembleDebug` y carga del APK: workflow en ejecución al corte de este informe.
+- [x] Compilación `assembleDebug` y carga del APK: aprobadas; artefacto `ecocompra-android-debug` disponible (ID `17391366175`, 8.1 MB).
 - [ ] Instalar y probar en un teléfono Android real.
 
 ## Pendiente de activación y pruebas reales
