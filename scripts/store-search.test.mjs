@@ -6,7 +6,7 @@ function request(url, headers = {}) {
   return new Request(url, { method: "GET", headers });
 }
 
-test("searches the five approved Peruvian storefront APIs server-side without D1", async () => {
+test("searches the six approved Peruvian storefront APIs server-side without D1", async () => {
   const requested = [];
   const response = await handleStoreSearch({
     request: request("https://ecocompra.test/api/search-stores?q=POCO%20X8", {
@@ -24,9 +24,9 @@ test("searches the five approved Peruvian storefront APIs server-side without D1
   const payload = await response.json();
   assert.equal(response.status, 200);
   assert.equal(payload.ok, true);
-  assert.equal(payload.stores.length, 5);
+  assert.equal(payload.stores.length, 6);
   assert.equal(payload.stores.every(store => store.products.length === 1), true);
-  assert.equal(requested.length, 5);
+  assert.equal(requested.length, 6);
   assert.equal(requested[0].url.searchParams.get("ft"), "POCO X8");
   assert.equal(requested[0].url.hostname, "www.promart.pe");
   assert.equal(requested.every(item => item.options.redirect === "error"), true);
@@ -53,7 +53,7 @@ test("returns partial results when one retailer fails", async () => {
   });
   const payload = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(payload.stores.filter(store => !store.error).length, 4);
+  assert.equal(payload.stores.filter(store => !store.error).length, 5);
   assert.equal(payload.stores.find(store => store.id === "oechsle").error !== undefined, true);
 });
 
