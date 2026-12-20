@@ -1,105 +1,109 @@
 # Arquitectura de EcoCompra
 
-## 1. Arquitectura actual
+## 1. Dos modos de ejecución, una sola aplicación
 
-EcoCompra utiliza una arquitectura ligera, sin base de datos central obligatoria:
+EcoCompra mantiene `index.html` como interfaz y lógica compartida.
 
-- **Web/PWA:** `index.html`, manifiesto y service worker.
-- **Android:** Capacitor empaqueta la misma aplicación web; no mantiene una segunda interfaz.
-- **Datos locales:** favoritos, historial de productos vistos y preferencias se guardan en el dispositivo mediante `localStorage`.
-- **API/BFF:** Cloudflare Pages Functions consulta fuentes comerciales y proveedores de IA desde el servidor.
-- **Fuentes externas:** catálogos VTEX de tiendas peruanas y proveedor de búsqueda web.
-- **IA:** OpenAI Responses API para ECOAI y EcoVision.
-
-La búsqueda de productos no depende de una base de datos propia. Los resultados se solicitan a las fuentes externas cuando el usuario realiza una consulta.
-
-## 2. Endpoints implementados
-
-| Endpoint | Función | Dependencias |
+| Componente | Web/PWA | Android APK |
 |---|---|---|
-| `GET /api/search-stores?q=` | Consulta Promart, plazaVea, Oechsle, Coolbox y Metro en paralelo | APIs públicas de catálogos; sin D1 |
-| `GET /api/search-web?q=` | Descubre fichas de producto y páginas comerciales en internet | `BRAVE_SEARCH_API_KEY`; sin D1 |
-| `GET /api/status` | Informa qué servicios están habilitados | Variables de entorno; sin D1 |
-| `POST /api/ecoai` | Agente conversacional y ejecución de herramientas | `OPENAI_API_KEY`, `ECOAI_ENABLED=true`; sin D1 |
-| `POST /api/recognize-product` | Identificación visual de productos | `OPENAI_API_KEY`, `PHOTO_AI_ENABLED=true`; sin D1 |
+| Interfaz | Aplicación existente | La misma aplicación empaquetada con Capacitor |
+| Búsqueda de catálogos | Cloudflare Pages Functions opcional | HTTP nativo directo desde el teléfono |
+| Búsqueda web ampliada | Brave Search opcional | Accesos directos oficiales y API pública de Mercado Libre cuando responde |
+| ECOAI | Puede usar Responses API en web | ECOAI Local, sin IA remota |
+| Reconocimiento fotográfico | Servicio de IA web opcional | OCR y etiquetado de imagen locales con ML Kit |
+| Datos personales | Almacenamiento local | Almacenamiento local |
+| Base de datos | No obligatoria | No existe dependencia de base de datos |
 
-Los endpoints permiten el origen nativo de Capacitor `https://appassets.androidplatform.net` mediante CORS restringido.
+**Requisito de Android:** las consultas comerciales y el análisis local no pasan por un servidor propio de EcoCompra. No se requiere D1, Firebase, Supabase, una API key de EcoCompra ni un catálogo central.
 
-## 3. Búsqueda de tiendas
+## 2. Búsqueda directa desde Android
 
-1. El usuario introduce nombre, marca, modelo o código de barras.
-2. La aplicación consulta `/api/search-stores`.
-3. Cloudflare Pages consulta en paralelo los catálogos públicos de las cinco tiendas integradas.
-4. Cada tienda puede responder de manera independiente; un fallo parcial no cancela las demás.
-5. La aplicación normaliza los productos, agrupa variantes y ordena ofertas comparables por precio.
-6. Se muestran fuente y fecha de consulta; el usuario confirma stock, garantía y envío en la tienda.
+El puente nativo `android-app/src/mobile-bridge.js` expone `ECOCOMPRA_HTTP_FETCH`, implementado con `CapacitorHttp.request`. Así Android realiza solicitudes HTTPS desde su propio stack de red y no depende de CORS del WebView.
 
-La aplicación también ofrece enlaces directos de búsqueda a marketplaces y comercios adicionales. No se presenta un enlace como si fuera una cotización confirmada.
+Catálogos VTEX públicos consultados directamente:
+- Promart.
+- plazaVea.
+- Oechsle.
+- Coolbox.
+- Metro.
+- Wong.
 
-## 4. Búsqueda web ampliada
+La aplicación normaliza los productos, variantes, vendedores, precios, moneda, disponibilidad y hora de consulta. Las ofertas se vuelven a solicitar en cada búsqueda; no se muestra el precio de una búsqueda anterior como si fuera actual.
 
-1. La búsqueda principal inicia en paralelo la consulta de tiendas y la búsqueda web.
-2. `/api/search-web` consulta Brave Search desde el servidor.
-3. Se filtran URLs HTTPS y resultados de comercios/productos relevantes.
-4. Solo se muestra un precio cuando los datos estructurados de la página declaran la moneda PEN.
-5. Los resultados se muestran con tienda, enlace, fecha y advertencia de confirmar el precio final.
+Mercado Libre Perú se consulta mediante su API pública `/sites/MPE/search`. La respuesta puede estar sujeta a autenticación, límites o cambios de la plataforma; si no responde, EcoCompra no inventa resultados.
 
-La búsqueda web ampliada requiere una clave Brave. Si no está configurada, la consulta directa a las cinco tiendas sigue operativa.
+Para Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu se muestran enlaces oficiales de búsqueda. Si una tienda no permite acceso directo a su catálogo, el usuario confirma el precio dentro de su publicación.
 
-## 5. ECOAI y herramientas
+### Orden y validez de precios
 
-ECOAI no se limita a responder con texto. Cuando el usuario pregunta por precios o dónde comprar, el modelo puede ejecutar:
+- Solo se consideran importes positivos con moneda `PEN`.
+- Las ofertas de marketplace se filtran a publicaciones nuevas en la búsqueda directa.
+- Los precios se ordenan de menor a mayor dentro de las ofertas comparables.
+- El costo de envío se muestra como desconocido cuando no está publicado.
+- Se muestra la hora de observación y se recomienda confirmar stock, variante, garantía y total final.
+- En Android, las ofertas históricas del catálogo de demostración se eliminan de la vista comercial para evitar confundirlas con precios actuales.
 
-- `search_retail_stores`: llama a la búsqueda en tiendas.
-- `search_web_products`: llama a la búsqueda web ampliada.
-- `open_product_search`: abre los resultados completos dentro de EcoCompra.
-- `open_product_comparator`: abre el comparador.
-- `open_product_scanner`: abre el escáner.
-- `get_environmental_checklist`: organiza criterios ambientales.
-- `check_iso_evidence`: enumera evidencia ISO necesaria, sin certificar una marca.
-- `calculate_total_cost`: suma precio, envío y otros cargos conocidos.
+## 3. ECOAI Local
 
-El agente recibe un historial acotado enviado por el cliente. No guarda conversaciones en un servidor.
+El módulo `android-app/src/local-ai.js` procesa la consulta en el dispositivo. Clasifica intenciones (compra, comparación, impacto ambiental, ISO y orientación), extrae la consulta de producto y prepara respuestas con los resultados reales obtenidos por el buscador local.
 
-## 6. EcoVision
+ECOAI Local puede:
+- Lanzar una búsqueda de tiendas.
+- Recomendar las ofertas recientes con precio en soles.
+- Aplicar el presupuesto guardado localmente.
+- Abrir el comparador.
+- Explicar la metodología EcoScore y las limitaciones de evidencia.
+- Indicar los documentos que se deben revisar para una certificación ISO.
 
-1. La cámara nativa o galería entrega la fotografía al flujo de escaneo existente.
-2. La aplicación comprime la imagen y puede leer un código de barras localmente.
-3. La imagen se envía a `/api/recognize-product`.
-4. Cloudflare llama a OpenAI con la clave guardada como Secret.
-5. La respuesta normalizada muestra identificación y confianza estimada.
-6. El usuario corrige la identificación si hace falta y lanza la búsqueda en tiendas.
+Es un agente ligero basado en reglas y herramientas locales, no un LLM generativo grande. No envía conversaciones a OpenAI ni a otro servicio remoto desde Android.
 
-No se guarda la fotografía en EcoCompra. La identificación visual no demuestra especificaciones internas ni certificaciones.
+## 4. Reconocimiento fotográfico local
 
-## 7. EcoScore, ISO y comparación
+Android integra:
+- `capacitor-native-ocr`: lectura de texto con ML Kit, ejecutada en el dispositivo.
+- `@capacitor-mlkit/image-labeling`: etiquetas generales de objetos e imágenes con modelo incluido en la app.
+- La lectura de códigos de barras disponible en el WebView, y extracción/validación de GTIN cuando aparece impreso en el texto.
 
-- El comparador utiliza los productos y ofertas obtenidos en la búsqueda.
-- EcoScore solo debe asignarse cuando la metodología y los datos ambientales cubren los criterios necesarios; si faltan datos, se debe mostrar sin puntaje.
-- La revisión ISO organiza los datos del certificado y exige evidencia trazable y vigente. La versión actual no consulta automáticamente todos los registros de certificadores.
-- No se deduce que un producto sea ecológico o que una marca esté certificada solo por su apariencia o publicidad.
+La aplicación combina texto OCR y etiquetas para proponer marca, modelo y categoría. El usuario puede corregir la identificación antes de iniciar una búsqueda directa. La clasificación de imagen reconoce categorías generales; no garantiza identificar un modelo exacto si la foto no contiene texto o código legible.
 
-## 8. Sin base de datos obligatoria
+La foto no se envía a un servidor de EcoCompra en Android.
 
-No se requiere:
-- Cloudflare D1.
-- Binding `ECOCOMPRA_DB`.
+## 5. Comparador, EcoScore e ISO
+
+- El comparador utiliza ofertas actuales recibidas desde los comercios y características con fuente.
+- La evaluación ambiental utiliza evidencia documentada sobre consumo, materiales, reparabilidad y huella de ciclo de vida. Si no existe cobertura suficiente, muestra información insuficiente y no inventa una nota.
+- La revisión ISO explica qué verificar: titular legal, número, norma y versión, alcance, sedes, certificador y vigencia. No certifica automáticamente una marca sin registro o documento verificable.
+- Las fichas estáticas del proyecto pueden servir como referencia técnica, pero sus ofertas antiguas no se muestran como precios actuales en Android.
+
+## 6. Datos personales sin base de datos
+
+Favoritos, historial, preferencias y selección del comparador se conservan en `localStorage` del dispositivo.
+
+Android no requiere:
+- Cloudflare D1 ni binding `ECOCOMPRA_DB`.
 - Migraciones SQL.
-- Una base de datos para consultar tiendas o internet.
+- Firebase o Supabase.
+- Un servicio central de precios.
+- Secrets de OpenAI o Brave.
 
-Favoritos, preferencias e historial personal permanecen en el dispositivo. Solo si en el futuro se solicita iniciar sesión, sincronizar datos entre dispositivos, compartir listas o mantener historial centralizado se evaluará una base de datos, como una mejora opcional y con aprobación del proyecto.
+Si en el futuro se solicita sincronización entre dispositivos o cuentas, se evaluará como una función opcional independiente, no como requisito de la búsqueda.
 
-Los bindings opcionales `STORE_SEARCH_LIMITER`, `WEB_SEARCH_LIMITER`, `ECOAI_LIMITER` y `PHOTO_AI_LIMITER` de Cloudflare Rate Limiting pueden proteger los endpoints sin introducir una base de datos.
+## 7. Funciones de servidor que siguen existiendo para la web
 
-## 9. Seguridad, costo y límites
+La PWA/web puede seguir utilizando Cloudflare Pages Functions:
+- `GET /api/search-stores`
+- `GET /api/search-web`
+- `GET /api/status`
+- `POST /api/ecoai`
+- `POST /api/recognize-product`
 
-- Las claves OpenAI y Brave se guardan en Secrets de Cloudflare.
-- Se validan origen, método, tamaño de petición y formatos.
-- Las consultas a proveedores tienen timeout y límites de resultados.
-- El consumo de IA se devuelve como estimación por respuesta; no se persiste.
-- Se deben configurar límites de gasto en los paneles de cada proveedor y, si se desea, bindings de Rate Limiting.
-- Los datos de tiendas pueden cambiar; siempre se muestra la fecha de observación.
+Estas funciones no forman parte del camino de búsqueda, ECOAI o reconocimiento fotográfico del APK Android. Sus claves y configuración no son necesarias para la aplicación Android.
 
-## 10. Fuente común de la aplicación
+## 8. Fuente y compilación Android
 
-La rama `feature/android-app` mantiene `index.html` como fuente común. Los archivos de `android-app/www/` y `dist/` se generan desde la raíz; no deben editarse manualmente. La rama `main` permanece sin modificar hasta una integración revisada.
+- `index.html` es la fuente de interfaz compartida.
+- `android-app/src/mobile-bridge.js` integra HTTP nativo, cámara, galería y apertura de enlaces externos.
+- `android-app/src/local-ai.js` contiene la lógica local de ECOAI y el parser de fotografías.
+- `android-app/scripts/prepare-web.mjs` prepara los archivos fuente para Vite y Capacitor.
+- `android-app/www/` y `dist/` son generados; no deben editarse manualmente.
+- La rama de trabajo es `feature/android-app`; `main` permanece sin modificar hasta una integración revisada.
