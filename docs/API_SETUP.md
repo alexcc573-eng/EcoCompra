@@ -1,79 +1,122 @@
-# Configuración de APIs y servicios
+# Configuración de APIs y servicios de EcoCompra
 
-## Estado actual
+## Arquitectura elegida: búsqueda en la red, sin base de datos obligatoria
 
-EcoVision ya tiene una implementación inicial en esta rama:
-- Endpoint: `POST /api/recognize-product`.
-- Función: `functions/api/recognize-product.js` (Cloudflare Pages Functions).
-- Modelo: `gpt-6-luna`, con entrada de texto e imagen.
-- Registro de uso y límites: Cloudflare D1 mediante el binding `ECOCOMPRA_DB`.
-- Migración: `migrations/0001_ai_usage.sql`.
-- La aplicación comprime la imagen en el dispositivo antes de enviarla y no guarda la fotografía en EcoCompra.
-- La función queda desactivada si `PHOTO_AI_ENABLED` no es exactamente `true`.
+EcoCompra no necesita una base de datos central para buscar productos ni comparar las ofertas disponibles en las tiendas. La aplicación consulta fuentes externas en el momento de la búsqueda y guarda preferencias y favoritos en el dispositivo mediante `localStorage`.
 
-La implementación está versionada, pero no se declara activa en producción: el binding D1, el secreto y el despliegue de Pages deben configurarse y comprobarse en la cuenta Cloudflare del proyecto.
+**No se requiere Cloudflare D1, `ECOCOMPRA_DB` ni ejecutar migraciones para que funcionen las búsquedas, ECOAI o EcoVision.** El código ya no consulta D1.
 
-## Activación de EcoVision en Cloudflare Pages
+## Búsqueda en tiendas peruanas — sin clave y sin base de datos
 
-1. Confirma que el proyecto Pages esté conectado al repositorio y que el despliegue use la rama que contiene esta implementación. Un cambio en GitHub no demuestra por sí solo que ya esté publicado.
-2. En la configuración de Pages, agrega un binding de D1 con el nombre exacto `ECOCOMPRA_DB` y selecciona la base de datos `ecocompra-db` (o la base que el proyecto decida utilizar).
-3. Aplica la migración `migrations/0001_ai_usage.sql` a la base remota. Con Wrangler autenticado y la base creada, se puede ejecutar:
-   `npx wrangler d1 execute ecocompra-db --remote --file=migrations/0001_ai_usage.sql`
-4. En Variables y Secrets del entorno de Pages, agrega `OPENAI_API_KEY` como **Secret**. Nunca la pongas en HTML, JavaScript público, commits ni mensajes de chat.
-5. Agrega estas variables no secretas:
-   - `PHOTO_AI_ENABLED=true` (solo después de verificar los pasos anteriores).
-   - `PHOTO_AI_HOURLY_LIMIT=8` (límite por dirección IP anonimizada).
-   - `PHOTO_AI_DAILY_LIMIT=50` (límite global diario del endpoint).
-6. Despliega de nuevo y prueba desde la URL real de Pages con una fotografía de producto. Comprueba la respuesta, el registro en D1 y los logs del Worker/Pages Function.
+Endpoint: `GET /api/search-stores?q=producto`
 
-Si aún no se han configurado el secreto, el binding o la migración, deja `PHOTO_AI_ENABLED` sin definir o en `false`. El endpoint responderá sin llamar al proveedor de IA.
+Implementación: `functions/api/search-stores.js`.
 
-## Modelo y coste
+Consulta en paralelo los catálogos públicos VTEX de:
+- Promart.
+- plazaVea.
+- Oechsle.
+- Coolbox.
+- Metro.
 
-La integración usa `gpt-6-luna` en la Responses API. La tarifa estándar publicada para el modelo es USD 0.10 por millón de tokens de entrada y USD 0.50 por millón de tokens de salida; los tokens de imagen se incluyen en el consumo de entrada según el procesamiento de la imagen. El coste real depende del tamaño, detalle y contenido de cada fotografía, por lo que no se promete un coste fijo por escaneo.
+El endpoint consulta los catálogos al momento de buscar, devuelve resultados parciales si alguna tienda no responde y no guarda los productos en una base de datos. Los precios se interpretan como publicados en la tienda; el envío depende del distrito y se confirma en el comercio.
 
-La API registra tokens y un coste estimado en `ai_usage`. Los límites iniciales son 8 solicitudes por hora por IP anonimizada y 50 solicitudes totales por día. Son límites de protección iniciales, no una garantía de presupuesto. Revisa el consumo real y reduce los límites antes de abrir el servicio a más usuarios.
+La aplicación web y Android llaman al mismo endpoint de Cloudflare Pages. Esto evita depender del CORS de cada tienda desde el navegador o WebView.
 
-## Privacidad y seguridad
+## Búsqueda ampliada en internet
 
-- La imagen se comprime en el navegador y se transmite al proveedor para el análisis visual.
-- EcoCompra no guarda la fotografía ni el prompt completo en D1.
-- Se envía `store: false` en la solicitud a Responses API; revisa también las políticas de datos y retención vigentes del proveedor.
-- La dirección IP no se guarda en texto plano: se usa un hash para aplicar el límite por hora.
-- El endpoint valida método, origen, tamaño, formato, errores del proveedor y límites de uso.
-- La clave API solo existe como secreto del servidor.
-- La respuesta visual es orientativa. No demuestra autenticidad, materiales internos, certificaciones ISO, impacto ambiental, precio ni disponibilidad.
+Endpoint: `GET /api/search-web?q=producto`
 
-## Reglas para secretos y proveedores
+Implementación: `functions/api/search-web.js`.
 
-- Nunca colocar claves en `index.html`, `web/assets/site.js`, archivos públicos o commits.
-- Usar Cloudflare Secrets/Variables en el entorno server-side.
-- No compartir claves por chat.
-- No activar llamadas de pago hasta que el responsable del proyecto autorice el gasto y revise los límites.
-- Mantener adaptadores desacoplados para poder sustituir al proveedor sin rehacer la interfaz.
+Usa Brave Search para descubrir fichas y publicaciones de:
+- Mercado Libre, Falabella y Ripley.
+- Sodimac, Tottus e Hiraoka.
+- Amazon y eBay.
+- AliExpress y Temu.
+- Las tiendas peruanas conectadas.
 
-## Fuentes comerciales
+La búsqueda web ampliada necesita una cuenta/clave de Brave Search. No requiere D1 ni otra base de datos. Solo se presenta un precio si la página devuelve datos estructurados que declaran explícitamente la moneda PEN; los demás resultados muestran precio no disponible y enlace a la fuente.
 
-Usar APIs oficiales, feeds o programas de afiliados autorizados. Cada adaptador debe manejar errores, cuotas, CORS, fecha de observación y URL de fuente. No automatizar evasión de CAPTCHA ni restricciones de acceso.
+Si no se configura Brave, las búsquedas directas de las cinco tiendas peruanas siguen funcionando y se muestran enlaces de búsqueda a los demás comercios.
 
+## ECOAI — agente con herramientas reales
 
-## ECOAI — agente conversacional con herramientas
+Endpoint: `POST /api/ecoai`.
 
-La rama `feature/android-app` añade el endpoint `POST /api/ecoai`:
-- Usa Responses API con el modelo predeterminado `gpt-6-luna` (configurable con `ECOAI_MODEL`: `gpt-6-luna`, `gpt-6.1-terra` o `gpt-6.2-sol`).
-- Ejecuta herramientas internas controladas: abrir búsqueda, comparador y escáner; devolver una lista de verificación ambiental; revisar qué evidencia ISO falta; calcular el costo total.
-- Recibe hasta ocho mensajes previos y contexto limitado de presupuesto, ciudad y prioridad.
-- No almacena el texto completo de las conversaciones; registra uso y tokens en la tabla D1 `ai_usage`.
-- Tiene límites por IP anonimizada y un límite diario global.
-- Se mantiene desactivado mientras `ECOAI_ENABLED` no sea exactamente `true`.
+Implementación: `functions/api/ecoai.js`.
 
-Variables adicionales:
-- `ECOAI_ENABLED=true` (solo después de verificar D1 y el secreto).
-- `ECOAI_MODEL=gpt-6-luna` (opcional; modelo de menor costo por defecto).
-- `ECOAI_HOURLY_LIMIT=20`.
-- `ECOAI_DAILY_LIMIT=200`.
-- `APP_ALLOWED_ORIGINS=https://appassets.androidplatform.net` para permitir solicitudes desde el contenedor Android Capacitor.
+ECOAI usa Responses API y puede:
+- Consultar en directo las cinco tiendas peruanas mediante `search_retail_stores`.
+- Consultar resultados web mediante `search_web_products`.
+- Abrir la búsqueda completa, el comparador y el escáner.
+- Orientar la evaluación ambiental sin inventar EcoScore.
+- Organizar la evidencia necesaria para revisar una certificación ISO, sin afirmar que está verificada.
+- Calcular el costo total cuando el usuario proporciona precio, envío y otros cargos.
 
-## CORS para Android
+Para activar ECOAI se necesita `OPENAI_API_KEY` como Secret y `ECOAI_ENABLED=true`. No necesita D1. Devuelve el uso de tokens y un costo estimado en la respuesta, pero no persiste conversaciones ni registros de consumo.
 
-EcoVision y ECOAI aceptan el origen propio de Pages y el origen nativo de Capacitor `https://appassets.androidplatform.net`. Si el identificador del host Android cambia, actualiza `APP_ALLOWED_ORIGINS` en Cloudflare. No uses comodines. La clave `OPENAI_API_KEY` permanece exclusivamente en Cloudflare.
+## EcoVision — reconocimiento por fotografía
+
+Endpoint: `POST /api/recognize-product`.
+
+Implementación: `functions/api/recognize-product.js`.
+
+La aplicación comprime la fotografía en el dispositivo y envía la imagen para identificar marca, modelo, categoría y texto visible. El resultado se puede corregir antes de iniciar la búsqueda en tiendas.
+
+Para activar el reconocimiento se necesita:
+- Secret `OPENAI_API_KEY`.
+- Variable `PHOTO_AI_ENABLED=true`.
+
+No necesita D1. No guarda las fotografías ni las conversaciones en EcoCompra. El análisis visual no demuestra materiales internos, autenticidad, certificaciones, impacto ambiental, precio ni disponibilidad.
+
+## Variables y Secrets de Cloudflare Pages
+
+Configura estos valores en el entorno que realmente despliega la rama de EcoCompra:
+
+| Nombre | Tipo | Valor / uso |
+|---|---|---|
+| `OPENAI_API_KEY` | Secret | Clave privada para ECOAI y EcoVision |
+| `BRAVE_SEARCH_API_KEY` | Secret | Clave privada para la búsqueda web ampliada |
+| `APP_ALLOWED_ORIGINS` | Variable | `https://appassets.androidplatform.net` |
+| `ECOAI_ENABLED` | Variable | `true` cuando se autorice activar ECOAI |
+| `PHOTO_AI_ENABLED` | Variable | `true` cuando se autorice activar EcoVision |
+| `WEB_SEARCH_ENABLED` | Variable | `true` cuando se configure Brave |
+| `ECOAI_MODEL` | Variable opcional | `gpt-6-luna` por defecto |
+
+No agregues `ECOCOMPRA_DB`, no crees una base D1 y no ejecutes migraciones.
+
+### Control de consumo sin base de datos
+
+Los endpoints aceptan bindings opcionales de Cloudflare Rate Limiting:
+- `ECOAI_LIMITER`.
+- `PHOTO_AI_LIMITER`.
+- `WEB_SEARCH_LIMITER`.
+
+Son controles opcionales del servicio, no una base de datos. Si no se configuran, los límites del proveedor y los controles de gasto de las cuentas OpenAI/Brave deben revisarse desde sus respectivos paneles. Antes de activar servicios facturables, establece límites de gasto y prueba con pocas consultas.
+
+## Android y CORS
+
+El paquete Capacitor utiliza por defecto `https://ecocompra.pages.dev` como API base. Si el proyecto Pages usa otro dominio, compila Android con:
+
+```powershell
+$env:VITE_ECOCOMPRA_API_BASE="https://tu-dominio.pages.dev"
+npm run build
+```
+
+Cloudflare debe permitir el origen `https://appassets.androidplatform.net` mediante `APP_ALLOWED_ORIGINS`. La clave de OpenAI y la de Brave permanecen exclusivamente en Cloudflare; nunca se incluyen en el APK.
+
+## Estado y comprobación
+
+Endpoint: `GET /api/status`.
+
+Devuelve qué servicios están activados sin consultar una base de datos. Comprueba también que Cloudflare Pages despliegue los archivos de `functions/api/` de esta rama; tener el código en GitHub no significa que ya esté publicado.
+
+## Reglas de fuentes y privacidad
+
+- Consultar APIs públicas, feeds o programas de afiliados autorizados.
+- No evadir CAPTCHA ni restricciones de acceso.
+- Mostrar tienda, enlace, fecha de consulta y estado de disponibilidad cuando la fuente lo proporcione.
+- El precio web indexado puede estar desactualizado; confirmar en la tienda.
+- No inventar costo de envío, stock, garantía, materiales, ISO ni EcoScore.
+- No colocar secretos en HTML, JavaScript público, commits, APK ni mensajes de chat.
