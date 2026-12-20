@@ -9520,6 +9520,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     node("shop-results").scrollIntoView({ behavior: "smooth", block: "start" });
     const status = node("shop-status");
     if (navigator.onLine === false) {
+      node("shop-web-results").hidden = true;
       status.textContent = "Sin conexión. Se muestran las referencias guardadas del catálogo.";
       return;
     }
