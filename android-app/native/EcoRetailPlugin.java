@@ -45,7 +45,8 @@ public class EcoRetailPlugin extends Plugin {
     public void fetch(PluginCall call) {
         final String rawUrl = call.getString("url", "");
         final String method = call.getString("method", "GET").toUpperCase(Locale.ROOT);
-        final JSObject suppliedHeaders = call.getObject("headers", new JSObject());
+        JSObject suppliedHeaders = call.getObject("headers");
+        if (suppliedHeaders == null) suppliedHeaders = new JSObject();
 
         if (!"GET".equals(method)) {
             call.reject("EcoCompra solo permite consultas públicas GET.");
