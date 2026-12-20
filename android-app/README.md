@@ -60,7 +60,7 @@ La fotografía se analiza en el teléfono con modelos locales de Google ML Kit:
 - Lectura local de códigos de barras cuando el dispositivo/navegador lo soporta.
 - La consulta identificada se puede corregir antes de buscar en tiendas.
 
-La foto no se envía a un servidor de EcoCompra. El reconocimiento puede ser aproximado: una imagen sin texto legible no siempre permite identificar el modelo exacto.
+La foto no se envía a un servidor de EcoCompra. Google ML Kit puede recopilar métricas de rendimiento/uso del SDK según sus condiciones; esto es distinto de enviar la fotografía a EcoCompra. El reconocimiento puede ser aproximado: una imagen sin texto legible no siempre permite identificar el modelo exacto.
 
 ## Comparador, EcoScore, ISO e historial
 
