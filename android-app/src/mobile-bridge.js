@@ -42,7 +42,7 @@ if (Capacitor.isNativePlatform()) {
       status: status >= 200 && status <= 599 ? status : 502,
       headers: responseHeaders
     });
-  };;
+  };
 
   document.addEventListener("click", event => {
     const anchor = event.target.closest?.('a[href^="https://"]');
