@@ -4,7 +4,7 @@ import { Camera } from "@capacitor/camera";
 import { Browser } from "@capacitor/browser";
 import { NativeOcr } from "capacitor-native-ocr";
 import { ImageLabeling } from "@capacitor-mlkit/image-labeling";
-import { createLocalEcoAiReply, extractLocalPhotoQuery } from "./local-ai.js";
+import { createLocalEcoAiReply, extractLocalPhotoQuery, classifyLocalIntent, extractLocalProductQuery } from "./local-ai.js";
 
 if (Capacitor.isNativePlatform()) {
   // Android performs retailer requests directly from the device through the
@@ -16,7 +16,7 @@ if (Capacitor.isNativePlatform()) {
     imageLabeling: ImageLabeling,
     extractPhotoQuery: extractLocalPhotoQuery
   };
-  window.ECOCOMPRA_LOCAL_AI = { createReply: createLocalEcoAiReply };
+  window.ECOCOMPRA_LOCAL_AI = { createReply: createLocalEcoAiReply, classify: classifyLocalIntent, extractProductQuery: extractLocalProductQuery };
 
   window.ECOCOMPRA_HTTP_FETCH = async (input, init = {}) => {
     const source = input instanceof Request ? input : null;
