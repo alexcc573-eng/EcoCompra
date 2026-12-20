@@ -68,6 +68,27 @@ test("rejects cross-origin requests outside the allowlist", async () => {
   assert.equal(called, false);
 });
 
+test("honors an optional Cloudflare rate-limiter binding without D1", async () => {
+  let called = false;
+  const response = await handleStoreSearch({
+    request: request("https://ecocompra.test/api/search-stores?q=audifonos", {
+      "cf-connecting-ip": "203.0.113.10"
+    }),
+    env: {
+      STORE_SEARCH_LIMITER: {
+        async limit({ key }) {
+          assert.equal(key, "203.0.113.10");
+          return { success: false };
+        }
+      }
+    }
+  }, async () => { called = true; return new Response("[]"); });
+  const payload = await response.json();
+  assert.equal(response.status, 429);
+  assert.equal(payload.code, "STORE_SEARCH_RATE_LIMITED");
+  assert.equal(called, false);
+});
+
 test("allows Capacitor Android and answers its CORS preflight", async () => {
   const response = await handleStoreSearch({
     request: request("https://ecocompra.test/api/search-stores?q=audifonos", {
