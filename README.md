@@ -2,57 +2,63 @@
 
 EcoCompra es una plataforma para explorar productos, comparar alternativas, revisar ofertas y evaluar evidencia de precio, calidad e impacto ambiental.
 
-## Aplicación web existente
+## Aplicación web y Android
 
-La aplicación principal se conserva en `index.html`, con su estructura PWA, recursos y lógica actuales. Esta sigue siendo la fuente común de interfaz y funcionalidades.
+La aplicación principal se conserva en `index.html`, con su PWA, recursos y lógica actuales. La rama `feature/android-app` la empaqueta en Android mediante Capacitor y añade el acceso nativo a cámara y galería.
 
-Para ejecutarla localmente:
+Consulta `android-app/README.md` para preparar Android Studio y compilar el APK.
 
-```bash
-npx serve .
-```
+## Búsqueda en tiendas e internet
 
-Abre la URL local que indique el servidor. Para probar la PWA, usa localhost o HTTPS.
+- `GET /api/search-stores`: consulta en directo los catálogos públicos de Promart, plazaVea, Oechsle, Coolbox y Metro.
+- `GET /api/search-web`: amplía la búsqueda a páginas comerciales y marketplaces mediante Brave Search.
+- La aplicación muestra enlaces a otros comercios, incluidos Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu.
+- Las búsquedas no requieren una base de datos propia. Se consultan las fuentes al momento de buscar.
 
-## Aplicación Android
+La búsqueda web ampliada requiere configurar `BRAVE_SEARCH_API_KEY`; las cinco tiendas conectadas no requieren esa clave.
 
-La rama `feature/android-app` incorpora una aplicación Android independiente mediante Capacitor. **No reconstruye EcoCompra desde cero**: empaqueta la aplicación web que ya existe en la raíz y añade el acceso nativo a cámara y galería.
+## ECOAI y EcoVision
 
-Consulta `android-app/README.md` para instalar dependencias, generar el proyecto nativo, abrir Android Studio y compilar el APK de prueba.
+- ECOAI usa herramientas reales para consultar tiendas y web, abrir el comparador y escáner, orientar la evaluación ambiental/ISO y calcular costos.
+- EcoVision reconoce productos por fotografía y permite corregir el resultado antes de buscar.
+- Ambos servicios usan una clave privada de OpenAI configurada en Cloudflare Pages.
+- Las claves no se incluyen en el cliente ni en el APK.
 
-## Reconocimiento fotográfico y ECOAI
+## Sin base de datos central obligatoria
 
-- EcoVision mantiene el flujo de reconocimiento por fotografía existente y lo conecta a la cámara nativa en Android.
-- ECOAI incorpora un endpoint de agente con herramientas internas para abrir búsqueda, comparador y escáner, revisar evidencia ambiental/ISO y calcular costos.
-- Las funciones de IA permanecen desactivadas hasta configurar el secreto de OpenAI, el binding D1 y las variables de activación en Cloudflare Pages.
-- No se incluyen claves privadas en el cliente ni en el APK.
+- No se requiere Cloudflare D1, `ECOCOMPRA_DB` ni migraciones.
+- Favoritos, historial personal y preferencias se guardan en el dispositivo.
+- Las ofertas se obtienen de las fuentes externas en el momento de la consulta.
+- Los resultados de búsqueda web pueden contener precios indexados y deben confirmarse en la tienda.
 
 ## Estructura principal
 
-- `index.html`: aplicación web existente.
+- `index.html`: aplicación web/PWA.
 - `manifest.webmanifest` y `sw.js`: soporte PWA.
-- `assets/`: recursos de la aplicación.
-- `functions/api/recognize-product.js`: endpoint EcoVision.
-- `functions/api/ecoai.js`: endpoint del agente ECOAI.
-- `migrations/0001_ai_usage.sql`: tabla de uso de IA en D1.
-- `android-app/`: contenedor Android Capacitor y puente nativo de cámara.
-- `web/`: landing pública independiente.
-- `docs/`: arquitectura, estado, configuración y hoja de ruta.
-
-## Consideraciones
-
-Las consultas a tiendas y fuentes externas dependen de sus APIs, políticas CORS, límites y disponibilidad. No todas las tiendas exponen catálogos consultables directamente. Las certificaciones ISO y las declaraciones ambientales solo deben presentarse como verificadas cuando exista documentación trazable y vigente. El agente no inventa precios, stock ni envíos.
+- `assets/`: recursos.
+- `functions/api/search-stores.js`: proxy de catálogos comerciales.
+- `functions/api/search-web.js`: búsqueda web ampliada.
+- `functions/api/ecoai.js`: agente ECOAI.
+- `functions/api/recognize-product.js`: EcoVision.
+- `functions/api/status.js`: estado de servicios.
+- `android-app/`: Capacitor y puente nativo.
+- `web/`: landing pública.
+- `docs/`: arquitectura, configuración y hoja de ruta.
 
 ## Validación
 
-Desde la raíz del repositorio:
+Desde la raíz:
 
 ```bash
 npm run validate
 npm test
 ```
 
-Para preparar Android, sigue `android-app/README.md`.
+Para Android, sigue `android-app/README.md`.
+
+## Consideraciones
+
+Las consultas dependen de las APIs públicas, cuotas y disponibilidad de cada fuente. Envío, stock final, garantía e impuestos se confirman en la tienda. Las certificaciones ISO y las declaraciones ambientales solo deben presentarse como verificadas cuando exista evidencia trazable y vigente.
 
 ## Licencia
 
