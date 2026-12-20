@@ -9515,7 +9515,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     showDetails(product);
     if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute("open","");}
     dialog.scrollTop=0;
-    if(product.personal || navigator.onLine===false || (!packagedAndroid && Date.now()-(enrichedAt.get(product.id)||0)<60000))return;
+    if(navigator.onLine===false || (!packagedAndroid && (product.personal || Date.now()-(enrichedAt.get(product.id)||0)<60000)))return;
     const detailBase = packagedAndroid ? { ...product, offers: [] } : product;
     showDetails(detailBase,"Consultando precios actuales directamente en las tiendas…");
     const q=product.identifiers?.gtin?.[0] || product.model || product.name;
