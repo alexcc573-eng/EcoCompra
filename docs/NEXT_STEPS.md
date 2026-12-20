@@ -1,58 +1,68 @@
-# Próximos pasos de EcoCompra
+# Próximos pasos de EcoCompra 0.21.0
 
-## 1. Publicar los endpoints de búsqueda y probarlos
+## 1. Generar y probar el APK
 
-1. Confirmar que Cloudflare Pages despliega la rama `feature/android-app` o la rama de integración aprobada.
-2. Probar `GET /api/search-stores?q=POCO%20X8` y verificar respuestas parciales de las tiendas.
-3. Configurar `BRAVE_SEARCH_API_KEY` como Secret y `WEB_SEARCH_ENABLED=true`.
-4. Probar `GET /api/search-web?q=POCO%20X8`.
-5. Comprobar `GET /api/status`.
+La versión 0.21.0 está preparada para compilarse en el workflow **EcoCompra Android build** de GitHub Actions, en la rama `feature/android-app`.
 
-La búsqueda directa de Promart, plazaVea, Oechsle, Coolbox y Metro no necesita base de datos ni clave de búsqueda web.
+Cuando el workflow termine:
+1. Abre la ejecución más reciente del workflow Android.
+2. Descarga el artefacto `ecocompra-android-debug`.
+3. Descomprime el ZIP.
+4. Instala `app-debug.apk` en el teléfono Android.
+5. Autoriza la instalación desde esa fuente si Android lo solicita.
 
-## 2. Activar las funciones de IA sin D1
+## 2. Pruebas de búsqueda directa
 
-1. Configurar `OPENAI_API_KEY` como Secret.
-2. Configurar `ECOAI_ENABLED=true` y `PHOTO_AI_ENABLED=true`.
-3. Configurar `APP_ALLOWED_ORIGINS=https://appassets.androidplatform.net`.
-4. No crear `ECOCOMPRA_DB`, no ejecutar migraciones y no conectar D1.
-5. Establecer límites de gasto en las cuentas de OpenAI y Brave.
-6. Si se necesita control adicional de solicitudes, configurar los bindings opcionales `STORE_SEARCH_LIMITER`, `ECOAI_LIMITER`, `PHOTO_AI_LIMITER` y `WEB_SEARCH_LIMITER` de Cloudflare Rate Limiting.
+Probar búsquedas como:
+- POCO X8 Pro Max.
+- Audífonos JBL.
+- Laptop Lenovo.
+- Un producto cotidiano de bajo costo.
 
-## 3. Prueba física en Android
+Verificar:
+- Que cada búsqueda vuelva a consultar las tiendas.
+- Que los precios muestren su hora de observación.
+- Que no aparezcan precios históricos del catálogo local como actuales.
+- Que los resultados se ordenen por precio dentro de la misma variante.
+- Que los precios en otra moneda no se presenten como soles.
+- Que el envío desconocido se indique como pendiente.
+- Que los enlaces a Falabella, Ripley, Sodimac, Hiraoka, AliExpress y Temu abran sus páginas oficiales.
 
-El APK debug actualizado 0.20.0 ya se generó correctamente en [GitHub Actions 50687886973](https://github.com/alexcc573-eng/EcoCompra/actions/runs/50687886973). Descarga el artefacto `ecocompra-android-debug` (ID `17391366175`, 8.1 MB). Este APK incluye el panel de búsqueda web y el proxy de tiendas corregido.
+## 3. Pruebas de ECOAI Local
+
+Preguntar:
+- "¿Dónde puedo comprar el POCO X8 Pro Max?"
+- "Recomiéndame un celular hasta S/ 1500".
+- "Compara estos modelos".
+- "¿Qué significa EcoScore?"
+- "¿Cómo verifico una ISO 14001?"
+
+Comprobar que ECOAI:
+- Lance búsquedas directas cuando se pregunta por un producto.
+- Use precios recién consultados.
+- No recomiende snapshots antiguos.
+- No envíe la conversación a un servicio de IA remoto.
+- No invente certificados ni puntuaciones ambientales.
+
+## 4. Pruebas de fotografía
 
 Probar:
-1. Instalar el APK actualizado.
-2. Abrir EcoCompra y navegar por sus secciones.
-3. Buscar un producto y comprobar las cinco tiendas conectadas.
-4. Comprobar la sección de resultados web ampliados.
-5. Probar cámara y galería.
-6. Probar ECOAI y comprobar que consulte tiendas y web.
-7. Abrir comparador, guardar productos y comprobar que se conserven localmente.
+- Caja con marca y modelo impresos.
+- Etiqueta posterior de un equipo.
+- Código de barras.
+- Foto del producto sin texto.
+- Imágenes con poca luz o texto pequeño.
 
-## 4. Mejoras funcionales posteriores
+Confirmar que OCR y etiquetado funcionen sin enviar la foto a un servidor. Corregir manualmente la identificación si no hay texto suficiente.
 
-1. Añadir conectores de tiendas adicionales mediante APIs oficiales o feeds autorizados.
-2. Incorporar destino/distrito para calcular envío cuando la tienda permita consultarlo.
-3. Conectar ECOAI con fichas y resultados completos para comparar variantes equivalentes.
-4. Mejorar la evaluación EcoScore con evidencia y cobertura por categoría.
-5. Ampliar la revisión ISO con registros de certificadores y enlaces verificables.
-6. Añadir historial de precios solo si se define una fuente autorizada y un mecanismo de almacenamiento aprobado.
+## 5. Límites conocidos
 
-## 5. Preparar publicación
+- Solo se muestran precios directos de comercios que permiten consultar sus catálogos o API públicas.
+- Mercado Libre puede limitar el acceso a su API pública.
+- AliExpress, Temu y otros comercios pueden requerir que el usuario abra la búsqueda oficial para confirmar precio y envío.
+- El OCR y etiquetado local no son un modelo generativo capaz de reconocer cualquier producto con exactitud.
+- ECOAI Local es un agente de reglas y herramientas, no un LLM completo.
 
-1. Ajustar icono y splash screen.
-2. Definir versión y paquete final.
-3. Configurar firma segura de release fuera del repositorio.
-4. Generar AAB firmado.
-5. Probar instalación, actualización y permisos antes de distribuir.
+## 6. Después de la prueba física
 
-## Mantener la arquitectura elegida
-
-- No reconstruir la aplicación existente desde cero.
-- No añadir una base de datos central como requisito para buscar productos.
-- La aplicación web y Android comparten la misma interfaz y lógica.
-- Después de cambiar la aplicación principal, sincronizar Android desde `android-app`.
-- No modificar `main` sin revisión explícita.
+Corregir los fallos que se encuentren en el mismo proyecto, volver a ejecutar CI y generar otro APK. No reconstruir EcoCompra desde cero ni introducir una base de datos como requisito.
