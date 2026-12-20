@@ -1437,6 +1437,24 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
   .assistant-form button { width: 100%; }
 }
 
+
+.web-discovery{margin:1.5rem 0 0;padding:1.25rem;border:1px solid var(--line,#dce8e1);border-radius:1.25rem;background:var(--surface,#fff)}
+.web-discovery-heading h3{margin:.15rem 0 .4rem;font-size:1.2rem}
+.web-discovery-heading p:not(.eyebrow),.web-discovery-note{color:var(--muted,#64756b);font-size:.9rem;line-height:1.55}
+.web-discovery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin-top:1rem}
+.web-result-card{min-width:0;padding:1rem;border:1px solid var(--line,#dce8e1);border-radius:1rem;background:#fff}
+.web-result-source{margin:0 0 .45rem;color:var(--muted,#64756b);font-size:.75rem;font-weight:700;overflow-wrap:anywhere}
+.web-result-title{display:inline-block;color:var(--ink,#17372b);font-weight:750;line-height:1.4;text-decoration:none}
+.web-result-title:hover{text-decoration:underline}
+.web-result-description{margin:.55rem 0;color:var(--muted,#64756b);font-size:.85rem;line-height:1.45}
+.web-result-price{display:block;margin-top:.65rem;font-size:1.05rem;color:var(--ink,#17372b)}
+.web-result-meta{display:block;margin-top:.35rem;color:var(--muted,#64756b);font-size:.74rem;line-height:1.45}
+.web-marketplaces{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1rem}
+.web-marketplace-link{display:inline-flex;align-items:center;min-height:36px;padding:.45rem .75rem;border:1px solid var(--line,#dce8e1);border-radius:999px;color:var(--ink,#17372b);font-size:.82rem;font-weight:650;text-decoration:none;background:#f7faf8}
+.web-marketplace-link:hover{border-color:var(--brand,#287657);background:#eef7f1}
+.web-discovery-empty{grid-column:1/-1;margin:.25rem 0;color:var(--muted,#64756b);font-size:.9rem;line-height:1.5}
+@media(max-width:600px){.web-discovery{padding:1rem}.web-discovery-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -1525,6 +1543,12 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
     <button type="button" data-view-link="shopCompare" class="primary-button">Ver comparación</button><button type="button" id="buyer-clear" class="text-button">Vaciar</button></div>
     <p class="live-status" id="shop-feedback" aria-live="polite"></p>
     <div class="product-grid shop-grid" id="shop-grid"></div><button class="secondary-button buyer-more" id="buyer-more" type="button" hidden>Mostrar más productos</button>
+        <section class="web-discovery" id="shop-web-results" aria-labelledby="shop-web-title" hidden>
+          <div class="web-discovery-heading"><div><p class="eyebrow">Búsqueda ampliada</p><h3 id="shop-web-title">También encontramos en otras tiendas y en la web</h3><p>Resultados externos para descubrir publicaciones fuera del catálogo local y de las tiendas conectadas.</p></div></div>
+          <div class="web-discovery-grid" id="shop-web-results-grid"></div>
+          <div class="web-marketplaces" id="shop-web-marketplaces" aria-label="Buscar también en otros comercios"></div>
+          <p class="web-discovery-note">Los resultados web pueden tener precios indexados o desactualizados. Confirma precio, vendedor, stock, envío e impuestos en la página de origen.</p>
+        </section>
         <div id="shop-alternatives" class="model-alternatives" hidden></div>
         <div class="commerce-actions search-media" id="search-media" hidden>
           <span id="search-review"></span>
@@ -1628,7 +1652,7 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
     <section class="view workspace-view shell" id="view-scan" data-view="scan" hidden>
       <header class="workspace-hero">
         <div><p class="eyebrow">EcoVision · reconocimiento visual</p><h1>Fotografía lo que quieres comprar.</h1><p>Identifica productos por su apariencia, marca, modelo y texto visible. Después podrás revisar coincidencias en las tiendas.</p></div>
-        <div class="workspace-hero-actions"><span class="workspace-pill">IA visual + código de barras</span></div>
+        <div class="workspace-hero-actions"><span class="workspace-pill" id="scan-service-status">Comprobando EcoVision…</span></div>
       </header>
       <div class="scan-layout">
         <div class="scan-panel">
@@ -5127,6 +5151,66 @@ const MERCHANT_DIRECTORY = Object.freeze([
     detail: "Confirma el vendedor, el stock y la entrega en tu distrito.",
     access: "external",
     sourceHosts: ["falabella.com.pe", "www.falabella.com.pe"]
+  },
+  {
+    id: "ripley",
+    name: "Ripley Perú",
+    region: "peru",
+    currency: "PEN",
+    homeUrl: "https://simple.ripley.com.pe/",
+    searchBase: "https://www.google.com/search?as_sitesearch=simple.ripley.com.pe",
+    searchMode: "query",
+    queryParam: "q",
+    officialDealsUrl: null,
+    dealsLabel: null,
+    detail: "Abre resultados web filtrados al dominio oficial de Ripley. Confirma el precio, vendedor, stock y entrega en la página de origen.",
+    access: "external",
+    sourceHosts: ["simple.ripley.com.pe", "www.ripley.com.pe"]
+  },
+  {
+    id: "sodimac",
+    name: "Sodimac Perú",
+    region: "peru",
+    currency: "PEN",
+    homeUrl: "https://www.sodimac.com.pe/",
+    searchBase: "https://www.google.com/search?as_sitesearch=sodimac.com.pe",
+    searchMode: "query",
+    queryParam: "q",
+    officialDealsUrl: null,
+    dealsLabel: null,
+    detail: "Abre resultados web filtrados al dominio oficial de Sodimac. Confirma precio, stock y despacho en la tienda.",
+    access: "external",
+    sourceHosts: ["sodimac.com.pe", "www.sodimac.com.pe"]
+  },
+  {
+    id: "tottus",
+    name: "Tottus Perú",
+    region: "peru",
+    currency: "PEN",
+    homeUrl: "https://www.tottus.com.pe/",
+    searchBase: "https://www.google.com/search?as_sitesearch=tottus.com.pe",
+    searchMode: "query",
+    queryParam: "q",
+    officialDealsUrl: null,
+    dealsLabel: null,
+    detail: "Abre resultados web filtrados al dominio oficial de Tottus. La entrega y el surtido dependen de la ubicación.",
+    access: "external",
+    sourceHosts: ["tottus.com.pe", "www.tottus.com.pe"]
+  },
+  {
+    id: "hiraoka",
+    name: "Hiraoka Perú",
+    region: "peru",
+    currency: "PEN",
+    homeUrl: "https://hiraoka.com.pe/",
+    searchBase: "https://www.google.com/search?as_sitesearch=hiraoka.com.pe",
+    searchMode: "query",
+    queryParam: "q",
+    officialDealsUrl: null,
+    dealsLabel: null,
+    detail: "Abre resultados web filtrados al dominio oficial de Hiraoka. Confirma el precio y la disponibilidad en la tienda.",
+    access: "external",
+    sourceHosts: ["hiraoka.com.pe", "www.hiraoka.com.pe"]
   },
   {
     id: "ebay",
@@ -9183,6 +9267,62 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     }
   }
 
+
+  async function fetchWebDiscovery(query, signal) {
+    const url = new URL("/api/search-web", location.origin);
+    url.searchParams.set("q", query);
+    const response = await fetch(url.href, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      credentials: "same-origin",
+      signal
+    });
+    let payload = {};
+    try { payload = await response.json(); } catch {}
+    if (response.status === 503 && payload.configured === false) return { configured: false, results: [] };
+    if (response.status === 429) return { configured: true, rateLimited: true, results: [] };
+    if (!response.ok || payload.ok !== true) throw new Error("La búsqueda ampliada no respondió.");
+    return payload;
+  }
+
+  function renderWebDiscovery(payload, query) {
+    const panel = node("shop-web-results");
+    const grid = node("shop-web-results-grid");
+    const marketplaceList = node("shop-web-marketplaces");
+    if (!panel || !grid || !marketplaceList) return;
+    const marketplaces = merchantSearchLinks(query);
+    marketplaceList.innerHTML = marketplaces.map(merchant =>
+      link(merchant.url, merchant.name, "web-marketplace-link")
+    ).join("");
+    const items = Array.isArray(payload?.results) ? payload.results : [];
+    if (items.length) {
+      grid.innerHTML = items.map(item => {
+        const price = item.currency === "PEN" && Number.isFinite(item.price) && item.price > 0
+          ? '<strong class="web-result-price">' + esc(money.format(item.price)) + '</strong>'
+          : '<span class="web-result-meta">Precio no disponible en datos estructurados</span>';
+        const type = item.productStructuredData ? "Ficha de producto detectada" : "Página de comercio encontrada";
+        const availability = item.availability === "available" ? "Disponibilidad indicada en la página"
+          : item.availability === "out_of_stock" ? "La página indica agotado" : "Stock por confirmar";
+        return '<article class="web-result-card">' +
+          '<p class="web-result-source">' + esc(item.host || "Web") + '</p>' +
+          link(item.url, item.title || "Abrir resultado", "web-result-title") +
+          (item.description ? '<p class="web-result-description">' + esc(item.description) + '</p>' : '') +
+          price +
+          '<small class="web-result-meta">' + esc(type) + ' · ' + esc(availability) + '</small>' +
+          '<small class="web-result-meta">Encontrado ' + esc(displayDate(item.fetchedAt)) + ' · confirma en la tienda</small>' +
+          '</article>';
+      }).join("");
+    } else {
+      const message = payload?.pending ? "Buscando publicaciones fuera del catálogo local…"
+        : payload?.rateLimited ? "La búsqueda ampliada alcanzó su límite temporal. Puedes seguir consultando las tiendas enlazadas."
+        : payload?.configured === false ? "La búsqueda web ampliada está preparada, pero falta activar su proveedor en el servidor. Mientras tanto, puedes abrir estas tiendas y marketplaces."
+        : "No se encontraron páginas de producto adicionales en esta consulta. Prueba con la marca y el modelo exactos.";
+      grid.innerHTML = '<p class="web-discovery-empty">' + esc(message) + '</p>';
+    }
+    panel.hidden = false;
+  }
+
   function displayDate(value) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return value.split("-").reverse().join("/");
     const stamp = Date.parse(value);
@@ -9312,7 +9452,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     const offers=groupShoppingOffers(datedOffers(product.offers));
     const facts=product.specs.filter(f=>f.value!=null);
     const impact=impactFor(product);
-    const otherShops=merchantSearchLinks(product.name).filter(m=>m.region==="peru");
+    const otherShops=merchantSearchLinks(product.name);
     node("shop-detail-category").textContent=product.category||"Producto";
     node("shop-detail-name").textContent=product.name;
     node("shop-detail-content").innerHTML=`<section><h3>Ofertas por tienda</h3>
@@ -9322,7 +9462,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         `<div><dt>${esc(f.label||f.key)}</dt><dd>${specValue(f)} ${esc(f.note||"")} ${f.sourceUrl?link(f.sourceUrl,"Fuente"):""}</dd></div>`).join("")}</dl>`:'<p>Las tiendas aún no han publicado especificaciones para esta variante.</p>'}</section>
       ${product.footprint||impact.energy.annualKwh!=null?`<section><h3>Impacto documentado</h3>${product.footprint?`<p><b>${esc(formattedNumber.format(product.footprint.value))} kg CO₂e</b> · ${esc(product.footprint.scope||"")} ${link(product.footprint.sourceUrl,"Fuente")}</p>`:""}${impact.energy.annualKwh!=null?`<p>Electricidad en uso · ${link(impact.energy.sourceUrl,formattedNumber.format(impact.energy.annualKwh)+" kWh/año")}</p>`:""}${climateText(impact)}</section>`:""}
       ${buyer.historyMarkup(product)}${devices.sourceConstruction(product,{asSection:true})}
-      <details><summary>Buscar este modelo en otras tiendas</summary><div class="related-items">${otherShops.map(m=>link(m.url,m.name)).join("")}</div></details>
+      <details><summary>Buscar este modelo en otras tiendas y marketplaces</summary><div class="related-items">${otherShops.map(m=>link(m.url,m.name)).join("")}</div></details>
       ${alternativesMarkup(suggestions(product,new Set([product.id])))}`;
   }
 
@@ -9455,6 +9595,14 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     if(!corrected){status.textContent="Catálogo filtrado por presupuesto, antes del envío.";return;}
     status.textContent = "Consultando "+PUBLIC_STORES.map(store=>store.name).join(", ")+"…";
     try {
+     renderWebDiscovery({ pending: true, results: [] }, corrected);
+     if (!packagedAndroid) {
+       fetchWebDiscovery(corrected, activeRequest.signal).then(payload => {
+         if (turn === generation) renderWebDiscovery(payload, corrected);
+       }).catch(() => {
+         if (turn === generation) renderWebDiscovery({ configured: true, results: [] }, corrected);
+       });
+     }
       const partial=new Map();
       const response = await searchPublicStores(corrected, {
         fetcher: packagedAndroid ? retailFetch : globalThis.fetch,
