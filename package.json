@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "validate": "node scripts/validate.mjs && node scripts/validate-site.mjs",
-    "test:photo": "node --test scripts/photo-recognition.test.mjs"
+    "test:photo": "node --test scripts/photo-recognition.test.mjs",
+    "test:stores": "node --test scripts/store-search.test.mjs"
   }
 }
