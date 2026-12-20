@@ -3354,27 +3354,62 @@ async function queryPublicStore(store, query, gtin, fetcher, signal, now) {
   return normalizeStoreResults(payload, store, gtin, now);
 }
 
-async function searchPublicStores(raw, { fetcher = globalThis.fetch, signal, onStore } = {}) {
+async function searchPublicStores(raw, { fetcher = globalThis.fetch, signal, onStore, serverProxy = false } = {}) {
   if (signal && signal.aborted) throw storeSignalError();
   const query = storeText(raw, 100);
   if (query.length < 2 || /^https?:\/\//i.test(query)) return { results: [], issues: [] };
   const matchCode = /^\d[\d\s-]*$/.test(query) && /^(?:\d{8}|\d{12,14})$/.test(query.replace(/[\s-]/g, ""));
   const gtin = matchCode ? storeGtin(query) : "";
   if (matchCode && !gtin) return { results: [], issues: ["Código de barras con dígito de control inválido."] };
+  const now = Date.now();
+
+  // Web browsers call our same-origin Pages Function. This avoids depending on
+  // each retailer's CORS policy while keeping the store APIs and catalog live.
+  // The packaged Android client retains its native/direct fetch adapter.
+  if (serverProxy) {
+    const endpoint = new URL("/api/search-stores", globalThis.location.origin);
+    endpoint.searchParams.set("q", query);
+    const response = await fetcher(endpoint.href, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      signal
+    });
+    if (!response.ok) throw new Error("El servidor de búsqueda no respondió correctamente.");
+    const payload = await response.json();
+    if (!payload || payload.ok !== true || !Array.isArray(payload.stores)) {
+      throw new Error("La respuesta del servidor de búsqueda no es válida.");
+    }
+    const results = [];
+    const issues = Array.isArray(payload.issues) ? payload.issues.filter(item => typeof item === "string").slice(0, PUBLIC_STORES.length) : [];
+    for (const item of payload.stores) {
+      const store = PUBLIC_STORES.find(candidate => candidate.id === item?.id);
+      if (!store) continue;
+      if (item.error) {
+        issues.push(store.name + ": " + String(item.error).slice(0, 160));
+        continue;
+      }
+      const normalized = normalizeStoreResults(Array.isArray(item.products) ? item.products : [], store, gtin, now);
+      if (onStore) onStore(store.id, normalized);
+      results.push(...normalized);
+    }
+    return { results, issues };
+  }
+
   const controller = new AbortController();
   const abort = () => controller.abort();
   if (signal) signal.addEventListener("abort", abort, { once: true });
   const timeout = setTimeout(abort, STORE_TIMEOUT_MS);
-  const now = Date.now();
   let stopOnAbort;
   const canceled = new Promise((_, reject) => {
     stopOnAbort = () => reject(storeSignalError());
     controller.signal.addEventListener("abort", stopOnAbort, { once: true });
   });
   try {
-    const responses = await Promise.allSettled(PUBLIC_STORES.map(async store=>{
-      const rows=await Promise.race([canceled,queryPublicStore(store,query,gtin,fetcher,controller.signal,now)]);
-      if(!controller.signal.aborted && onStore)onStore(store.id,rows);
+    const responses = await Promise.allSettled(PUBLIC_STORES.map(async store => {
+      const rows = await Promise.race([canceled, queryPublicStore(store, query, gtin, fetcher, controller.signal, now)]);
+      if (!controller.signal.aborted && onStore) onStore(store.id, rows);
       return rows;
     }));
     if (signal && signal.aborted) throw storeSignalError();
@@ -3382,7 +3417,7 @@ async function searchPublicStores(raw, { fetcher = globalThis.fetch, signal, onS
     const issues = [];
     for (const [index, response] of responses.entries()) {
       if (response.status === "fulfilled") results.push(...response.value);
-      else issues.push(`No se pudo consultar ${PUBLIC_STORES[index].name} en este intento.`);
+      else issues.push("No se pudo consultar " + PUBLIC_STORES[index].name + " en este intento.");
     }
     return { results, issues };
   } finally {
@@ -3391,7 +3426,6 @@ async function searchPublicStores(raw, { fetcher = globalThis.fetch, signal, onS
     if (signal) signal.removeEventListener("abort", abort);
   }
 }
-
 Object.assign(__ecoModules, { PUBLIC_STORES, PUBLIC_STORE_ORIGINS, searchPublicStores });
 }
 {
@@ -9422,7 +9456,10 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     status.textContent = "Consultando "+PUBLIC_STORES.map(store=>store.name).join(", ")+"…";
     try {
       const partial=new Map();
-      const response = await searchPublicStores(corrected, { fetcher: retailFetch, signal: activeRequest.signal,
+      const response = await searchPublicStores(corrected, {
+        fetcher: packagedAndroid ? retailFetch : globalThis.fetch,
+        signal: activeRequest.signal,
+        serverProxy: !packagedAndroid,
         onStore(id,rows){
           if(turn!==generation)return;
           partial.set(id,rows);
