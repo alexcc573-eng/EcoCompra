@@ -1,73 +1,61 @@
 # Estado del proyecto EcoCompra
 
 **Fecha de corte:** 20 de diciembre de 2026  
-**Rama de trabajo:** `feature/ecoai-prototype`  
+**Rama de trabajo actual:** `feature/android-app`  
+**Rama de base:** `feature/ecoai-prototype`  
 **Rama principal:** `main` (sin modificar)  
-**Versión de esta rama:** 0.18.0
+**Versión de trabajo:** 0.19.0
 
-## Implementación EcoVision
+## Aplicación Android — nueva línea de trabajo
 
-- [x] Endpoint `POST /api/recognize-product` en Cloudflare Pages Functions.
-- [x] Integración de análisis de imágenes mediante Responses API y `gpt-6-luna`.
-- [x] Compresión de fotografías en el navegador y vista previa.
-- [x] Integración en la pantalla Escanear y acceso rápido desde la búsqueda.
-- [x] Resultado visual con marca/modelo/categoría, observaciones, confianza estimada y búsqueda editable.
-- [x] Lectura local opcional de códigos EAN/UPC como señal complementaria.
-- [x] Migración D1 para registrar tokens, coste estimado y estado de solicitudes.
-- [x] Validación de origen, formato, tamaño, límites y errores.
-- [x] Pruebas automatizadas del endpoint.
-- [x] Workflow de GitHub Actions ampliado para ejecutar las pruebas.
-- [x] Verificar GitHub Actions en la rama actual (ejecución 50682904461: success; 6 pruebas EcoVision aprobadas).
-- [ ] Configurar binding D1 `ECOCOMPRA_DB` en Cloudflare Pages.
-- [ ] Aplicar la migración en la base remota.
-- [ ] Configurar el secreto `OPENAI_API_KEY` y las variables de activación.
-- [ ] Verificar despliegue real y probar con fotografías reales en móvil/escritorio.
+- [x] Se creó `android-app/` como paquete Capacitor separado.
+- [x] El paquete utiliza la aplicación existente de la raíz como fuente; no crea una interfaz alternativa ni reemplaza el PWA.
+- [x] El proceso de build copia `index.html`, `assets/`, manifiesto y service worker existentes.
+- [x] Se configuró el origen Android `https://appassets.androidplatform.net`, compatible con la detección Android que ya existía en el código principal.
+- [x] Se añadió puente nativo para cámara y galería con Capacitor Camera.
+- [x] La fotografía se entrega al controlador `handleScanFile` existente para conservar compresión, código de barras, EcoVision y corrección manual.
+- [x] Se añadieron instrucciones y scripts para generar, sincronizar, abrir y compilar el proyecto Android.
+- [x] Se añadió workflow de CI para intentar generar un APK debug.
+- [ ] Ejecutar el workflow Android y revisar el APK resultante.
+- [ ] Instalar y probar en un teléfono Android real (cámara, galería, navegación, enlaces y rendimiento).
+- [ ] Ajustar icono, splash screen, firma y paquete de publicación antes de distribuir en Play Store.
 
-La implementación está versionada, pero no se declara activa en producción mientras falten las comprobaciones de Cloudflare.
+El directorio nativo `android/` lo genera Capacitor durante `npm run setup:android`; no se incluye como fuente versionada en esta primera entrega. El APK no se considera generado hasta que el workflow o el equipo local complete la compilación.
 
-## Auditoría inicial del repositorio
+## ECOAI — agente inteligente
 
-Repositorio: `alexcc573-eng/EcoCompra`
+- [x] Se creó `POST /api/ecoai` con Responses API y modelo predeterminado `gpt-6-luna`.
+- [x] Se añadieron herramientas internas: abrir búsqueda, comparador y escáner; lista de evaluación ambiental; revisión de evidencia ISO; cálculo de costo total.
+- [x] Se añadió historial conversacional acotado y contexto opcional de presupuesto, ciudad y prioridad.
+- [x] Se aplican validaciones, límites por IP anonimizada y límite global diario mediante D1.
+- [x] Se registra consumo de tokens y costo estimado sin almacenar prompts completos.
+- [x] El frontend de ECOAI intenta usar el endpoint y mantiene orientación local explícitamente identificada cuando el agente no está activo.
+- [x] Se añadieron pruebas automatizadas para el endpoint.
+- [ ] Configurar `ECOAI_ENABLED=true`, secreto OpenAI, binding D1 y límites en Cloudflare.
+- [ ] Probar tool calling real, conversación, acciones del agente y costo de uso.
+- [ ] Decidir si se habilita búsqueda web externa; no está activada en esta entrega.
 
-La rama principal conserva la aplicación original. Esta evolución se desarrolla de forma aislada en `feature/ecoai-prototype`.
+## EcoVision — reconocimiento fotográfico existente
 
-### Funciones existentes identificadas
+- [x] Endpoint `POST /api/recognize-product` y UI de fotografía ya estaban implementados en la rama base.
+- [x] Se mantiene el análisis visual con Responses API y `gpt-6-luna`.
+- [x] Se mantiene compresión, lectura opcional de EAN/UPC, vista previa, corrección manual y búsqueda posterior.
+- [x] Se añadió CORS limitado para el origen de Capacitor Android.
+- [ ] Configurar binding D1 `ECOCOMPRA_DB` y aplicar la migración remota.
+- [ ] Configurar `OPENAI_API_KEY` y `PHOTO_AI_ENABLED=true` en Cloudflare.
+- [ ] Probar fotografías reales desde Android una vez desplegada la rama.
 
-- Búsqueda y exploración del catálogo.
-- Comparación de productos y precios.
-- Vistas de tiendas, importaciones y cupones.
-- Reseñas y consulta de evidencias.
-- Comparadores por precio, materiales y análisis integral.
-- Pantalla de metodología.
-- Almacenamiento local mediante localStorage.
-- Lectura de códigos de barras cuando el navegador soporta BarcodeDetector.
+## Estado heredado del proyecto
 
-Estas funciones se han identificado en el código; no se certifica aquí que todas las fuentes externas respondan en producción.
+- La rama principal conserva la aplicación original; no se modifica.
+- La PWA original continúa en `/index.html`.
+- La landing pública sigue en `web/`.
+- La app existente concentra gran parte de su lógica en un HTML monolítico; esta entrega lo reutiliza deliberadamente para no reconstruirlo.
+- Las búsquedas comerciales, EcoScore y certificaciones siguen sujetas a fuentes y evidencia disponibles; no se presentan como verificadas por el agente.
 
-## Limitaciones conocidas
+## Límites importantes
 
-- La aplicación principal todavía concentra gran parte de su CSS y JavaScript en un HTML monolítico.
-- El backend general, autenticación y conectores de tiendas server-side siguen pendientes.
-- EcoVision depende de que Cloudflare Pages despliegue la carpeta `functions/` y tenga el binding y los secretos configurados.
-- El reconocimiento visual es orientativo y puede equivocarse; el usuario debe revisar marca, modelo y variante.
-- La salida visual no verifica autenticidad, materiales internos, certificaciones ISO, impacto ambiental, precios ni disponibilidad.
-- Las consultas a tiendas dependen de CORS, APIs y políticas de terceros.
-
-## Estructura verificada y añadida
-
-- `index.html`: aplicación principal.
-- `web/`: página pública independiente.
-- `functions/api/recognize-product.js`: endpoint EcoVision.
-- `migrations/0001_ai_usage.sql`: tabla de uso de IA.
-- `scripts/photo-recognition.test.mjs`: pruebas del endpoint.
-- `scripts/validate.mjs` y `scripts/validate-site.mjs`: validadores.
-- `.github/workflows/validate.yml`: validación y pruebas automáticas.
-- `sw.js`: caché PWA v0.18.
-
-## Reglas de trabajo
-
-- No modificar `main` sin una revisión explícita.
-- No publicar claves API ni credenciales.
-- No declarar despliegue exitoso sin consultar el estado real.
-- No afirmar que las pruebas pasan hasta verificar el workflow.
-- No inventar precios, certificaciones, datos ambientales ni resultados de búsqueda.
+- El código versionado no significa que las funciones estén desplegadas o activadas en producción.
+- Android requiere Android Studio, JDK, SDK y una compilación local o CI para obtener el APK.
+- La IA utiliza API externa facturada por separado de ChatGPT Plus; los endpoints permanecen desactivados hasta configurar secretos y límites.
+- No se almacenan fotografías ni prompts completos en D1.
