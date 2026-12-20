@@ -2,29 +2,55 @@
 
 ## Estado actual
 
-No se necesita ninguna clave API para la página pública ni para ejecutar el prototipo estático. No se agregaron secretos a esta rama.
+EcoVision ya tiene una implementación inicial en esta rama:
+- Endpoint: `POST /api/recognize-product`.
+- Función: `functions/api/recognize-product.js` (Cloudflare Pages Functions).
+- Modelo: `gpt-6-luna`, con entrada de texto e imagen.
+- Registro de uso y límites: Cloudflare D1 mediante el binding `ECOCOMPRA_DB`.
+- Migración: `migrations/0001_ai_usage.sql`.
+- La aplicación comprime la imagen en el dispositivo antes de enviarla y no guarda la fotografía en EcoCompra.
+- La función queda desactivada si `PHOTO_AI_ENABLED` no es exactamente `true`.
 
-La auditoría del repositorio no encontró configuración versionada de Cloudflare Workers/D1, ni proveedor de IA. El historial de trabajo menciona un proyecto Pages y una base `ecocompra-db`, pero sus bindings y permisos deben verificarse directamente en Cloudflare.
+La implementación está versionada, pero no se declara activa en producción: el binding D1, el secreto y el despliegue de Pages deben configurarse y comprobarse en la cuenta Cloudflare del proyecto.
 
-## Reglas para secretos
+## Activación de EcoVision en Cloudflare Pages
+
+1. Confirma que el proyecto Pages esté conectado al repositorio y que el despliegue use la rama que contiene esta implementación. Un cambio en GitHub no demuestra por sí solo que ya esté publicado.
+2. En la configuración de Pages, agrega un binding de D1 con el nombre exacto `ECOCOMPRA_DB` y selecciona la base de datos `ecocompra-db` (o la base que el proyecto decida utilizar).
+3. Aplica la migración `migrations/0001_ai_usage.sql` a la base remota. Con Wrangler autenticado y la base creada, se puede ejecutar:
+   `npx wrangler d1 execute ecocompra-db --remote --file=migrations/0001_ai_usage.sql`
+4. En Variables y Secrets del entorno de Pages, agrega `OPENAI_API_KEY` como **Secret**. Nunca la pongas en HTML, JavaScript público, commits ni mensajes de chat.
+5. Agrega estas variables no secretas:
+   - `PHOTO_AI_ENABLED=true` (solo después de verificar los pasos anteriores).
+   - `PHOTO_AI_HOURLY_LIMIT=8` (límite por dirección IP anonimizada).
+   - `PHOTO_AI_DAILY_LIMIT=50` (límite global diario del endpoint).
+6. Despliega de nuevo y prueba desde la URL real de Pages con una fotografía de producto. Comprueba la respuesta, el registro en D1 y los logs del Worker/Pages Function.
+
+Si aún no se han configurado el secreto, el binding o la migración, deja `PHOTO_AI_ENABLED` sin definir o en `false`. El endpoint responderá sin llamar al proveedor de IA.
+
+## Modelo y coste
+
+La integración usa `gpt-6-luna` en la Responses API. La tarifa estándar publicada para el modelo es USD 0.10 por millón de tokens de entrada y USD 0.50 por millón de tokens de salida; los tokens de imagen se incluyen en el consumo de entrada según el procesamiento de la imagen. El coste real depende del tamaño, detalle y contenido de cada fotografía, por lo que no se promete un coste fijo por escaneo.
+
+La API registra tokens y un coste estimado en `ai_usage`. Los límites iniciales son 8 solicitudes por hora por IP anonimizada y 50 solicitudes totales por día. Son límites de protección iniciales, no una garantía de presupuesto. Revisa el consumo real y reduce los límites antes de abrir el servicio a más usuarios.
+
+## Privacidad y seguridad
+
+- La imagen se comprime en el navegador y se transmite al proveedor para el análisis visual.
+- EcoCompra no guarda la fotografía ni el prompt completo en D1.
+- Se envía `store: false` en la solicitud a Responses API; revisa también las políticas de datos y retención vigentes del proveedor.
+- La dirección IP no se guarda en texto plano: se usa un hash para aplicar el límite por hora.
+- El endpoint valida método, origen, tamaño, formato, errores del proveedor y límites de uso.
+- La clave API solo existe como secreto del servidor.
+- La respuesta visual es orientativa. No demuestra autenticidad, materiales internos, certificaciones ISO, impacto ambiental, precio ni disponibilidad.
+
+## Reglas para secretos y proveedores
 
 - Nunca colocar claves en `index.html`, `web/assets/site.js`, archivos públicos o commits.
-- Usar Cloudflare Secrets/Variables en el Worker o entorno server-side.
-- Mantener un archivo `.env.example` con nombres y valores ficticios, nunca credenciales reales.
-- Revocar inmediatamente cualquier secreto publicado accidentalmente.
+- Usar Cloudflare Secrets/Variables en el entorno server-side.
 - No compartir claves por chat.
-
-## Proveedores de IA
-
-ECOAI todavía no está conectado. Antes de integrar un proveedor:
-1. verificar licencia, términos, disponibilidad, privacidad y límites;
-2. definir un adaptador de proveedor para poder sustituirlo;
-3. definir modelo permitido por función;
-4. establecer límites de solicitudes y gasto en backend;
-5. registrar tokens y costo estimado;
-6. mantener apagadas las llamadas de pago hasta autorización expresa.
-
-El presupuesto de pruebas de OpenAI indicado en el plan es de hasta USD 2 y requiere autorización. No se ha consumido ni configurado en esta fase.
+- No activar llamadas de pago hasta que el responsable del proyecto autorice el gasto y revise los límites.
+- Mantener adaptadores desacoplados para poder sustituir al proveedor sin rehacer la interfaz.
 
 ## Fuentes comerciales
 
