@@ -1,15 +1,17 @@
 {
   "name": "ecocompra",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": false,
   "type": "module",
   "scripts": {
     "validate": "node scripts/validate.mjs && node scripts/validate-site.mjs",
     "test:photo": "node --test scripts/photo-recognition.test.mjs",
     "test:ecoai": "node --test scripts/ecoai.test.mjs",
-    "test": "npm run test:photo && npm run test:ecoai && npm run test:stores && npm run test:web-search && npm run test:status",
+    "test": "npm run test:photo && npm run test:ecoai && npm run test:stores && npm run test:web-search && npm run test:status && npm run test:local-ai && npm run test:android-local",
     "test:stores": "node --test scripts/store-search.test.mjs",
     "test:web-search": "node --test scripts/web-search.test.mjs",
-    "test:status": "node --test scripts/status.test.mjs"
+    "test:status": "node --test scripts/status.test.mjs",
+    "test:local-ai": "node --test scripts/local-ai.test.mjs",
+    "test:android-local": "node --test scripts/android-local.test.mjs"
   }
 }
