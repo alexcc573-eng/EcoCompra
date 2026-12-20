@@ -13,6 +13,12 @@ EcoVision ya tiene una implementación inicial en esta rama:
 
 La implementación está versionada, pero no se declara activa en producción: el binding D1, el secreto y el despliegue de Pages deben configurarse y comprobarse en la cuenta Cloudflare del proyecto.
 
+## Búsqueda comercial de tiendas
+
+El endpoint `GET /api/search-stores?q=...` consulta desde Cloudflare Pages Functions las APIs públicas de catálogo de Promart, plazaVea, Oechsle, Coolbox y Metro. No necesita clave API ni binding D1. En la web, el navegador llama al endpoint del mismo origen para evitar bloqueos CORS al consultar directamente cada tienda.
+
+Para que funcione en producción, el proyecto Pages debe desplegar la carpeta `functions/` desde la raíz configurada del repositorio. Si Pages está configurado para publicar únicamente una subcarpeta estática o se usa carga directa sin incluir Functions, la ruta devolverá 404 y habrá que ajustar la configuración de despliegue. La búsqueda no se limita al catálogo local: combina las referencias locales con las respuestas actuales de las tiendas conectadas.
+
 ## Activación de EcoVision en Cloudflare Pages
 
 1. Confirma que el proyecto Pages esté conectado al repositorio y que el despliegue use la rama que contiene esta implementación. Un cambio en GitHub no demuestra por sí solo que ya esté publicado.
