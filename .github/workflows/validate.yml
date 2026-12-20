@@ -24,3 +24,5 @@ jobs:
           node-version: 20
       - name: Validate existing application and public site
         run: npm run validate
+      - name: Test EcoVision photo-recognition API
+        run: npm run test:photo
