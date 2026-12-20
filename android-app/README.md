@@ -1,6 +1,6 @@
 # EcoCompra para Android
 
-**Versión de prueba:** 0.21.0  
+**Versión de prueba:** 0.22.0  
 **Paquete:** `com.ecocompra.app`  
 **Tecnología:** Capacitor 8
 
@@ -8,14 +8,14 @@ Esta aplicación empaqueta la interfaz existente de EcoCompra. No crea una segun
 
 ## Arquitectura Android: sin servidor propio ni base de datos
 
-En Android, las búsquedas salen directamente del teléfono hacia las fuentes públicas de cada comercio mediante `CapacitorHttp` (HTTP nativo):
+En Android, las búsquedas salen directamente del teléfono hacia las fuentes públicas de cada comercio mediante un plugin Android propio que usa `HttpURLConnection` directamente desde el teléfono, igual que el puente nativo del APK 0.14:
 
-- No consulta Cloudflare Pages Functions.
+- No consulta Cloudflare Pages Functions ni ninguna API propia.
 - No requiere Cloudflare D1, Firebase, Supabase ni una base de datos propia.
-- No necesita una API key de EcoCompra.
+- No necesita una API key de EcoCompra ni un servicio backend.
 - No guarda precios como catálogo permanente.
 - En cada búsqueda vuelve a consultar las fuentes conectadas y muestra la hora de observación. En Android no usa el catálogo sintético ni los productos guardados como resultados de búsqueda.
-- Los precios antiguos del catálogo de demostración se ocultan en Android para no presentarlos como vigentes.
+- El catálogo de demostración y los registros guardados no se usan como resultados de búsqueda en Android. Si no hay una respuesta en línea, la aplicación informa que no obtuvo resultados en vez de rellenar con precios locales.
 
 Los datos personales de la aplicación —favoritos, historial y preferencias— se guardan en el almacenamiento local del teléfono.
 
