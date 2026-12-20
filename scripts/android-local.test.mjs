@@ -8,7 +8,7 @@ test("Android bundle has no EcoCompra API-server URL or API-base injection", asy
   const bridge = await read("../android-app/src/mobile-bridge.js");
   const prepare = await read("../android-app/scripts/prepare-web.mjs");
   assert.match(bridge, /CapacitorHttp\.request/);
-  assert.match(bridge, /ECOCOMPRA_HTTP_FETCH/);
+  assert.match(bridge, /ECOCOMPRA_HTTP_FETCH/);\n  const plugin = await read("../android-app/native/EcoRetailPlugin.java");\n  assert.match(plugin, /HttpURLConnection/);\n  assert.match(plugin, /api\\.mercadolibre\\.com/);\n  assert.match(plugin, /www\\.promart\\.pe/);
   assert.doesNotMatch(bridge, /ecocompra\.pages\.dev|apiBaseUrl/);
   assert.doesNotMatch(prepare, /VITE_ECOCOMPRA_API_BASE|ecocompra\.pages\.dev|apiBaseUrl/);
   assert.match(prepare, /src\/local-ai\.js/);
