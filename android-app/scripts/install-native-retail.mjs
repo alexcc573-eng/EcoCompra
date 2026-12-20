@@ -38,7 +38,7 @@ if (!main.includes("registerPlugin(EcoRetailPlugin.class)")) {
 const manifestPath = resolve(androidRoot, "app/src/main/AndroidManifest.xml");
 let manifest = await readFile(manifestPath, "utf8");
 if (!manifest.includes('android.permission.INTERNET')) {
-  manifest = manifest.replace(/(<manifest\\b[^>]*>)/, '$1\n    <uses-permission android:name="android.permission.INTERNET" />');
+  manifest = manifest.replace(/(<manifest\b[^>]*>)/, '$1\n    <uses-permission android:name="android.permission.INTERNET" />');
   await writeFile(manifestPath, manifest, "utf8");
 }
 
