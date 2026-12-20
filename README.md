@@ -25,9 +25,13 @@ Abre la URL local que indique el servidor. Para probar la PWA, usa localhost o H
 - `docs/PRODUCT-ROADMAP.md`: hoja de ruta.
 - `scripts/validate.mjs`: comprobación básica de sintaxis.
 
+## Búsqueda fuera del catálogo
+
+EcoCompra consulta cinco catálogos de tiendas en tiempo real y puede añadir descubrimiento web con Brave Search cuando se configura su clave en Cloudflare. También ofrece accesos de búsqueda a Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu. Los resultados externos pueden no incluir precio estructurado y deben verificarse en la página original.
+
 ## Consideraciones
 
-Las consultas a tiendas y fuentes externas dependen de la disponibilidad, políticas CORS, límites y cambios de sus APIs. No se incluyen claves privadas ni se garantiza que cada tienda exponga un catálogo consultable directamente desde el navegador. Las certificaciones ISO y otras declaraciones ambientales deben mostrarse como verificadas solo cuando exista documentación trazable del fabricante o certificador.
+Las consultas a tiendas y fuentes externas dependen de la disponibilidad, políticas, límites y cambios de sus APIs. No se incluyen claves privadas ni se garantiza que cada tienda exponga un catálogo consultable directamente desde el navegador. Las certificaciones ISO y otras declaraciones ambientales deben mostrarse como verificadas solo cuando exista documentación trazable del fabricante o certificador.
 
 ## Validación
 
