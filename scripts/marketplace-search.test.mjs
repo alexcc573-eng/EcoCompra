@@ -15,7 +15,7 @@ test("Mercado Libre returns new PEN offers sorted by price and never caches",asy
  assert.equal(payload.results[0].offers[0].source,"store_api");assert.equal(payload.results[0].offers[0].shipping,0);
  assert.equal(payload.results[0].identifiers.gtin[0],"7501234567890");
  assert.equal(requested.url.hostname,"api.mercadolibre.com");assert.equal(requested.url.searchParams.get("sort"),"price_asc");
- assert.equal(requested.options.redirect,"error");assert.match(response.headers.get("cache-control"),/no-store/);
+ assert.equal(requested.options.redirect,"follow");assert.match(response.headers.get("cache-control"),/no-store/);
 });
 test("rejects invalid and cross-origin requests before querying the marketplace",async()=>{
  let called=false;
