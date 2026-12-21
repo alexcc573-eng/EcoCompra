@@ -7,7 +7,7 @@ const REQUEST_TIMEOUT_MS = 8000;
 const DDG_TIMEOUT_MS = 4500;
 const BING_TIMEOUT_MS = 5000;
 const MAX_RESPONSE_CHARS = 1_000_000;
-const MAX_RESULTS = 10;
+const MAX_RESULTS = 24;
 const RETAIL_HOSTS = [
   "mercadolibre.com.pe", "falabella.com.pe", "simple.ripley.com.pe", "ripley.com.pe",
   "amazon.com", "ebay.com", "aliexpress.com", "temu.com", "sodimac.com.pe",
@@ -99,6 +99,103 @@ function safeHttpsUrl(value) {
 function isRetailHost(hostname) {
   const host = hostname.toLowerCase();
   return RETAIL_HOSTS.some(domain => host === domain || host.endsWith("." + domain));
+}
+
+
+const WEB_INTENT_WORDS = new Set([
+  "quiero", "quisiera", "busco", "necesito", "comprar", "compra", "precio", "precios",
+  "oferta", "ofertas", "barato", "baratos", "barata", "baratas", "economico", "economica",
+  "economicos", "economicas", "mejor", "mejores", "dame", "muestra", "mostrar", "buscar",
+  "en", "de", "del", "la", "el", "los", "las", "un", "una", "unos", "unas", "para", "por",
+  "con", "peru", "peruano", "peruana", "disponible", "disponibles", "tienda", "tiendas"
+]);
+const WEB_SYNONYMS = {
+  audifonos: "auriculares", auricular: "audifono", auriculares: "audifonos",
+  celular: "smartphone", celulares: "smartphones", telefono: "celular", telefonos: "celulares",
+  laptop: "notebook", laptops: "notebooks", notebook: "laptop", notebooks: "laptops",
+  refrigeradora: "nevera", refrigeradoras: "neveras", refrigerador: "nevera",
+  lavadora: "lavarropas", lavadoras: "lavarropas", lavarropas: "lavadora",
+  televisor: "television", televisores: "televisiones", television: "televisor", tv: "televisor",
+  parlante: "altavoz", parlantes: "altavoces", altavoz: "parlante", altavoces: "parlantes",
+  zapatillas: "sneakers", zapatilla: "sneaker", freidora: "freidora de aire",
+  licuadora: "blender", microondas: "horno microondas"
+};
+
+function webTokens(value) {
+  return (String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().match(/[a-z0-9]+/g) || []);
+}
+
+function webQueryVariants(raw) {
+  const original = clean(raw, 120);
+  const normalizeWord = word => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const words = original.split(/\s+/);
+  const concise = words.filter(word => !WEB_INTENT_WORDS.has(normalizeWord(word))).join(" ").trim();
+  const variants = [];
+  const add = value => {
+    const candidate = clean(value, 120);
+    if (candidate.length >= 2 && !variants.some(existing => existing.toLowerCase() === candidate.toLowerCase())) variants.push(candidate);
+  };
+  add(original);
+  if (concise && concise.toLowerCase() !== original.toLowerCase()) add(concise);
+  const synonymWords = (concise || original).split(/\s+/);
+  const synonymIndex = synonymWords.findIndex(word => WEB_SYNONYMS[normalizeWord(word)]);
+  if (synonymIndex >= 0) {
+    const replaced = [...synonymWords];
+    replaced[synonymIndex] = WEB_SYNONYMS[normalizeWord(replaced[synonymIndex])];
+    add(replaced.join(" "));
+  }
+  return variants.slice(0, 3);
+}
+
+function searchResultRelevance(item, query) {
+  const queryTokens = webTokens(query).filter(token => !WEB_INTENT_WORDS.has(token));
+  const content = webTokens([item?.title, item?.description, item?.host, item?.url].join(" "));
+  const matched = queryTokens.filter(token => content.some(word =>
+    word === token || (token.length >= 5 && word.includes(token)) ||
+    (/\d/.test(token) && word.includes(token) && word.length - token.length <= 3)
+  ));
+  const numeric = queryTokens.filter(token => /\d/.test(token));
+  const numericMatched = numeric.every(token => content.some(word => word.includes(token) && word.length - token.length <= 3));
+  let score = matched.length * 8;
+  if (isRetailHost(String(item?.host || ""))) score += 10;
+  if (numeric.length && numericMatched) score += 18;
+  if (numeric.length && !numericMatched) score -= 16;
+  return score;
+}
+
+function canonicalDiscoveryUrl(value) {
+  const safe = safeHttpsUrl(value);
+  if (!safe) return "";
+  const url = new URL(safe);
+  url.hash = "";
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(utm_.+|gclid|fbclid|mc_cid|mc_eid|ref|referrer)$/i.test(key)) url.searchParams.delete(key);
+  }
+  return url.origin + url.pathname.replace(/\/+$/, "") + (url.searchParams.toString() ? "?" + url.searchParams.toString() : "");
+}
+
+function mergeDiscoveryResults(groups, query) {
+  const merged = new Map();
+  for (const item of groups.flat()) {
+    const key = canonicalDiscoveryUrl(item?.url);
+    if (!key) continue;
+    const previous = merged.get(key);
+    if (!previous) {
+      merged.set(key, { ...item, relevance: searchResultRelevance(item, query) });
+      continue;
+    }
+    const preferred = Boolean(item.productStructuredData) && !previous.productStructuredData ||
+      Number.isFinite(item.price) && !Number.isFinite(previous.price) ||
+      String(item.description || "").length > String(previous.description || "").length;
+    const sources = [...new Set([...(previous.sources || [previous.source]), ...(item.sources || [item.source])].filter(Boolean))];
+    const combined = preferred ? { ...previous, ...item } : { ...item, ...previous };
+    combined.sources = sources;
+    combined.source = sources.join(" + ");
+    combined.relevance = Math.max(previous.relevance || 0, searchResultRelevance(item, query));
+    merged.set(key, combined);
+  }
+  return [...merged.values()];
 }
 
 function isProductSchema(value) {
@@ -263,15 +360,16 @@ function parseDuckDuckGoLite(html) {
   }));
 }
 
-function normalizeDuckDuckGoResults(rows, fetchedAt) {
+function normalizeDuckDuckGoResults(rows, fetchedAt, query) {
   const seen = new Set();
   const results = [];
   for (const row of rows) {
     const url = safeHttpsUrl(row?.url);
-    if (!url || isSearchEngineUrl(url) || seen.has(url)) continue;
-    seen.add(url);
+    const key = canonicalDiscoveryUrl(url);
+    if (!url || !key || isSearchEngineUrl(url) || seen.has(key)) continue;
+    seen.add(key);
     const host = new URL(url).hostname.replace(/^www\./, "");
-    results.push({
+    const result = {
       title: clean(row?.title, 180) || host,
       url,
       host,
@@ -282,9 +380,11 @@ function normalizeDuckDuckGoResults(rows, fetchedAt) {
       availability: "unknown",
       pageAge: null,
       fetchedAt,
-      productStructuredData: false
-    });
-    if (results.length >= MAX_RESULTS) break;
+      productStructuredData: false,
+      source: clean(row?.source, 40) || "DuckDuckGo"
+    };
+    result.relevance = searchResultRelevance(result, query);
+    results.push(result);
   }
   return results;
 }
@@ -328,6 +428,27 @@ async function searchDuckDuckGo(query, fetcher) {
   return { results: [], blocked };
 }
 
+function unwrapBingUrl(raw) {
+  const decoded = decodeHtml(raw).trim();
+  if (!decoded) return "";
+  try {
+    const url = new URL(decoded);
+    if (url.hostname === "bing.com" || url.hostname.endsWith(".bing.com")) {
+      let target = url.searchParams.get("url") || url.searchParams.get("u") || "";
+      if (target.startsWith("a1")) {
+        try {
+          const binary = atob(target.slice(2));
+          target = decodeURIComponent([...binary].map(char => "%" + char.charCodeAt(0).toString(16).padStart(2, "0")).join(""));
+        } catch {}
+      }
+      return safeHttpsUrl(target);
+    }
+    return safeHttpsUrl(url.href);
+  } catch {
+    return "";
+  }
+}
+
 function parseBingHtml(html) {
   const source = String(html || "");
   const lower = source.toLowerCase();
@@ -339,7 +460,7 @@ function parseBingHtml(html) {
     if (!heading) continue;
     const anchor = /<a\b([^>]*)>([\s\S]*?)<\/a>/i.exec(heading[1]);
     if (!anchor) continue;
-    const url = safeHttpsUrl(attribute(anchor[1], "href"));
+    const url = unwrapBingUrl(attribute(anchor[1], "href"));
     const title = textFromHtml(anchor[2], 180);
     if (!url || !title || isSearchEngineUrl(url)) continue;
     const paragraph = /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(block);
@@ -394,7 +515,7 @@ async function searchBrave(query, env, fetcher) {
   url.searchParams.set("country", "PE");
   url.searchParams.set("search_lang", "es");
   url.searchParams.set("ui_lang", "es-PE");
-  url.searchParams.set("count", "10");
+  url.searchParams.set("count", "20");
   url.searchParams.set("safesearch", "moderate");
 
   const upstream = await fetcher(url.href, {
@@ -412,8 +533,12 @@ async function searchBrave(query, env, fetcher) {
   const results = [];
   for (const row of Array.isArray(payload?.web?.results) ? payload.web.results : []) {
     const normalized = productResult(row, fetchedAt);
-    if (!normalized || seen.has(normalized.url)) continue;
-    seen.add(normalized.url);
+    if (!normalized) continue;
+    const key = canonicalDiscoveryUrl(normalized.url);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    normalized.source = "Brave Search";
+    normalized.relevance = searchResultRelevance(normalized, query);
     results.push(normalized);
     if (results.length >= MAX_RESULTS) break;
   }
@@ -422,6 +547,8 @@ async function searchBrave(query, env, fetcher) {
 
 function sortResults(results) {
   return [...results].sort((a, b) => {
+    const relevance = (b.relevance || 0) - (a.relevance || 0);
+    if (relevance) return relevance;
     const left = a?.currency === "PEN" && Number.isFinite(a?.price) && a.price > 0 ? a.price : Infinity;
     const right = b?.currency === "PEN" && Number.isFinite(b?.price) && b.price > 0 ? b.price : Infinity;
     return left - right;
@@ -432,14 +559,12 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
   const { request, env = {} } = context;
   const access = allowedOrigin(request, env);
   if (!access.ok) return json({ ok: false, code: "ORIGIN_NOT_ALLOWED", error: "Origen no permitido.", results: [] }, 403);
-
   if (request.method !== "GET") return json({ ok: false, code: "METHOD_NOT_ALLOWED", results: [] }, 405, access.origin);
 
   const query = clean(new URL(request.url).searchParams.get("q"), 120);
   if (query.length < 2 || /^https?:\/\//i.test(query) || /[<>]/.test(query)) {
     return json({ ok: false, code: "INVALID_QUERY", error: "Escribe un nombre, marca o modelo para buscar.", results: [] }, 400, access.origin);
   }
-
   if (env.WEB_SEARCH_ENABLED === "false") {
     return json({ ok: false, configured: false, code: "WEB_SEARCH_DISABLED", results: [] }, 503, access.origin);
   }
@@ -453,55 +578,65 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     }, rate.unavailable ? 503 : 429, access.origin);
   }
 
-  let results = [];
-  let source = "DuckDuckGo";
-  let braveError = false;
+  const variants = webQueryVariants(query);
+  const publicSearches = await Promise.allSettled(variants.map(async variant => {
+    const [ddg, bing] = await Promise.all([
+      searchDuckDuckGo(variant, fetcher),
+      searchBing(variant, fetcher)
+    ]);
+    return {
+      rows: [...ddg.results, ...bing.results],
+      blocked: ddg.blocked || bing.blocked,
+      variant
+    };
+  }));
 
+  const publicRows = [];
+  const queriesUsed = [];
+  let anyProviderBlocked = false;
+  for (const response of publicSearches) {
+    if (response.status !== "fulfilled") {
+      anyProviderBlocked = true;
+      continue;
+    }
+    publicRows.push(...response.value.rows);
+    queriesUsed.push(response.value.variant);
+    anyProviderBlocked = anyProviderBlocked || response.value.blocked;
+  }
+
+  let braveResults = [];
+  let braveError = false;
   if (env.WEB_SEARCH_ENABLED === "true" && env.BRAVE_SEARCH_API_KEY) {
     try {
-      results = await searchBrave(query, env, fetcher);
-      if (results.length) source = "Brave Search";
-      else braveError = true;
+      braveResults = await searchBrave(variants[0] || query, env, fetcher);
+      if (braveResults.length < 8 && variants[1]) {
+        const more = await searchBrave(variants[1], env, fetcher);
+        braveResults = [...braveResults, ...more];
+      }
     } catch {
       braveError = true;
     }
   }
 
-  if (!results.length) {
-    const ddg = await searchDuckDuckGo(query, fetcher);
-    let fallbackSource = "DuckDuckGo";
-    let fallbackRows = ddg.results;
-    let providerBlocked = ddg.blocked;
-    if (!fallbackRows.length) {
-      const bing = await searchBing(query, fetcher);
-      fallbackSource = "Bing";
-      fallbackRows = bing.results;
-      providerBlocked = providerBlocked || bing.blocked || fallbackRows.length === 0;
-    }
-    results = normalizeDuckDuckGoResults(fallbackRows, new Date().toISOString());
-    return json({
-      ok: true,
-      configured: true,
-      query,
-      fetchedAt: new Date().toISOString(),
-      results: sortResults(results),
-      source: fallbackSource,
-      providerBlocked: providerBlocked && results.length === 0,
-      fallbackUsed: true,
-      note: "Los resultados web son enlaces de descubrimiento. No se consideran precios verificados; confirma el importe, vendedor, stock y envío en la tienda."
-    }, 200, access.origin);
-  }
+  const fetchedAt = new Date().toISOString();
+  const publicResults = normalizeDuckDuckGoResults(publicRows, fetchedAt, query);
+  const results = mergeDiscoveryResults([publicResults, braveResults], query);
+  const sources = [...new Set(results.flatMap(item => item.sources || [item.source]).filter(Boolean))];
+  const ranked = sortResults(results).slice(0, MAX_RESULTS);
 
   return json({
     ok: true,
     configured: true,
     query,
-    fetchedAt: new Date().toISOString(),
-    results: sortResults(results),
-    source,
-    fallbackUsed: false,
-    ...(braveError ? { note: "Brave no devolvió resultados; se mostraron los resultados disponibles del proveedor principal." } : {}),
-    note: "Los precios indexados pueden estar desactualizados; confirma el importe, vendedor, stock y envío en la tienda."
+    queriesUsed,
+    fetchedAt,
+    results: ranked,
+    source: sources.length === 1 ? sources[0] : "Búsqueda web",
+    sources,
+    providerBlocked: ranked.length === 0 && anyProviderBlocked,
+    fallbackUsed: braveResults.length === 0,
+    ...(braveError ? { note: "Brave no respondió; se conservaron los resultados disponibles de DuckDuckGo y Bing." } : {}),
+    note: "Los resultados web son enlaces de descubrimiento. Los precios indexados pueden estar desactualizados; confirma el importe, vendedor, stock y envío en la tienda."
   }, 200, access.origin);
 }
 
