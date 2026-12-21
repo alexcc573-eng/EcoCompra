@@ -8,7 +8,9 @@ const STORES = [
 ];
 
 const SEARCH_PATH = "/api/catalog_system/pub/products/search";
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 24;
+const MAX_PRODUCTS_PER_STORE = 48;
+const QUERY_EXPANSION_THRESHOLD = 12;
 const REQUEST_TIMEOUT_MS = 8000;
 const MAX_RESPONSE_CHARS = 1_500_000;
 const DEFAULT_ALLOWED_ORIGINS = new Set(["https://appassets.androidplatform.net"]);
@@ -58,6 +60,60 @@ function isBarcode(query) {
   return /^\d[\d\s-]*$/.test(query) && /^(?:\d{8}|\d{12,14})$/.test(query.replace(/[\s-]/g, ""));
 }
 
+
+const SEARCH_INTENT_WORDS = new Set([
+  "quiero", "quisiera", "busco", "necesito", "comprar", "compra", "precio", "precios",
+  "oferta", "ofertas", "barato", "baratos", "barata", "baratas", "economico", "economica",
+  "economicos", "economicas", "mejor", "mejores", "dame", "muestra", "mostrar", "buscar",
+  "en", "de", "del", "la", "el", "los", "las", "un", "una", "unos", "unas", "para", "por",
+  "con", "peru", "peruano", "peruana", "disponible", "disponibles", "tienda", "tiendas"
+]);
+const SEARCH_SYNONYMS = {
+  audifonos: "auriculares", auricular: "audifono", auriculares: "audifonos",
+  celular: "smartphone", celulares: "smartphones", telefono: "celular", telefonos: "celulares",
+  laptop: "notebook", laptops: "notebooks", notebook: "laptop", notebooks: "laptops",
+  refrigeradora: "nevera", refrigeradoras: "neveras", refrigerador: "nevera",
+  lavadora: "lavarropas", lavadoras: "lavarropas", lavarropas: "lavadora",
+  televisor: "television", televisores: "televisiones", television: "televisor", tv: "televisor",
+  parlante: "altavoz", parlantes: "altavoces", altavoz: "parlante", altavoces: "parlantes",
+  zapatillas: "sneakers", zapatilla: "sneaker", freidora: "freidora de aire",
+  licuadora: "blender", microondas: "horno microondas"
+};
+
+function searchQueryVariants(raw) {
+  const original = normalizeQuery(raw);
+  if (!original || isBarcode(original)) return [original];
+  const words = original.split(/\s+/);
+  const normalizeWord = word => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const concise = words.filter(word => !SEARCH_INTENT_WORDS.has(normalizeWord(word))).join(" ").trim();
+  const variants = [];
+  const add = value => {
+    const clean = normalizeQuery(value);
+    if (clean.length >= 2 && !variants.some(existing => existing.toLowerCase() === clean.toLowerCase())) variants.push(clean);
+  };
+  add(original);
+  if (concise && concise.toLowerCase() !== original.toLowerCase()) add(concise);
+  const synonymWords = (concise || original).split(/\s+/);
+  const synonymIndex = synonymWords.findIndex(word => SEARCH_SYNONYMS[normalizeWord(word)]);
+  if (synonymIndex >= 0) {
+    const replaced = [...synonymWords];
+    replaced[synonymIndex] = SEARCH_SYNONYMS[normalizeWord(replaced[synonymIndex])];
+    add(replaced.join(" "));
+  }
+  return variants.slice(0, 3);
+}
+
+function productDedupeKey(product, store) {
+  const path = typeof product?.link === "string" ? product.link.trim() : "";
+  if (path) {
+    try { return new URL(path, store.origin).pathname.replace(/\/+$/, "").toLowerCase(); } catch {}
+  }
+  const reference = String(product?.productReference || "").trim().toLowerCase();
+  if (reference) return "ref:" + reference;
+  return "name:" + String(product?.productName || "").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
 async function queryStore(store, query, fetcher) {
   const url = new URL(SEARCH_PATH, store.origin);
   url.searchParams.set("_from", "0");
@@ -96,6 +152,31 @@ async function queryStore(store, query, fetcher) {
   return products;
 }
 
+
+async function queryStoreExpanded(store, query, fetcher) {
+  const variants = searchQueryVariants(query);
+  const primary = await queryStore(store, variants[0] || query, fetcher);
+  const merged = new Map();
+  for (const product of primary) merged.set(productDedupeKey(product, store), product);
+  const queriesUsed = [variants[0] || query];
+  if (merged.size < QUERY_EXPANSION_THRESHOLD) {
+    const alternatives = variants.slice(1);
+    const responses = await Promise.allSettled(alternatives.map(variant => queryStore(store, variant, fetcher)));
+    for (let index = 0; index < responses.length; index++) {
+      const response = responses[index];
+      queriesUsed.push(alternatives[index]);
+      if (response.status !== "fulfilled") continue;
+      for (const product of response.value) {
+        const key = productDedupeKey(product, store);
+        if (!merged.has(key)) merged.set(key, product);
+        if (merged.size >= MAX_PRODUCTS_PER_STORE) break;
+      }
+      if (merged.size >= MAX_PRODUCTS_PER_STORE) break;
+    }
+  }
+  return { products: [...merged.values()].slice(0, MAX_PRODUCTS_PER_STORE), queriesUsed };
+}
+
 export async function handleStoreSearch(context, fetcher = fetch) {
   const { request, env = {} } = context;
   const access = allowedOrigin(request, env);
@@ -129,17 +210,22 @@ export async function handleStoreSearch(context, fetcher = fetch) {
 
   const stores = await Promise.all(STORES.map(async store => {
     try {
-      const products = await queryStore(store, query, fetcher);
-      return { id: store.id, name: store.name, origin: store.origin, products };
+      const search = await queryStoreExpanded(store, query, fetcher);
+      return {
+        id: store.id, name: store.name, origin: store.origin,
+        products: search.products,
+        queriesUsed: search.queriesUsed,
+        resultCount: search.products.length
+      };
     } catch (error) {
       const message = error?.name === "TimeoutError"
         ? "La consulta superó el tiempo de espera."
-        : error?.message === "La tienda limitó temporalmente las consultas."
+        : typeof error?.message === "string" && /limitó temporalmente/.test(error.message)
           ? error.message
           : "No se pudo consultar esta tienda en este momento.";
       const errorCode = error?.name === "TimeoutError" ? "TIMEOUT"
         : error?.name === "TypeError" ? "NETWORK_ERROR" : "UPSTREAM_ERROR";
-      return { id: store.id, name: store.name, origin: store.origin, products: [], error: message, errorCode };
+      return { id: store.id, name: store.name, origin: store.origin, products: [], resultCount: 0, error: message, errorCode };
     }
   }));
 
@@ -148,6 +234,8 @@ export async function handleStoreSearch(context, fetcher = fetch) {
     query,
     queried_at: new Date().toISOString(),
     source: "public_store_catalog_apis",
+    pageSize: PAGE_SIZE,
+    maxProductsPerStore: MAX_PRODUCTS_PER_STORE,
     stores,
     issues: stores.filter(store => store.error).map(store => store.name + ": " + store.error)
   }, 200, access.origin);
