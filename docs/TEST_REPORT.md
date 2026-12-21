@@ -68,3 +68,25 @@ La prueba real ejecutada después del despliegue confirmó:
 - `GET /api/search-web?q=audifonos`: 10 resultados de DuckDuckGo, con título, dominio, descripción y enlace; sin precios inventados.
 - Resultado del workflow de despliegue y smoke test: éxito.
 - Validación automatizada: 39 aprobadas, 0 fallidas.
+
+
+## 2026-12-21 — Ampliación de cobertura de búsqueda y prueba de preview
+
+### Cambios cubiertos por pruebas automatizadas
+- Expansión de consultas de tiendas a términos concisos y sinónimos.
+- Hasta 24 resultados por página de catálogo y combinación deduplicada de variantes.
+- Agregación parcial de DuckDuckGo y Bing; Brave opcional.
+- Hasta 24 resultados web con proveedor de origen.
+- Coincidencia parcial de marca/características y coincidencia obligatoria de tokens numéricos del modelo.
+- Exclusión de accesorios cuando se busca un dispositivo exacto.
+- Conservación de fichas de producto sin precio publicado, sin presentarlas como ofertas.
+
+### Resultado
+- GitHub Actions: **47 pruebas aprobadas, 0 fallidas**.
+- Preview Cloudflare Pages: despliegue y smoke test aprobados.
+- Consulta real `audifonos`: 121 fichas brutas de catálogos (Promart 24, plazaVea 24, Oechsle 24, Coolbox 24, Metro 13 y Wong 12).
+- Descubrimiento web: 20 resultados agregados para la misma consulta.
+- Se comprobó que los resultados web sin precio no inventan importes.
+
+### Alcance
+La prueba valida una consulta real representativa y los contratos de los endpoints; no demuestra cobertura total del inventario de todas las tiendas. Los buscadores pueden limitar consultas y no indexan todas las publicaciones. Se requiere revisión manual con los productos concretos que el usuario no encuentra.
