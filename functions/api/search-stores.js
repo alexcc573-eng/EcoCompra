@@ -149,7 +149,7 @@ function storeProductTokens(product) {
 
 function storeQueryStrength(product, query) {
   const normalizeWord = word => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const requested = query.split(/\s+/).map(normalizeWord).filter(token =>
+  const requested = (query.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) || []).filter(token =>
     token.length > 1 && !SEARCH_INTENT_WORDS.has(token) &&
     !GENERIC_SEARCH_CATEGORIES.has(token) &&
     !/^\d+(?:gb|tb|kg|ml|l|cm|mm|hz|w)$/.test(token)
