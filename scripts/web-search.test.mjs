@@ -92,10 +92,12 @@ test("uses DuckDuckGo automatically when Brave is not configured", async () => {
   assert.equal(payload.results[0].description, "Encuentra el celular y revisa precio, vendedor y disponibilidad.");
   assert.equal(payload.results[0].price, null);
   assert.equal(payload.results[0].currency, null);
-  assert.equal(requested.url, "https://html.duckduckgo.com/html/");
-  assert.equal(requested.options.method, "POST");
-  assert.match(requested.options.headers["Content-Type"], /application\/x-www-form-urlencoded/);
-  assert.match(requested.options.body, /q=POCO\+X8\+comprar\+precio\+Per%C3%BA/);
+  const requestedUrl = new URL(requested.url);
+  assert.equal(requestedUrl.origin, "https://html.duckduckgo.com");
+  assert.equal(requestedUrl.pathname, "/html/");
+  assert.equal(requestedUrl.searchParams.get("q"), "POCO X8 comprar precio Perú");
+  assert.equal(requested.options.method, "GET");
+  assert.equal(requested.options.headers["Accept-Language"], "es-PE,es;q=0.9,en;q=0.7");
 });
 
 test("falls back to DuckDuckGo Lite when the HTML endpoint presents a bot challenge", async () => {
