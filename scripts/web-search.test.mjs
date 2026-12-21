@@ -102,7 +102,7 @@ test("falls back to DuckDuckGo Lite when the HTML endpoint presents a bot challe
   const response = await handleWebProductSearch({
     request: request("https://ecocompra.test/api/search-web?q=audifonos")
   }, async (url) => {
-    if (url === "https://html.duckduckgo.com/html/") {
+    if (url.startsWith("https://html.duckduckgo.com/html/")) {
       return new Response('<div class="anomaly-modal">Bots use DuckDuckGo too</div>', { status: 200 });
     }
     return new Response(`
