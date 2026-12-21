@@ -19,6 +19,8 @@ test("web product discovery enriches and integrates matching retailer pages into
   const html = await read("../index.html");
   assert.match(html, /function webDiscoveryProducts\(payload, query\)/);
   assert.match(html, /const isExactRetailProduct = item =>/);
+  assert.match(html, /tokensOf\(item\.url \|\| ""\)/);
+  assert.match(html, /displayTitle = numeric\.length/);
   assert.match(html, /isExactRetailProduct\(item\)/);
   assert.match(html, /web_product_page/);
   assert.match(html, /enrichedFromPage/);
