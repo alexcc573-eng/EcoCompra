@@ -9359,7 +9359,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         const price = item.currency === "PEN" && Number.isFinite(item.price) && item.price > 0
           ? '<strong class="web-result-price">' + esc(money.format(item.price)) + '</strong>'
           : '<span class="web-result-meta">Precio no disponible en datos estructurados</span>';
-        const type = item.productStructuredData ? "Ficha de producto detectada" : payload?.source === "DuckDuckGo" ? "Resultado web de DuckDuckGo" : "Página de comercio encontrada";
+        const type = item.productStructuredData ? "Ficha de producto detectada" : ["DuckDuckGo", "Bing"].includes(payload?.source) ? "Resultado web de " + payload.source : "Página de comercio encontrada";
         const availability = item.availability === "available" ? "Disponibilidad indicada en la página"
           : item.availability === "out_of_stock" ? "La página indica agotado" : "Stock por confirmar";
         return '<article class="web-result-card">' +
@@ -9374,7 +9374,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     } else {
       const message = payload?.pending ? "Buscando publicaciones fuera del catálogo local…"
         : payload?.rateLimited ? "La búsqueda ampliada alcanzó su límite temporal. Puedes seguir consultando las tiendas conectadas."
-        : payload?.providerBlocked ? "DuckDuckGo limitó temporalmente la consulta. Inténtalo de nuevo o abre los comercios disponibles."
+        : payload?.providerBlocked ? "Los buscadores limitaron temporalmente la consulta. Inténtalo de nuevo o abre los comercios disponibles."
         : payload?.direct ? "En Android, las tiendas sin catálogo público aparecen como accesos directos; abre cada comercio para confirmar su precio vigente."
         : payload?.configured === false ? "La búsqueda web ampliada está desactivada en el servidor. Mientras tanto, puedes abrir estos comercios."
         : "No se encontraron páginas de producto adicionales en esta consulta. Prueba con la marca y el modelo exactos.";
