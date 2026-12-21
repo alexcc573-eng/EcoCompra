@@ -31,6 +31,9 @@ test("allows Android status checks through CORS", async () => {
     headers: { origin: "https://appassets.androidplatform.net" }
   });
   const response = await onRequestGet({ request, env: {} });
+  const payload = await response.json();
+  assert.equal(payload.services.broadWebSearch, true);
+  assert.equal(payload.services.braveSearch, false);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://appassets.androidplatform.net");
   const preflight = await onRequestOptions({
     request: new Request("https://ecocompra.test/api/status", {
