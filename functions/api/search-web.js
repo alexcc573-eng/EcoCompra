@@ -400,7 +400,7 @@ async function searchBrave(query, env, fetcher) {
   const upstream = await fetcher(url.href, {
     method: "GET",
     headers: { Accept: "application/json", "X-Subscription-Token": env.BRAVE_SEARCH_API_KEY },
-    redirect: "error",
+    redirect: "follow",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
   });
   if (!upstream.ok) return [];
