@@ -182,17 +182,23 @@ function webQueryVariants(raw) {
 }
 
 function searchResultRelevance(item, query) {
-  const queryTokens = webTokens(query).filter(token =>
+  const rawQueryTokens = webTokens(query);
+  const queryTokens = rawQueryTokens.filter(token =>
     !WEB_INTENT_WORDS.has(token) && !WEB_GENERIC_CATEGORIES.has(token) &&
     !/^\d+(?:gb|tb|kg|ml|l|cm|mm|hz|w)$/.test(token)
   );
+  const genericTokens = rawQueryTokens.filter(token => WEB_GENERIC_CATEGORIES.has(token));
   const titleTokens = webTokens(item?.title);
   const descriptionTokens = webTokens([item?.description, item?.host, item?.url].join(" "));
   const allTokens = [...titleTokens, ...descriptionTokens];
-  const matches = token => allTokens.some(word =>
-    word === token || (token.length >= 5 && word.includes(token)) ||
-    (/\d/.test(token) && word.includes(token) && word.length - token.length <= 3)
-  );
+  const matches = token => {
+    const synonym = WEB_SYNONYMS[token];
+    return allTokens.some(word =>
+      word === token || synonym && word === normalizeWebSynonym(synonym) ||
+      (token.length >= 5 && word.includes(token)) ||
+      (/\d/.test(token) && word.includes(token) && word.length - token.length <= 3)
+    );
+  };
   const titleMatches = queryTokens.filter(token => titleTokens.some(word =>
     word === token || (/\d/.test(token) && word.includes(token) && word.length - token.length <= 3)
   ));
@@ -201,13 +207,21 @@ function searchResultRelevance(item, query) {
   const modifiers = queryTokens.filter(token => WEB_MODEL_MODIFIERS.has(token));
   const numericMatched = numeric.every(matches);
   const modifiersMatched = modifiers.every(matches);
+  const genericTitleMatch = genericTokens.some(token => titleTokens.some(word =>
+    word === token || WEB_SYNONYMS[token] && word === normalizeWebSynonym(WEB_SYNONYMS[token])
+  ));
   let score = matched.length * 8 + titleMatches.length * 5;
   if (isRetailHost(String(item?.host || ""))) score += 10;
+  if (genericTitleMatch) score += 12;
   if (numeric.length && numericMatched) score += 18;
   if (numeric.length && !numericMatched) score -= 24;
   if (modifiers.length && modifiersMatched) score += 12;
   if (modifiers.some(token => !matches(token))) score -= 12;
   return score;
+}
+
+function normalizeWebSynonym(value) {
+  return webTokens(value)[0] || "";
 }
 
 function canonicalDiscoveryUrl(value) {
