@@ -49,11 +49,11 @@
 
 ## Búsqueda comercial — siguiente validación de cobertura
 
-1. Probar «POCO X8 Pro Max» desde móvil y escritorio; revisar tanto la cuadrícula principal como el panel de resultados web.
-2. Probar modelos con variantes numéricas (por ejemplo, 256/512 GB, Pro/Max/Ultra) y confirmar que no se mezclen variantes diferentes.
-3. Probar productos de distintas categorías: monitores, mouse, teclado, impresoras, cafeteras, ropa, calzado, alimentos y cuidado personal.
+1. Probar «POCO X8 Pro Max» desde móvil y escritorio; revisar tanto la cuadrícula principal como el panel web. Si los motores están limitando, probar de nuevo más tarde y abrir el acceso Xiaomi Oficial.
+2. Probar modelos con variantes numéricas (256/512 GB, Pro/Max/Ultra) y confirmar que no se mezclen variantes.
+3. Probar categorías diferentes: monitores, mouse, teclado, impresoras, cafeteras, ropa, calzado, alimentos y cuidado personal.
 4. Comprobar que se muestran hasta 18 fichas al inicio y que «Mostrar más» carga las siguientes.
-5. Revisar que los precios web solo aparezcan cuando la página consultada o el JSON-LD declara PEN; stock, vendedor y envío deben confirmarse en la tienda.
-6. Si un producto sigue sin aparecer, registrar el texto exacto, el enlace de la tienda donde sí existe y si faltó en catálogos directos o en resultados web. Añadir adaptadores/sinónimos autorizados, no coincidencias inventadas.
-7. La cobertura web depende de la indexación y de límites de DuckDuckGo/Bing/Brave; si un proveedor bloquea, se conservan los resultados directos y los accesos externos.
-8. Mantener el cambio en preview hasta que el usuario revise los resultados; no fusionar en `main` ni modificar producción sin aprobación explícita.
+5. Verificar que los precios web solo aparezcan con PEN o precio visible S/ en la página; stock, vendedor y envío deben confirmarse en la tienda.
+6. Si un producto sigue sin aparecer, registrar el texto exacto y la URL donde sí existe; indicar si faltó en catálogos directos o en búsqueda web. No añadir coincidencias inventadas.
+7. La cobertura web depende de indexación y límites de terceros; si un proveedor bloquea, se conservan catálogos directos y accesos externos.
+8. Mantener el cambio en preview hasta la aprobación del usuario; no fusionar en `main` ni modificar producción sin autorización explícita.
