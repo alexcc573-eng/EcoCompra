@@ -3111,7 +3111,7 @@ const PUBLIC_STORES = [
 
 const PUBLIC_STORE_ORIGINS = Object.freeze(PUBLIC_STORES.map(({ origin }) => origin));
 const STORE_SEARCH_PATH = "/api/catalog_system/pub/products/search";
-const STORE_PAGE_LIMIT = 8;
+const STORE_PAGE_LIMIT = 24;
 const STORE_TIMEOUT_MS = 8000;
 const STORE_BLOCKED_UNTIL = new Map();
 
@@ -3579,6 +3579,13 @@ function productOfferSignal(p,cap,exclusive) {
   const price=pool.length ? Math.min(...pool.map(o=>o.amount)) : Infinity;
   return {valid:cap===null || (exclusive?price<cap:price<=cap),price,depth:new Set(pool.map(o=>o.merchant)).size,live:timely.length>0};
 }
+const genericCategoryTerms = new Set([
+  "audifono", "celular", "telefono", "smartphone", "laptop", "notebook", "computadora",
+  "tablet", "refrigeradora", "refrigerador", "nevera", "lavadora", "lavarropas",
+  "televisor", "television", "tv", "parlante", "altavoz", "freidora", "licuadora",
+  "microondas", "zapatilla", "zapatillas", "auricular", "auriculares", "headset"
+]);
+
 function rankShoppingProducts(query, products, { requireMatch = false } = {}) {
   const {term,cap,exclusive}=shoppingRequest(query);
   const terms=searchTokens(term);
@@ -3600,7 +3607,7 @@ function rankShoppingProducts(query, products, { requireMatch = false } = {}) {
     const skuName=String(product.name||"");
     const ram=Array.isArray(product.specs)?product.specs.find(f=>f.key==="ram" && f.unit==="GB")?.value:null;
     if(requireMatch && requestedMemory.length && storage && requestedMemory.some(n=>n!==Number(storage) && n!==Number(ram)))continue;
-    if(requireMatch && requestedMemory.length && appleVariant) {
+    if(requireMatch && appleVariant) {
       const phone=skuName.toLowerCase().match(/iphone\s*(\d+)(?:\s*(pro\s*max|mini|plus|pro|e|air))?\b/);
       if(phone && (phone[1]!==appleVariant[1] || (phone[2]||"")!==(appleVariant[2]||"")))continue;
     }
@@ -3610,16 +3617,33 @@ function rankShoppingProducts(query, products, { requireMatch = false } = {}) {
     const featureTokens=new Set((Array.isArray(product.specs)?product.specs:[]).flatMap(f=>searchTokens([f.label,f.value,f.unit].join(" "))));
     const idFields=identity.map(words=>words.join(""));
     const idTokens=searchTokens([product.brand,product.name,product.model].join(" "));
-    // Model codes such as RI-469DI and WH-CH520 can also be typed without hyphens.
-    const joined=new Set(idTokens.flatMap((_,i)=>[idTokens.slice(i,i+2).join(""),idTokens.slice(i,i+3).join("")]));
-    const scoreTerm=t=>exact.has(t)?18:featureTokens.has(t)?8:/\d/.test(t)&&joined.has(t)?18:
-      !/\d/.test(t)&&t.length>=5&&[...exact].some(word=>word.length>=5&&distanceOne(t,word))?4:0;
+    const scoreTerm=t=>{
+      if(exact.has(t))return 18;
+      if(featureTokens.has(t))return 8;
+      if(/\d/.test(t) && [...idTokens,...featureTokens].some(word=>word===t || (word.includes(t) && word.length-t.length<=3)))return 18;
+      if(!/\d/.test(t) && t.length>=5 && [...exact].some(word=>word.length>=5&&distanceOne(t,word)))return 4;
+      return 0;
+    };
     const scores=terms.map(scoreTerm);
-    const hitAll=scores.every(Boolean);
     const modelQuery=terms.some(t=>/\d/.test(t));
     const isAccessory=accessory.test(searchTokens(product.name).join(" ")) && !accessory.test(terms.join(" "));
-    if(requireMatch && ((!terms.length && cap===null) || !hitAll || (modelQuery && isAccessory)))continue;
-    const score=scores.reduce((x,y)=>x+y,0)+(compact && idFields.includes(compact)?80:0)-(isAccessory?30:0);
+    const nonGeneric=terms.filter(t=>!genericCategoryTerms.has(t));
+    const matchedNonGeneric=nonGeneric.filter(t=>scoreTerm(t)>0).length;
+    const numericTerms=terms.filter(t=>/\d/.test(t));
+    const numericMatched=numericTerms.every(t=>scoreTerm(t)>0);
+    const brandTerms=searchTokens(product.brand||"");
+    const brandMatch=nonGeneric.some(t=>brandTerms.includes(t));
+    const genericOnly=terms.length>0 && nonGeneric.length===0;
+    const minimumMatches=Math.max(1,Math.ceil(nonGeneric.length*0.5));
+    if(requireMatch){
+      if(!terms.length && cap===null)continue;
+      if(numericTerms.length && !numericMatched)continue;
+      if(nonGeneric.length && matchedNonGeneric<minimumMatches && !brandMatch)continue;
+      if(terms.length===1 && !scores[0] && !genericOnly)continue;
+      if(modelQuery && isAccessory)continue;
+    }
+    const score=scores.reduce((x,y)=>x+y,0)+(compact && idFields.includes(compact)?80:0)+
+      (brandMatch?14:0)+(numericMatched&&numericTerms.length?24:0)-(isAccessory?30:0);
     ranked.push({product,score,signal,index});
   }
   return ranked.sort((a,b)=>b.score-a.score || Number(b.signal.live)-Number(a.signal.live) ||
@@ -9236,7 +9260,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
   const enrichedAt=new Map();
   const appCatalog = [];
   let results = new Map();
-  let visibleLimit=9;
+  let visibleLimit=18;
   let activeRequest;
   let generation = 0;
 
@@ -9614,7 +9638,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     if (activeRequest) activeRequest.abort();
     activeRequest = new AbortController();
     const turn = ++generation;
-    visibleLimit=9;
+    visibleLimit=18;
     buyer.resetFilters();
     activeTerm=query;
     const isLink = /^https?:\/\//i.test(query);
@@ -9755,7 +9779,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     node("shop-result-title").textContent="Buscar productos en internet";node("shop-status").textContent="Escribe un producto para consultar tiendas en línea en este momento. No se muestran precios guardados.";node("shop-feedback").textContent="";node("shop-web-results").hidden=true;node("shop-web-results-grid").innerHTML="";node("shop-web-marketplaces").innerHTML="";
     devices.updateQuery("",[]);media.updateSearch("",[]);node("construction-research").hidden=true;renderProducts();
   });
-  node("buyer-more").addEventListener("click",()=>{visibleLimit+=9;renderProducts();});
+  node("buyer-more").addEventListener("click",()=>{visibleLimit+=18;renderProducts();});
   buyer.track(appCatalog);
   node("shop-result-title").textContent = "Resultados de tiendas en línea";
   node("shop-status").textContent = "Cada búsqueda consulta tiendas en línea en este momento. No se usan precios guardados como actuales.";
