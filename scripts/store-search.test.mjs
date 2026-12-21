@@ -56,9 +56,9 @@ test("expands natural-language queries and merges additional retailer matches", 
   assert.equal(response.status, 200);
   assert.equal(payload.ok, true);
   assert.equal(payload.stores.length, 6);
-  assert.equal(payload.stores.every(store => store.products.length === 3), true);
-  assert.equal(payload.stores.every(store => store.queriesUsed.length === 3), true);
-  assert.equal(requested.length, 18);
+  assert.equal(payload.stores.every(store => store.products.length === 4), true);
+  assert.equal(payload.stores.every(store => store.queriesUsed.length === 4), true);
+  assert.equal(requested.length, 24);
   assert.equal(requested.some(row => row.query === "audifonos Sony WH-1000XM4"), true);
   assert.equal(requested.some(row => row.query === "auriculares Sony WH-1000XM4"), true);
   assert.equal(requested.every(row => row.to === "23"), true);
