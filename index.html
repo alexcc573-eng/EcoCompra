@@ -3311,24 +3311,26 @@ function normalizeStoreResults(products, store, exactGtin, now) {
       const identifier = storeGtin(item.ean);
       if (exactGtin && exactGtin !== identifier) continue;
       const sku = storeStringId(item.itemId);
-      if (!sku || !Array.isArray(item.sellers)) continue;
+      if (!sku) continue;
       const itemName = storeText(item.name, 70);
-      const variant = storeText(item.nameComplete, 160) || (itemName && itemName !== name ? `${name} · ${itemName}` : name);
+      const variant = storeText(item.nameComplete, 160) || (itemName && itemName !== name ? name + " · " + itemName : name);
       const url = new URL(detailsUrl);
       url.searchParams.set("skuId", sku);
       const images = normalizeStoreProductImages(item.images, {
         origin: store.origin, source: store.name, sourceUrl: url.href, variant
       });
-      for (const seller of item.sellers.slice(0, 8)) {
-        if (!seller || !seller.commertialOffer) continue;
-        const sellerId = storeStringId(seller.sellerId);
-        const sellerName = storeText(seller.sellerName, 90);
-        const published = seller.commertialOffer;
+      const sellers = Array.isArray(item.sellers) ? item.sellers.slice(0, 8) : [];
+      let hasSellerRecord = false;
+      for (const [sellerIndex, seller] of sellers.entries()) {
+        if (!seller || typeof seller !== "object") continue;
+        const sellerId = storeStringId(seller.sellerId) || "seller-" + (sellerIndex + 1);
+        const sellerName = storeText(seller.sellerName, 90) || store.name;
+        const published = seller.commertialOffer && typeof seller.commertialOffer === "object"
+          ? seller.commertialOffer : {};
         const amount = storeAmount(published, now);
-        if (!sellerId || !sellerName || amount === null) continue;
         const availability = published.IsAvailable === true ? "available"
           : published.IsAvailable === false ? "out_of_stock" : "unknown";
-        const id = `vtex-${store.id}-${sku}-${sellerId}`;
+        const id = "vtex-" + store.id + "-" + sku + "-" + sellerId;
         result.set(id, {
           id, invalidBarcode:Boolean(item.ean && !identifier), manufacturerPart: storeText(item.manufacturerCode,80) || (product.items.length===1 ? specs.mpn?.value : null),
           storeSku: store.id + ":" + sku, singleSku: product.items.length === 1, name: variant, productName: name, model, reference, brand, category,
@@ -3337,11 +3339,21 @@ function normalizeStoreResults(products, store, exactGtin, now) {
           offer: {
             merchant: store.name, seller: sellerName, amount, currency: "PEN", url: url.href,
             availability, shipping: null, observedAt, source: "store_api",
-            ...(Number.isFinite(published.ListPrice) && published.ListPrice>amount ? {listPrice:published.ListPrice} : {}),
+            ...(amount !== null && Number.isFinite(published.ListPrice) && published.ListPrice>amount ? {listPrice:published.ListPrice} : {}),
             ...(specs.warranty ? {warranty:specs.warranty.value} : {})
           }
         });
-
+        hasSellerRecord = true;
+      }
+      if (!hasSellerRecord) {
+        const id = "vtex-" + store.id + "-" + sku + "-listing";
+        result.set(id, {
+          id, invalidBarcode:Boolean(item.ean && !identifier), manufacturerPart: storeText(item.manufacturerCode,80) || (product.items.length===1 ? specs.mpn?.value : null),
+          storeSku: store.id + ":" + sku, singleSku: product.items.length === 1, name: variant, productName: name, model, reference, brand, category,
+          source: store.name, detailsUrl, sourceUrl: detailsUrl, specs, materials, images, impact, identity: "model",
+          observedAt, identifiers: { gtin: identifier ? [identifier] : [], model: model ? [model] : [] },
+          offer: null
+        });
       }
     }
   }
