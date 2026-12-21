@@ -753,20 +753,34 @@ function targetedRetailDomains(query) {
     : ["falabella.com.pe", "mercadolibre.com.pe", "ripley.com.pe", "hiraoka.com.pe"];
 }
 
+function hasExactModelTitleMatch(item, query) {
+  const requested = webTokens(query).filter(token =>
+    !WEB_INTENT_WORDS.has(token) && !WEB_GENERIC_CATEGORIES.has(token)
+  );
+  const title = new Set(webTokens(item?.title));
+  const numeric = requested.filter(token => /\d/.test(token));
+  const modifiers = requested.filter(token => WEB_MODEL_MODIFIERS.has(token));
+  const brand = requested.filter(token => !/\d/.test(token) && !WEB_MODEL_MODIFIERS.has(token));
+  return numeric.length > 0 &&
+    numeric.every(token => [...title].some(word => word === token || word.includes(token) && word.length - token.length <= 3)) &&
+    modifiers.every(token => title.has(token)) &&
+    (!brand.length || brand.some(token => title.has(token)));
+}
+
 async function searchTargetedRetailers(query, fetcher) {
   const results = [];
+  const queriesUsed = [];
   let blocked = false;
   for (const domain of targetedRetailDomains(query)) {
     const targetedQuery = query + " site:" + domain;
+    queriesUsed.push(targetedQuery);
     const response = await searchBing(targetedQuery, fetcher);
     blocked = blocked || response.blocked;
     results.push(...response.results);
     const normalized = normalizeDuckDuckGoResults(results, new Date().toISOString(), query);
-    const strong = normalized.filter(item => (item.relevance || 0) >= Math.max(28, webTokens(query)
-      .filter(token => !WEB_INTENT_WORDS.has(token) && !WEB_GENERIC_CATEGORIES.has(token)).length * 7)).length;
-    if (strong >= 2) break;
+    if (normalized.filter(item => hasExactModelTitleMatch(item, query)).length >= 2) break;
   }
-  return { results, blocked };
+  return { results, blocked, queriesUsed };
 }
 
 function sortResults(results) {
@@ -838,15 +852,14 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
 
   const fetchedAt = new Date().toISOString();
   let publicResults = normalizeDuckDuckGoResults(publicRows, fetchedAt, query);
-  const strongGeneralMatches = publicResults.filter(item => (item.relevance || 0) >= Math.max(28, webTokens(query)
-    .filter(token => !WEB_INTENT_WORDS.has(token) && !WEB_GENERIC_CATEGORIES.has(token)).length * 7)).length;
+  const exactModelMatches = publicResults.filter(item => hasExactModelTitleMatch(item, query)).length;
   const hasModelCode = webTokens(query).some(token => /\d/.test(token));
-  if (hasModelCode && strongGeneralMatches < 2) {
+  if (hasModelCode && exactModelMatches < 2) {
     const targeted = await searchTargetedRetailers(query, fetcher);
     publicRows.push(...targeted.results);
     anyProviderBlocked = anyProviderBlocked || targeted.blocked;
     publicResults = normalizeDuckDuckGoResults(publicRows, fetchedAt, query);
-    queriesUsed.push(...targetedRetailDomains(query).map(domain => query + " site:" + domain));
+    queriesUsed.push(...targeted.queriesUsed);
   }
   const results = mergeDiscoveryResults([publicResults, braveResults], query);
   const sources = [...new Set(results.flatMap(item => item.sources || [item.source]).filter(Boolean))];
