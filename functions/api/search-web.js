@@ -1,6 +1,11 @@
 const BRAVE_ENDPOINT = "https://api.search.brave.com/res/v1/web/search";
+const DDG_ENDPOINTS = [
+  { url: "https://html.duckduckgo.com/html/", kind: "html" },
+  { url: "https://lite.duckduckgo.com/lite/", kind: "lite" }
+];
 const REQUEST_TIMEOUT_MS = 8000;
 const MAX_RESPONSE_CHARS = 1_000_000;
+const MAX_RESULTS = 10;
 const RETAIL_HOSTS = [
   "mercadolibre.com.pe", "falabella.com.pe", "simple.ripley.com.pe", "ripley.com.pe",
   "amazon.com", "ebay.com", "aliexpress.com", "temu.com", "sodimac.com.pe",
@@ -49,6 +54,33 @@ function clean(value, maximum = 220) {
   if (typeof value !== "string") return "";
   return value.replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f\u007f]/g, " ")
     .replace(/\s+/g, " ").trim().slice(0, maximum);
+}
+
+function decodeHtml(value) {
+  return String(value || "").replace(/&(?:amp|quot|apos|lt|gt|nbsp);|&#(?:x[0-9a-f]+|[0-9]+);/gi, entity => {
+    const key = entity.toLowerCase();
+    const named = {
+      "&amp;": "&", "&quot;": "\"", "&apos;": "'", "&#39;": "'", "&#x27;": "'",
+      "&lt;": "<", "&gt;": ">", "&nbsp;": " "
+    };
+    if (Object.prototype.hasOwnProperty.call(named, key)) return named[key];
+    const numeric = key.match(/^&#(?:x([0-9a-f]+)|([0-9]+));$/i);
+    if (!numeric) return entity;
+    const point = numeric[1] ? parseInt(numeric[1], 16) : Number(numeric[2]);
+    try { return String.fromCodePoint(point); } catch { return " "; }
+  });
+}
+
+function textFromHtml(value, maximum = 420) {
+  return clean(decodeHtml(String(value || "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]*>/g, " ")), maximum);
+}
+
+function attribute(attrs, name) {
+  const pattern = new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i");
+  const match = pattern.exec(attrs || "");
+  return decodeHtml(match ? (match[1] ?? match[2] ?? match[3] ?? "") : "");
 }
 
 function safeHttpsUrl(value) {
@@ -140,6 +172,154 @@ function productResult(result, fetchedAt) {
   };
 }
 
+function isDuckDuckGoBotCheck(html) {
+  const value = String(html || "").toLowerCase();
+  return value.includes("anomaly-modal") || value.includes("challenge-form") ||
+    value.includes("bots use duckduckgo too") || value.includes("select all squares") ||
+    value.includes("unfortunately, bots");
+}
+
+function unwrapDuckDuckGoUrl(raw) {
+  const decoded = decodeHtml(raw).trim();
+  if (!decoded) return "";
+  try {
+    const url = new URL(decoded, "https://duckduckgo.com");
+    if (url.hostname === "duckduckgo.com" || url.hostname.endsWith(".duckduckgo.com")) {
+      const target = url.searchParams.get("uddg");
+      if (target) return safeHttpsUrl(target);
+      return "";
+    }
+    return safeHttpsUrl(url.href);
+  } catch {
+    return "";
+  }
+}
+
+function isSearchEngineUrl(value) {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host === "duckduckgo.com" || host.endsWith(".duckduckgo.com") ||
+      host === "google.com" || host.endsWith(".google.com") ||
+      host === "bing.com" || host.endsWith(".bing.com");
+  } catch {
+    return true;
+  }
+}
+
+function anchorsWithClass(html, wantedClass) {
+  const output = [];
+  const pattern = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+  let match;
+  while ((match = pattern.exec(String(html || ""))) !== null) {
+    const classes = attribute(match[1], "class").split(/\s+/);
+    if (!classes.includes(wantedClass)) continue;
+    const url = unwrapDuckDuckGoUrl(attribute(match[1], "href"));
+    const title = textFromHtml(match[2], 180);
+    if (!url || !title || isSearchEngineUrl(url)) continue;
+    output.push({ url, title });
+  }
+  return output;
+}
+
+function snippetsWithClass(html, wantedClass) {
+  const output = [];
+  const pattern = /<([a-z0-9]+)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
+  let match;
+  while ((match = pattern.exec(String(html || ""))) !== null) {
+    const classes = attribute(match[2], "class").split(/\s+/);
+    if (classes.includes(wantedClass)) output.push(textFromHtml(match[3], 420));
+  }
+  return output;
+}
+
+function parseDuckDuckGoHtml(html) {
+  if (isDuckDuckGoBotCheck(html)) return [];
+  const anchors = anchorsWithClass(html, "result__a");
+  const snippets = snippetsWithClass(html, "result__snippet");
+  return anchors.slice(0, MAX_RESULTS).map((item, index) => ({
+    title: item.title,
+    url: item.url,
+    description: snippets[index] || "",
+    source: "DuckDuckGo"
+  }));
+}
+
+function parseDuckDuckGoLite(html) {
+  if (isDuckDuckGoBotCheck(html)) return [];
+  const anchors = anchorsWithClass(html, "result-link");
+  const snippets = snippetsWithClass(html, "result-snippet");
+  return anchors.slice(0, MAX_RESULTS).map((item, index) => ({
+    title: item.title,
+    url: item.url,
+    description: snippets[index] || "",
+    source: "DuckDuckGo"
+  }));
+}
+
+function normalizeDuckDuckGoResults(rows, fetchedAt) {
+  const seen = new Set();
+  const results = [];
+  for (const row of rows) {
+    const url = safeHttpsUrl(row?.url);
+    if (!url || isSearchEngineUrl(url) || seen.has(url)) continue;
+    seen.add(url);
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    results.push({
+      title: clean(row?.title, 180) || host,
+      url,
+      host,
+      description: clean(row?.description, 420),
+      image: null,
+      price: null,
+      currency: null,
+      availability: "unknown",
+      pageAge: null,
+      fetchedAt,
+      productStructuredData: false
+    });
+    if (results.length >= MAX_RESULTS) break;
+  }
+  return results;
+}
+
+async function searchDuckDuckGo(query, fetcher) {
+  let blocked = false;
+  for (const endpoint of DDG_ENDPOINTS) {
+    try {
+      const response = await fetcher(endpoint.url, {
+        method: "POST",
+        headers: {
+          Accept: "text/html,application/xhtml+xml",
+          "Accept-Language": "es-PE,es;q=0.9,en;q=0.7",
+          "Content-Type": "application/x-www-form-urlencoded",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          Referer: "https://duckduckgo.com/"
+        },
+        body: new URLSearchParams({ q: query + " comprar precio Perú", kl: "wt-wt" }).toString(),
+        redirect: "follow",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      });
+      if (!response.ok) {
+        if (response.status === 403 || response.status === 429 || response.status === 503) blocked = true;
+        continue;
+      }
+      const length = Number(response.headers.get("content-length") || 0);
+      if (length > MAX_RESPONSE_CHARS) continue;
+      const html = await response.text();
+      if (html.length > MAX_RESPONSE_CHARS) continue;
+      if (isDuckDuckGoBotCheck(html)) {
+        blocked = true;
+        continue;
+      }
+      const parsed = endpoint.kind === "lite" ? parseDuckDuckGoLite(html) : parseDuckDuckGoHtml(html);
+      if (parsed.length) return { results: parsed, blocked: false };
+    } catch {
+      // Continue to the lightweight endpoint.
+    }
+  }
+  return { results: [], blocked };
+}
+
 async function applyRateLimit(request, env) {
   const limiter = env.WEB_SEARCH_LIMITER;
   if (!limiter || typeof limiter.limit !== "function") return { ok: true };
@@ -150,6 +330,46 @@ async function applyRateLimit(request, env) {
   } catch {
     return { ok: false, unavailable: true };
   }
+}
+
+async function searchBrave(query, env, fetcher) {
+  const url = new URL(BRAVE_ENDPOINT);
+  url.searchParams.set("q", query + " comprar precio Perú");
+  url.searchParams.set("country", "PE");
+  url.searchParams.set("search_lang", "es");
+  url.searchParams.set("ui_lang", "es-PE");
+  url.searchParams.set("count", "10");
+  url.searchParams.set("safesearch", "moderate");
+
+  const upstream = await fetcher(url.href, {
+    method: "GET",
+    headers: { Accept: "application/json", "X-Subscription-Token": env.BRAVE_SEARCH_API_KEY },
+    redirect: "error",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  });
+  if (!upstream.ok) return [];
+  const text = await upstream.text();
+  if (text.length > MAX_RESPONSE_CHARS) return [];
+  const payload = JSON.parse(text);
+  const fetchedAt = new Date().toISOString();
+  const seen = new Set();
+  const results = [];
+  for (const row of Array.isArray(payload?.web?.results) ? payload.web.results : []) {
+    const normalized = productResult(row, fetchedAt);
+    if (!normalized || seen.has(normalized.url)) continue;
+    seen.add(normalized.url);
+    results.push(normalized);
+    if (results.length >= MAX_RESULTS) break;
+  }
+  return results;
+}
+
+function sortResults(results) {
+  return [...results].sort((a, b) => {
+    const left = a?.currency === "PEN" && Number.isFinite(a?.price) && a.price > 0 ? a.price : Infinity;
+    const right = b?.currency === "PEN" && Number.isFinite(b?.price) && b.price > 0 ? b.price : Infinity;
+    return left - right;
+  });
 }
 
 export async function handleWebProductSearch(context, fetcher = fetch) {
@@ -164,8 +384,8 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     return json({ ok: false, code: "INVALID_QUERY", error: "Escribe un nombre, marca o modelo para buscar.", results: [] }, 400, access.origin);
   }
 
-  if (env.WEB_SEARCH_ENABLED !== "true" || !env.BRAVE_SEARCH_API_KEY) {
-    return json({ ok: false, configured: false, code: "WEB_SEARCH_NOT_CONFIGURED", results: [] }, 503, access.origin);
+  if (env.WEB_SEARCH_ENABLED === "false") {
+    return json({ ok: false, configured: false, code: "WEB_SEARCH_DISABLED", results: [] }, 503, access.origin);
   }
 
   const rate = await applyRateLimit(request, env);
@@ -177,66 +397,45 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     }, rate.unavailable ? 503 : 429, access.origin);
   }
 
-  const url = new URL(BRAVE_ENDPOINT);
-  url.searchParams.set("q", query + " comprar precio Perú");
-  url.searchParams.set("country", "PE");
-  url.searchParams.set("search_lang", "es");
-  url.searchParams.set("ui_lang", "es-PE");
-  url.searchParams.set("count", "10");
-  url.searchParams.set("safesearch", "moderate");
+  let results = [];
+  let source = "DuckDuckGo";
+  let braveError = false;
 
-  let upstream;
-  try {
-    upstream = await fetcher(url.href, {
-      method: "GET",
-      headers: { Accept: "application/json", "X-Subscription-Token": env.BRAVE_SEARCH_API_KEY },
-      redirect: "error",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-    });
-  } catch {
-    return json({ ok: false, code: "SEARCH_PROVIDER_UNAVAILABLE", results: [] }, 502, access.origin);
+  if (env.WEB_SEARCH_ENABLED === "true" && env.BRAVE_SEARCH_API_KEY) {
+    try {
+      results = await searchBrave(query, env, fetcher);
+      if (results.length) source = "Brave Search";
+      else braveError = true;
+    } catch {
+      braveError = true;
+    }
   }
 
-  if (!upstream.ok) {
-    const code = upstream.status === 429 ? "SEARCH_PROVIDER_RATE_LIMITED"
-      : upstream.status === 401 || upstream.status === 403 ? "SEARCH_PROVIDER_AUTH"
-      : "SEARCH_PROVIDER_ERROR";
-    return json({ ok: false, code, results: [] }, upstream.status === 429 ? 429 : 502, access.origin);
+  if (!results.length) {
+    const fallback = await searchDuckDuckGo(query, fetcher);
+    results = normalizeDuckDuckGoResults(fallback.results, new Date().toISOString());
+    return json({
+      ok: true,
+      configured: true,
+      query,
+      fetchedAt: new Date().toISOString(),
+      results: sortResults(results),
+      source: "DuckDuckGo",
+      providerBlocked: fallback.blocked,
+      fallbackUsed: true,
+      note: "Los resultados web son enlaces de descubrimiento. No se consideran precios verificados; confirma el importe, vendedor, stock y envío en la tienda."
+    }, 200, access.origin);
   }
-
-  let payload;
-  try {
-    const text = await upstream.text();
-    if (text.length > MAX_RESPONSE_CHARS) throw new Error("RESPONSE_TOO_LARGE");
-    payload = JSON.parse(text);
-  } catch {
-    return json({ ok: false, code: "INVALID_SEARCH_RESPONSE", results: [] }, 502, access.origin);
-  }
-
-  const fetchedAt = new Date().toISOString();
-  const seen = new Set();
-  const results = [];
-  for (const row of Array.isArray(payload?.web?.results) ? payload.web.results : []) {
-    const normalized = productResult(row, fetchedAt);
-    if (!normalized || seen.has(normalized.url)) continue;
-    seen.add(normalized.url);
-    results.push(normalized);
-    if (results.length >= 10) break;
-  }
-
-  results.sort((a, b) => {
-    const left = a.price != null && a.currency === "PEN" ? a.price : Infinity;
-    const right = b.price != null && b.currency === "PEN" ? b.price : Infinity;
-    return left - right;
-  });
 
   return json({
     ok: true,
     configured: true,
     query,
-    fetchedAt,
-    results,
-    source: "Brave Search",
+    fetchedAt: new Date().toISOString(),
+    results: sortResults(results),
+    source,
+    fallbackUsed: false,
+    ...(braveError ? { note: "Brave no devolvió resultados; se mostraron los resultados disponibles del proveedor principal." } : {}),
     note: "Los precios indexados pueden estar desactualizados; confirma el importe, vendedor, stock y envío en la tienda."
   }, 200, access.origin);
 }
