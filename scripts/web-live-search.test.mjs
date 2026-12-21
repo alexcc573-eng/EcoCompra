@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+
+test("web product search only displays current online results", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /const appCatalog = \[\]/);
+  assert.match(html, /let results = new Map\(\)/);
+  assert.match(html, /const matches = \[\]/);
+  assert.match(html, /liveOnly:true/);
+  assert.match(html, /searchPublicStores\(corrected, \{ fetcher, serverProxy: !packagedAndroid/);
+  assert.match(html, /searchMercadoLibre\(corrected, activeRequest\.signal\)/);
+  assert.match(html, /sortLivePrice\(rankShoppingProducts/);
+  assert.doesNotMatch(html, /Las referencias guardadas siguen disponibles/);
+});
+
+test("service worker never caches API responses or live price queries", async () => {
+  const sw = await read("../sw.js");
+  assert.match(sw, /url\.pathname\.startsWith\("\/api\/"\)/);
+  assert.match(sw, /fetch\(request,\{cache:"no-store"\}\)/);
+  assert.match(sw, /ecocompra-web-live-v0\.19\.0/);
+});
+
+test("store search adapter is live-only, no-store and has no D1 dependency", async () => {
+  const stores = await read("../functions/api/search-stores.js");
+  assert.match(stores, /"cache-control": "private, no-store, max-age=0"/);
+  assert.match(stores, /wong/);
+  assert.match(stores, /Promise\.all\(STORES\.map/);
+  assert.doesNotMatch(stores, /ECOCOMPRA_DB|D1Database/);
+});

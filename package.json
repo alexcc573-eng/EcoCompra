@@ -11,7 +11,8 @@
     "test:marketplace": "node --test scripts/marketplace-search.test.mjs",
     "test:web-search": "node --test scripts/web-search.test.mjs",
     "test:status": "node --test scripts/status.test.mjs",
-    "test": "npm run validate && npm run test:photo && npm run test:ecoai && npm run test:stores && npm run test:marketplace && npm run test:web-search && npm run test:status",
-    "smoke:live": "node scripts/live-source-smoke.mjs"
+    "test": "npm run validate && npm run test:photo && npm run test:ecoai && npm run test:stores && npm run test:marketplace && npm run test:web-search && npm run test:status && npm run test:web-live-search",
+    "smoke:live": "node scripts/live-source-smoke.mjs",
+    "test:web-live-search": "node --test scripts/web-live-search.test.mjs"
   }
 }

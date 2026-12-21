@@ -36,6 +36,8 @@ jobs:
         run: npm run test:web-search
       - name: Test service readiness without D1
         run: npm run test:status
+      - name: Test web UI live-only behavior and no-cache API routing
+        run: npm run test:web-live-search
       - name: Smoke test real public commerce sources
         continue-on-error: true
         run: npm run smoke:live
