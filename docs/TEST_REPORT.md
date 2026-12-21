@@ -53,3 +53,8 @@ Se incorporaron pruebas automatizadas para:
 - Validar CORS, consulta inválida y rate limiting.
 
 Las pruebas con respuestas simuladas verifican el parser y los estados. No garantizan que DuckDuckGo permita todas las consultas en producción; el endpoint público debe comprobarse después del despliegue.
+
+
+## Diagnóstico Cloudflare — redirecciones de fetch
+
+La comprobación real del preview reveló que los seis catálogos devolvían `NETWORK_ERROR` desde Pages Functions, aunque respondían desde el runner de CI. La causa era `redirect: "error"`: con la compatibilidad vigente esa modalidad rechaza la solicitud antes de llegar al servidor remoto. Se cambió a `redirect: "follow"` en los cuatro módulos que realizan consultas salientes y se actualizaron las pruebas unitarias.
