@@ -1,3 +1,4 @@
+- Smoke test de preview aprobado: 48 fichas brutas de los seis catálogos y 10 resultados DuckDuckGo para «audifonos».
 - Corrección crítica: los proxies de Cloudflare ahora siguen redirecciones públicas; se eliminó el `TypeError` que impedía consultar las tiendas desde Pages Functions.
 ## 2026-12-21 — Búsqueda web alineada al APK 0.23.0
 
