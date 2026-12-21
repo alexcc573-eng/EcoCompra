@@ -1,3 +1,4 @@
+- Corrección crítica: los proxies de Cloudflare ahora siguen redirecciones públicas; se eliminó el `TypeError` que impedía consultar las tiendas desde Pages Functions.
 ## 2026-12-21 — Búsqueda web alineada al APK 0.23.0
 
 - Se añadió descubrimiento de productos con DuckDuckGo HTML, DuckDuckGo Lite y respaldo Bing.
