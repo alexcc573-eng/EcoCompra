@@ -1,3 +1,11 @@
+## 2026-12-21 — Búsqueda web alineada al APK 0.23.0
+
+- Se añadió descubrimiento de productos con DuckDuckGo HTML y respaldo DuckDuckGo Lite.
+- Se eliminó la dependencia obligatoria de una clave Brave para obtener resultados web generales.
+- Brave Search se mantiene como proveedor opcional.
+- Se muestran resultados web con título, dominio, descripción y enlace; no se inventan precios ni disponibilidad.
+- Se actualizó el estado de servicios, la interfaz de resultados y las pruebas automatizadas.
+
 # Changelog
 
 ## 2026-12-20 — EcoVision: reconocimiento mediante fotografía
