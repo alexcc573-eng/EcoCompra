@@ -88,12 +88,14 @@ export async function handleMarketplaceSearch(context, fetcher = fetch) {
   }
   const url = new URL(MERCADO_LIBRE_ENDPOINT);
   url.searchParams.set("q", query); url.searchParams.set("limit", "20"); url.searchParams.set("sort", "price_asc");
+  const token = typeof env.MELI_ACCESS_TOKEN === "string" ? env.MELI_ACCESS_TOKEN.trim() : "";
   let upstream;
   try {
-    upstream = await fetcher(url.href, { method: "GET", headers: { Accept: "application/json", "Accept-Language": "es-PE,es;q=0.9", "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36" }, redirect: "follow", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    upstream = await fetcher(url.href, { method: "GET", headers: { Accept: "application/json", "Accept-Language": "es-PE,es;q=0.9", ...(token ? { Authorization: "Bearer "+token } : {}) }, redirect: token ? "error" : "follow", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   } catch {
     return json({ ok: false, code: "MARKETPLACE_UNAVAILABLE", error: "No se pudo consultar Mercado Libre en este momento.", results: [] }, 502, access.origin);
   }
+  if ([401,403].includes(upstream.status)) return json({ok:false,code:"MARKETPLACE_AUTH_REQUIRED",error:"Mercado Libre requiere acceso autorizado. Puedes abrir la búsqueda directa.",results:[]},502,access.origin);
   if (!upstream.ok) return json({ ok: false, code: upstream.status === 429 ? "MARKETPLACE_RATE_LIMITED" : "MARKETPLACE_UPSTREAM_ERROR", error: upstream.status === 429 ? "Mercado Libre limitó temporalmente las consultas." : "Mercado Libre no respondió correctamente.", results: [] }, upstream.status === 429 ? 429 : 502, access.origin);
   let payload;
   try {

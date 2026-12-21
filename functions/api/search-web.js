@@ -847,6 +847,64 @@ function sortResults(results) {
   });
 }
 
+
+// Public storefront listings. Only accept product paths on the intended retailer.
+async function retailListings(query, fetcher) {
+  const term = encodeURIComponent(query);
+  const slug = encodeURIComponent(query.replace(/\s+/g, "-"));
+  const sources = [
+    ["Mercado Libre", "https://listado.mercadolibre.com.pe/"+slug, "mercadolibre.com.pe", /\/(?:p\/MPE|MPE-?)\d+/i],
+    ["Falabella", "https://www.falabella.com.pe/falabella-pe/search?Ntt="+term, "falabella.com.pe", /\/product\/\d+/i],
+    ["Ripley", "https://simple.ripley.com.pe/search/"+term, "ripley.com.pe", /(?:pmp\d+|\d{7,}p)(?:[-/]|$)/i],
+    ["Hiraoka", "https://hiraoka.com.pe/catalogsearch/result/?q="+term, "hiraoka.com.pe", /\/[^/]+\.html$/i]
+  ];
+  const groups = await Promise.allSettled(sources.map(async ([name, endpoint, domain, path]) => {
+    const response = await fetcher(endpoint, {headers:{Accept:"text/html","Accept-Language":"es-PE"},redirect:"manual",signal:AbortSignal.timeout(5500)});
+    if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) return [];
+    const reader = response.body.getReader(), decoder = new TextDecoder();
+    let html = "";
+    try {
+      while (html.length < 2000000) {
+        const part = await reader.read();
+        if (part.done) break;
+        html += decoder.decode(part.value,{stream:true});
+      }
+    } finally { await reader.cancel().catch(()=>{}); }
+    const rows = new Map(), now = new Date().toISOString();
+    function add(raw, title, product) {
+      if (!raw || !title || rows.size >= 24) return;
+      let url;
+      try { url = new URL(raw, endpoint); } catch { return; }
+      if (!safeHttpsUrl(url.href) || !(url.hostname===domain || url.hostname.endsWith("."+domain)) || !path.test(url.pathname)) return;
+      url.hash="";
+      if (rows.has(url.href)) return;
+      const item = productResult({url:url.href,title,product},now);
+      if (!item || !webTokens(query).some(t=>webTokens(item.title).includes(t))) return;
+      item.source=name;
+      rows.set(url.href,item);
+    }
+    function visit(value,depth=0) {
+      if (!value || typeof value!=="object" || depth>6) return;
+      if (Array.isArray(value)) { for (const v of value.slice(0,60)) visit(v,depth+1); return; }
+      if (isProductSchema(value)) {
+        const offer=offerCandidates(value)[0];
+        if (!/usedcondition|refurbishedcondition/i.test(String(offer?.itemCondition||""))) add(value.url || offer?.url || value["@id"],value.name,value);
+      }
+      for (const key of ["@graph","itemListElement","item","mainEntity"]) visit(value[key],depth+1);
+    }
+    for (const match of html.matchAll(/<script\b([^>]{0,800})>([\s\S]*?)<\/script>/gi)) {
+      if (attribute(match[1],"type")!=="application/ld+json") continue;
+      try { visit(JSON.parse(match[2])); } catch {}
+    }
+    for (const match of html.matchAll(/<a\b([^>]{1,2300})>([^<]{3,240})<\/a>/gi)) {
+      add(attribute(match[1],"href"),textFromHtml(match[2],180));
+    }
+    return [...rows.values()];
+  }));
+  const rows=mergeDiscoveryResults(groups.filter(g=>g.status==="fulfilled").map(g=>g.value),query);
+  return sortResults(rows.filter(item=>item.relevance>0 && (!/\d/.test(query)||hasExactModelTitleMatch(item,query)))).slice(0,MAX_RESULTS);
+}
+
 export async function handleWebProductSearch(context, fetcher = fetch) {
   const { request, env = {} } = context;
   const access = allowedOrigin(request, env);
@@ -870,6 +928,9 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     }, rate.unavailable ? 503 : 429, access.origin);
   }
 
+  if (new URL(request.url).searchParams.get("source") === "stores") {
+    return json({ok:true, configured:true, query, results:await retailListings(query,fetcher)},200,access.origin);
+  }
   const variants = webQueryVariants(query);
   const publicRows = [];
   const queriesUsed = [];
