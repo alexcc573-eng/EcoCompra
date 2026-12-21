@@ -11,7 +11,17 @@ const enabledEnv = () => ({
   BRAVE_SEARCH_API_KEY: "test-brave-key"
 });
 
-test("searches the broader web and extracts only explicit PEN prices without D1", async () => {
+const ddgHtml = `
+<div class="result results_links results_links_deep web-result">
+  <h2 class="result__title"><a class="result__a" href="https://www.falabella.com.pe/p/poco-x8">POCO X8 Pro Max 256GB</a></h2>
+  <a class="result__snippet">Encuentra el celular y revisa precio, vendedor y disponibilidad.</a>
+</div>
+<div class="result results_links results_links_deep web-result">
+  <h2 class="result__title"><a class="result__a" href="https://www.promart.pe/audifonos">Audífonos en Promart</a></h2>
+  <a class="result__snippet">Consulta modelos disponibles en la tienda.</a>
+</div>`;
+
+test("prefers Brave when configured and extracts only explicit PEN prices", async () => {
   let requested;
   const response = await handleWebProductSearch({
     request: request("https://ecocompra.test/api/search-web?q=POCO%20X8", {
@@ -50,6 +60,7 @@ test("searches the broader web and extracts only explicit PEN prices without D1"
   const payload = await response.json();
   assert.equal(response.status, 200);
   assert.equal(payload.ok, true);
+  assert.equal(payload.source, "Brave Search");
   assert.equal(payload.results.length, 2);
   assert.equal(payload.results[0].price, 1299);
   assert.equal(payload.results[0].currency, "PEN");
@@ -60,11 +71,71 @@ test("searches the broader web and extracts only explicit PEN prices without D1"
   assert.equal(requested.options.headers["X-Subscription-Token"], "test-brave-key");
 });
 
-test("returns a transparent not-configured response when Brave is not enabled", async () => {
+test("uses DuckDuckGo automatically when Brave is not configured", async () => {
+  let requested;
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=POCO%20X8")
+  }, async (url, options) => {
+    requested = { url, options };
+    return new Response(ddgHtml, { status: 200, headers: { "content-type": "text/html" } });
+  });
+
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.configured, true);
+  assert.equal(payload.source, "DuckDuckGo");
+  assert.equal(payload.fallbackUsed, true);
+  assert.equal(payload.results.length, 2);
+  assert.equal(payload.results[0].title, "POCO X8 Pro Max 256GB");
+  assert.equal(payload.results[0].host, "www.falabella.com.pe");
+  assert.equal(payload.results[0].price, null);
+  assert.equal(payload.results[0].currency, null);
+  assert.equal(requested.url, "https://html.duckduckgo.com/html/");
+  assert.equal(requested.options.method, "POST");
+  assert.match(requested.options.headers["Content-Type"], /application\/x-www-form-urlencoded/);
+  assert.match(requested.options.body, /q=POCO\+X8\+comprar\+precio\+Per%C3%BA/);
+});
+
+test("falls back to DuckDuckGo Lite when the HTML endpoint presents a bot challenge", async () => {
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=audifonos")
+  }, async (url) => {
+    if (url === "https://html.duckduckgo.com/html/") {
+      return new Response('<div class="anomaly-modal">Bots use DuckDuckGo too</div>', { status: 200 });
+    }
+    return new Response(`
+      <table>
+        <tr><td><a class="result-link" href="https://www.coolbox.pe/audifonos">Audífonos Coolbox</a></td></tr>
+        <tr><td class="result-snippet">Revisa modelos y precios en la tienda.</td></tr>
+      </table>`, { status: 200 });
+  });
+
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.source, "DuckDuckGo");
+  assert.equal(payload.providerBlocked, false);
+  assert.equal(payload.results.length, 1);
+  assert.equal(payload.results[0].title, "Audífonos Coolbox");
+  assert.equal(payload.results[0].description, "Revisa modelos y precios en la tienda.");
+});
+
+test("returns a transparent empty result when DuckDuckGo blocks both public endpoints", async () => {
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=audifonos")
+  }, async () => new Response("Forbidden", { status: 403 }));
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.providerBlocked, true);
+  assert.deepEqual(payload.results, []);
+});
+
+test("can disable broad discovery explicitly without calling a provider", async () => {
   let called = false;
   const response = await handleWebProductSearch({
     request: request("https://ecocompra.test/api/search-web?q=audifonos"),
-    env: {}
+    env: { WEB_SEARCH_ENABLED: "false" }
   }, async () => { called = true; });
   const payload = await response.json();
   assert.equal(response.status, 503);
@@ -88,7 +159,7 @@ test("honors an optional Cloudflare rate-limiter binding", async () => {
     request: request("https://ecocompra.test/api/search-web?q=audifonos", {
       "cf-connecting-ip": "203.0.113.10"
     }),
-    env: { ...enabledEnv(), WEB_SEARCH_LIMITER: { async limit({ key }) { assert.equal(key, "203.0.113.10"); return { success: false }; } } }
+    env: { WEB_SEARCH_LIMITER: { async limit({ key }) { assert.equal(key, "203.0.113.10"); return { success: false }; } } }
   }, async () => { called = true; });
   const payload = await response.json();
   assert.equal(response.status, 429);
@@ -117,7 +188,7 @@ test("allows Capacitor Android and answers its CORS preflight", async () => {
   assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), "https://appassets.androidplatform.net");
 });
 
-test("rejects invalid search queries before calling Brave", async () => {
+test("rejects invalid search queries before calling a provider", async () => {
   let called = false;
   const short = await handleWebProductSearch({
     request: request("https://ecocompra.test/api/search-web?q=a"),
