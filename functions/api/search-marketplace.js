@@ -90,7 +90,7 @@ export async function handleMarketplaceSearch(context, fetcher = fetch) {
   url.searchParams.set("q", query); url.searchParams.set("limit", "20"); url.searchParams.set("sort", "price_asc");
   let upstream;
   try {
-    upstream = await fetcher(url.href, { method: "GET", headers: { Accept: "application/json", "Accept-Language": "es-PE,es;q=0.9", "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36" }, redirect: "error", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    upstream = await fetcher(url.href, { method: "GET", headers: { Accept: "application/json", "Accept-Language": "es-PE,es;q=0.9", "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36" }, redirect: "follow", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   } catch {
     return json({ ok: false, code: "MARKETPLACE_UNAVAILABLE", error: "No se pudo consultar Mercado Libre en este momento.", results: [] }, 502, access.origin);
   }
