@@ -222,6 +222,28 @@ test("enriches a matching Falabella product page with its published PEN price an
   assert.equal(product.image, "https://media.falabella.com.pe/poco-x8.jpg");
 });
 
+test("extracts an explicitly displayed PEN price from a live retailer product page without JSON-LD", async () => {
+  const productUrl = "https://www.falabella.com.pe/falabella-pe/product/153550184/poco-x8-pro-max-negro-12-gb-512-gb/153550185";
+  const searchHtml = '<li class="result"><h2><a class="result__a" href="' + productUrl + '">POCO X8 Pro Max Negro 12 GB + 512 GB en Falabella</a></h2><a class="result__snippet">Vendido por Xiaomi tienda oficial.</a></li>';
+  const productPage = '<html><head><title>POCO X8 Pro Max Negro 12 GB + 512 GB | Falabella</title></head><body>' +
+    '<h1>POCO X8 Pro Max Negro 12 GB + 512 GB</h1><p>Vendido por Xiaomi tienda oficial</p>' +
+    '<div>1. S/ 2,199</div><div>2. S/ 2,299</div><div>3. S/ 2,999</div></body></html>';
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=POCO%20X8%20Pro%20Max")
+  }, async url => {
+    if (url.startsWith("https://html.duckduckgo.com/html/")) return new Response(searchHtml, { status: 200 });
+    if (url.startsWith("https://www.bing.com/search")) return new Response("<html></html>", { status: 200 });
+    if (url.startsWith(productUrl)) return new Response(productPage, { status: 200 });
+    return new Response("<html></html>", { status: 200 });
+  });
+  const payload = await response.json();
+  const product = payload.results.find(item => item.url.startsWith(productUrl));
+  assert.equal(Boolean(product), true);
+  assert.equal(product.price, 2199);
+  assert.equal(product.currency, "PEN");
+  assert.equal(product.priceSource, "visible_product_page");
+  assert.equal(product.enrichedFromPage, true);
+});
 test("keeps the original search title when a retailer page has no readable product metadata", async () => {
   const productUrl = "https://www.falabella.com.pe/falabella-pe/product/153550184/poco-x8-pro-max";
   const searchHtml = '<div class="result"><h2><a class="result__a" href="' + productUrl + '">POCO X8 Pro Max en Falabella</a></h2><a class="result__snippet">Publicación disponible.</a></div>';
