@@ -19,7 +19,7 @@ test("service worker never caches API responses or live price queries", async ()
   const sw = await read("../sw.js");
   assert.match(sw, /url\.pathname\.startsWith\("\/api\/"\)/);
   assert.match(sw, /fetch\(request,\{cache:"no-store"\}\)/);
-  assert.match(sw, /ecocompra-web-live-v0\.19\.0/);
+  assert.match(sw, /ecocompra-web-live-v0.20.0/);
 });
 
 test("store search adapter is live-only, no-store and has no D1 dependency", async () => {
