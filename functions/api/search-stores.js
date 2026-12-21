@@ -130,8 +130,7 @@ function searchQueryVariants(raw) {
   const numericIndex = coreWords.findIndex(word => /\d/.test(normalizeWord(word)));
   if (numericIndex >= 0) {
     const beforeNumber = coreWords.slice(0, numericIndex);
-    const modelStart = Math.max(0, numericIndex - 1);
-    const modelSuffix = coreWords.slice(modelStart);
+    const modelSuffix = coreWords.slice(numericIndex);
     const brandModel = [...beforeNumber.slice(0, 1), coreWords[numericIndex]];
     if (brandModel.length > 1) add(brandModel.join(" "));
     if (modelSuffix.length > 1) add(modelSuffix.join(" "));
