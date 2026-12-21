@@ -1,3 +1,13 @@
+## 2026-12-21 — Mejora de cobertura de búsqueda comercial
+
+- Se aumentó el límite de resultados de los catálogos directos a 24 por consulta y hasta 48 fichas deduplicadas por tienda al usar variantes.
+- Se añadieron variantes concisas y sinónimos para ampliar consultas con pocos resultados.
+- Se conservaron fichas sin precio publicado, mostrándolas sin cotización.
+- Se mejoró el ranking para aceptar coincidencias parciales de marca y características, sin relajar la coincidencia de números/modelos ni la exclusión de accesorios.
+- Se agregan DuckDuckGo, Bing y Brave opcional en un solo panel de descubrimiento web, con hasta 24 resultados y fuente identificada.
+- Se aumentó la visualización inicial a 18 resultados y la carga progresiva en bloques de 18.
+- Validación: 47 pruebas aprobadas y smoke test de preview aprobado (121 fichas de catálogos y 20 resultados web para «audifonos»).
+
 - Smoke test de preview aprobado: 48 fichas brutas de los seis catálogos y 10 resultados DuckDuckGo para «audifonos».
 - Corrección crítica: los proxies de Cloudflare ahora siguen redirecciones públicas; se eliminó el `TypeError` que impedía consultar las tiendas desde Pages Functions.
 ## 2026-12-21 — Búsqueda web alineada al APK 0.23.0
