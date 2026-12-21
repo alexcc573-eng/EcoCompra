@@ -3570,7 +3570,12 @@ const shoppingAliases = Object.fromEntries([
   ["refrigeradora","refrigeradoras","refrigerador","nevera","heladera"],
   ["lavadora","lavadoras","lavarropas"],["inalambrico","inalambrica","inalambricos","inalambricas","wireless","bluetooth"],
   ["negro","negra","black"],["gris","gray","grey"],["plata","plateado","silver"],
-  ["microfono","mic","microfonos"],["plus","+"]
+  ["microfono","mic","microfonos"],["plus","+"],
+  ["mouse","raton"],["teclado","keyboard"],["monitor","pantalla"],
+  ["impresora","printer"],["cafetera","coffee maker"],["colchon","colchones"],
+  ["zapatilla","zapatillas","sneaker","sneakers"],["mochila","backpack"],
+  ["perfume","fragancia","fragancias"],["champu","shampoo"],["panal","panales"],
+  ["juguete","juguetes"]
 ].flatMap(group=>group.map(word=>[word,group[0]])));
 
 function shoppingRequest(raw) {
@@ -3592,10 +3597,16 @@ function productOfferSignal(p,cap,exclusive) {
   return {valid:cap===null || (exclusive?price<cap:price<=cap),price,depth:new Set(pool.map(o=>o.merchant)).size,live:timely.length>0};
 }
 const genericCategoryTerms = new Set([
-  "audifono", "celular", "telefono", "smartphone", "laptop", "notebook", "computadora",
-  "tablet", "refrigeradora", "refrigerador", "nevera", "lavadora", "lavarropas",
-  "televisor", "television", "tv", "parlante", "altavoz", "freidora", "licuadora",
-  "microondas", "zapatilla", "zapatillas", "auricular", "auriculares", "headset"
+  "audifono", "audifonos", "auricular", "auriculares", "headset", "headphones",
+  "celular", "celulares", "telefono", "telefonos", "smartphone", "smartphones", "movil", "moviles",
+  "laptop", "laptops", "notebook", "notebooks", "computadora", "computadoras", "pc",
+  "tablet", "tablets", "refrigeradora", "refrigeradoras", "refrigerador", "nevera",
+  "lavadora", "lavadoras", "lavarropas", "televisor", "televisores", "television", "televisiones", "tv",
+  "parlante", "parlantes", "altavoz", "altavoces", "freidora", "licuadora", "microondas",
+  "zapatilla", "zapatillas", "monitor", "monitores", "mouse", "raton", "teclado", "teclados",
+  "impresora", "impresoras", "cafetera", "cafeteras", "colchon", "colchones", "silla", "sillas",
+  "escritorio", "escritorios", "mochila", "mochilas", "perfume", "perfumes", "crema", "cremas",
+  "shampoo", "champu", "pañal", "panales", "juguete", "juguetes", "cocina", "horno"
 ]);
 
 function rankShoppingProducts(query, products, { requireMatch = false } = {}) {
@@ -3805,7 +3816,12 @@ function groupShoppingOffers(offers) {
   const byAmount = (first, second) => first.amount - second.amount;
   const current = offers.filter((offer) => price(offer) && offer.source === "store_api");
   const matching = current.filter((offer) => offer.availability === "available").sort(byAmount);
-  const stockUnknown = current.filter((offer) => offer.availability !== "available").sort(byAmount);
+  const external = offers.filter((offer) => price(offer) &&
+    ["web_product_page", "web_search_product"].includes(offer.source));
+  const stockUnknown = [
+    ...current.filter((offer) => offer.availability !== "available"),
+    ...external
+  ].sort(byAmount);
   const saved = offers.filter((offer) => price(offer) && offer.source === "public_snapshot").sort(byAmount);
   return { matching, stockUnknown, saved, lowest: matching[0] || null };
 }
@@ -9386,6 +9402,8 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       link(merchant.url, merchant.name, "web-marketplace-link")
     ).join("");
     const items = (Array.isArray(payload?.results) ? [...payload.results] : []).sort((a, b) => {
+      const relevance = (b?.relevance || 0) - (a?.relevance || 0);
+      if (relevance) return relevance;
       const left = a?.currency === "PEN" && Number.isFinite(a?.price) && a.price > 0 ? a.price : Infinity;
       const right = b?.currency === "PEN" && Number.isFinite(b?.price) && b.price > 0 ? b.price : Infinity;
       return left - right;
@@ -9393,30 +9411,83 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     if (items.length) {
       grid.innerHTML = items.map(item => {
         const price = item.currency === "PEN" && Number.isFinite(item.price) && item.price > 0
-          ? '<strong class="web-result-price">' + esc(money.format(item.price)) + '</strong>'
+          ? '<strong class="web-result-price">' + esc(money.format(item.price)) + '</strong><small class="web-result-meta">Precio publicado en la página consultada; confirma antes de comprar.</small>'
           : '<span class="web-result-meta">Precio no disponible en datos estructurados</span>';
-        const type = item.productStructuredData ? "Ficha de producto detectada" : item.source ? "Resultado web de " + item.source : "Página de comercio encontrada";
+        const type = item.enrichedFromPage ? "Ficha de producto consultada"
+          : item.productStructuredData ? "Ficha de producto detectada"
+            : item.source ? "Resultado web de " + item.source : "Página de comercio encontrada";
         const availability = item.availability === "available" ? "Disponibilidad indicada en la página"
           : item.availability === "out_of_stock" ? "La página indica agotado" : "Stock por confirmar";
+        const image = item.image
+          ? '<img class="web-result-image" src="' + esc(item.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+          : "";
         return '<article class="web-result-card">' +
           '<p class="web-result-source">' + esc(item.host || "Web") + '</p>' +
+          image +
           link(item.url, item.title || "Abrir resultado", "web-result-title") +
           (item.description ? '<p class="web-result-description">' + esc(item.description) + '</p>' : '') +
           price +
           '<small class="web-result-meta">' + esc(type) + ' · ' + esc(availability) + '</small>' +
-          '<small class="web-result-meta">Encontrado ' + esc(displayDate(item.fetchedAt)) + ' · confirma en la tienda</small>' +
+          '<small class="web-result-meta">Consultado ' + esc(displayDate(item.pageCheckedAt || item.fetchedAt)) + ' · confirma en la tienda</small>' +
           '</article>';
       }).join("");
     } else {
       const message = payload?.pending ? "Buscando publicaciones fuera del catálogo local…"
         : payload?.rateLimited ? "La búsqueda ampliada alcanzó su límite temporal. Puedes seguir consultando las tiendas conectadas."
         : payload?.providerBlocked ? "Los buscadores limitaron temporalmente la consulta. Inténtalo de nuevo o abre los comercios disponibles."
-        : payload?.direct ? "En Android, las tiendas sin catálogo público aparecen como accesos directos; abre cada comercio para confirmar su precio vigente."
+        : payload?.direct ? "En Android, las tiendas sin catálogo público aparecen como accesos directos; abre cada comercio para confirmar su precio."
         : payload?.configured === false ? "La búsqueda web ampliada está desactivada en el servidor. Mientras tanto, puedes abrir estos comercios."
         : "No se encontraron páginas de producto adicionales en esta consulta. Prueba con la marca y el modelo exactos.";
       grid.innerHTML = '<p class="web-discovery-empty">' + esc(message) + '</p>';
     }
     panel.hidden = false;
+  }
+
+  function webDiscoveryProducts(payload, query) {
+    const inferred = inferShoppingCategory(query);
+    return (Array.isArray(payload?.results) ? payload.results : [])
+      .filter(item => item && (item.productStructuredData || item.enrichedFromPage))
+      .map(item => {
+        const host = String(item.host || "Tienda en línea").replace(/^www\./, "");
+        const merchant = /falabella\.com\.pe$/i.test(host) ? "Falabella"
+          : /mi\.com$|xiaomi\.com$/i.test(host) ? "Xiaomi"
+            : /mercadolibre\.com\.pe$/i.test(host) ? "Mercado Libre"
+              : /ripley\.com\.pe$/i.test(host) ? "Ripley"
+                : /hiraoka\.com\.pe$/i.test(host) ? "Hiraoka" : host;
+        const offer = item.currency === "PEN" && Number.isFinite(item.price) && item.price > 0
+          ? {
+            merchant,
+            seller: merchant,
+            amount: item.price,
+            currency: "PEN",
+            url: item.url,
+            availability: "unknown",
+            shipping: null,
+            observedAt: item.pageCheckedAt || item.fetchedAt || new Date().toISOString(),
+            source: item.enrichedFromPage ? "web_product_page" : "web_search_product",
+            note: "Precio extraído de datos estructurados o metadatos de la página; stock, vendedor final y envío por confirmar."
+          }
+          : null;
+        const identity = (host + new URL(item.url).pathname).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 100);
+        return {
+          id: "web-" + identity,
+          name: item.title || "Producto publicado en " + merchant,
+          brand: item.brand || "",
+          model: item.model || "",
+          category: item.category || inferred?.label || "Producto en línea",
+          source: "web_discovery",
+          detailsUrl: item.url,
+          sourceUrl: item.url,
+          identity: "model",
+          specs: [],
+          materials: [],
+          images: item.image ? [item.image] : [],
+          impact: null,
+          identifiers: { gtin: [], model: item.model ? [item.model] : [] },
+          offers: [],
+          offer
+        };
+      });
   }
 
   function merchantLabel(offer) {
@@ -9641,7 +9712,9 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
   function sortLivePrice(products) {
     const price = product => {
       const offers = groupShoppingOffers(datedOffers(product.offers));
-      return offers.lowest?.amount ?? Infinity;
+      return offers.lowest?.amount ??
+        offers.stockUnknown.find(offer => ["web_product_page", "web_search_product"].includes(offer.source))?.amount ??
+        offers.stockUnknown[0]?.amount ?? Infinity;
     };
     return [...products].sort((a, b) => price(a) - price(b));
   }
@@ -9689,9 +9762,21 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     status.textContent = packagedAndroid ? "Buscando en internet desde este teléfono: "+PUBLIC_STORES.map(store=>store.name).join(", ")+" y Mercado Libre…" : "Consultando "+PUBLIC_STORES.map(store=>store.name).join(", ")+"…";
     try {
       const partial=new Map();
+      let liveCommerceResults=[];
+      let webProducts=[];
+      const refreshLiveResults = (loading=false) => {
+        const combined = combineShoppingResults(matches, [...liveCommerceResults, ...webProducts]);
+        const ranked = sortLivePrice(rankShoppingProducts(corrected, combined, { requireMatch: true }));
+        results = new Map(ranked.map(product => [product.id, product]));
+        renderProducts({ loading });
+        return ranked;
+      };
       renderWebDiscovery({ pending: true, results: [] }, corrected);
       fetchWebDiscovery(corrected, activeRequest.signal).then(payload => {
-        if (turn === generation) renderWebDiscovery(payload, corrected);
+        if (turn !== generation) return;
+        renderWebDiscovery(payload, corrected);
+        webProducts = webDiscoveryProducts(payload, corrected);
+        refreshLiveResults(true);
       }).catch(() => {
         if (turn === generation) renderWebDiscovery({ configured: true, results: [] }, corrected);
       });
@@ -9702,9 +9787,8 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
           if(turn!==generation)return;
           partial.set(id,rows);
           if(rows.length){
-            const received=PUBLIC_STORES.flatMap(store=>partial.get(store.id)||[]);
-            const ranked=sortLivePrice(rankShoppingProducts(corrected,combineShoppingResults(matches,received),{requireMatch:true}));
-            results=new Map(ranked.map(p=>[p.id,p])); renderProducts({loading:true});
+            liveCommerceResults=PUBLIC_STORES.flatMap(store=>partial.get(store.id)||[]);
+            refreshLiveResults(true);
           }
           status.textContent=partial.size+" de "+PUBLIC_STORES.length+" tiendas respondieron. Buscando más ofertas…";
         }
@@ -9712,9 +9796,8 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         searchMercadoLibre(corrected, activeRequest.signal)
       ]);
       if (turn !== generation) return;
-      const combined = combineShoppingResults(matches, [...response.results, ...marketplace.results]);
-      const ranked = sortLivePrice(rankShoppingProducts(corrected, combined,{requireMatch:true}));
-      results = new Map(ranked.map((product) => [product.id, product]));
+      liveCommerceResults = [...response.results, ...marketplace.results];
+      const ranked = refreshLiveResults(false);
       media.updateSearch(corrected, ranked);
       devices.updateCommercial(ranked);
       buyer.track(ranked);
