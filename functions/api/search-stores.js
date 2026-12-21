@@ -160,18 +160,19 @@ async function queryStoreExpanded(store, query, fetcher) {
   for (const product of primary) merged.set(productDedupeKey(product, store), product);
   const queriesUsed = [variants[0] || query];
   if (merged.size < QUERY_EXPANSION_THRESHOLD) {
-    const alternatives = variants.slice(1);
-    const responses = await Promise.allSettled(alternatives.map(variant => queryStore(store, variant, fetcher)));
-    for (let index = 0; index < responses.length; index++) {
-      const response = responses[index];
-      queriesUsed.push(alternatives[index]);
-      if (response.status !== "fulfilled") continue;
-      for (const product of response.value) {
-        const key = productDedupeKey(product, store);
-        if (!merged.has(key)) merged.set(key, product);
-        if (merged.size >= MAX_PRODUCTS_PER_STORE) break;
+    for (const variant of variants.slice(1)) {
+      queriesUsed.push(variant);
+      try {
+        const rows = await queryStore(store, variant, fetcher);
+        for (const product of rows) {
+          const key = productDedupeKey(product, store);
+          if (!merged.has(key)) merged.set(key, product);
+          if (merged.size >= MAX_PRODUCTS_PER_STORE) break;
+        }
+      } catch {
+        // Keep results from the primary query and continue with the next safe variant.
       }
-      if (merged.size >= MAX_PRODUCTS_PER_STORE) break;
+      if (merged.size >= QUERY_EXPANSION_THRESHOLD || merged.size >= MAX_PRODUCTS_PER_STORE) break;
     }
   }
   return { products: [...merged.values()].slice(0, MAX_PRODUCTS_PER_STORE), queriesUsed };
