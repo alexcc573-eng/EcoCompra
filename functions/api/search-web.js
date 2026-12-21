@@ -449,7 +449,18 @@ async function enrichRetailProductPages(results, query, fetcher) {
     } catch { return false; }
   }).sort((a, b) => {
     const productPath = item => /\/product\/|\/p\//i.test(new URL(item.url).pathname) ? 1 : 0;
-    return productPath(b) - productPath(a) || (b.relevance || 0) - (a.relevance || 0);
+    const xiaomiFamily = webTokens(query).some(token => ["poco", "xiaomi", "redmi"].includes(token));
+    const hostPriority = item => {
+      const host = new URL(item.url).hostname;
+      const priority = xiaomiFamily
+        ? ["mi.com", "falabella.com.pe", "mercadolibre.com.pe", "ripley.com.pe", "hiraoka.com.pe"]
+        : ["falabella.com.pe", "mercadolibre.com.pe", "ripley.com.pe", "hiraoka.com.pe"];
+      const index = priority.findIndex(domain => host === domain || host.endsWith("." + domain));
+      return index < 0 ? priority.length : index;
+    };
+    return productPath(b) - productPath(a) ||
+      hostPriority(a) - hostPriority(b) ||
+      (b.relevance || 0) - (a.relevance || 0);
   }).slice(0, 6);
   const enriched = await Promise.all(candidates.map(async item => {
     try {
