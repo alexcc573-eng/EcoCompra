@@ -131,7 +131,7 @@ La cobertura externa depende de la indexación, las páginas públicas y los lí
 
 
 ### Última verificación de preview — POCO X8 Pro Max
-- Búsqueda web: 7 coincidencias exactas, distribuidas entre Xiaomi, Ripley, Falabella y Mercado Libre.
+- Búsqueda web: 6 coincidencias exactas, distribuidas entre Xiaomi, Ripley, Falabella y Mercado Libre.
 - Una página de producto devolvió metadatos suficientes para enriquecer su ficha.
 - Ninguna de las páginas consultadas expuso un precio PEN extraíble en esa ejecución; EcoCompra no inventó importes.
 - Se comprobó que el endpoint puede responder con cero resultados si los buscadores limitan temporalmente la consulta.
