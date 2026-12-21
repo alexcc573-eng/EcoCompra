@@ -1,3 +1,13 @@
+## 2026-12-21 — Filtro exacto y fichas web en cuadrícula
+
+- Se añadieron búsquedas dirigidas a Xiaomi oficial, Falabella, Mercado Libre, Ripley y Hiraoka cuando se consulta un modelo numérico.
+- Se reconoce el modelo en el título o URL de páginas comerciales confiables.
+- Las fichas exactas pueden aparecer en la cuadrícula aunque no tengan precio/metadatos; se muestran sin cotización.
+- Las búsquedas genéricas puntúan sinónimos de categorías para ampliar resultados.
+- Se extraen precios S/ y vendedor desde páginas consultadas cuando se publican explícitamente.
+- Validación: 55 pruebas aprobadas, 0 fallidas; preview con 121 fichas brutas en seis catálogos para «audifonos».
+- El descubrimiento web puede variar por bloqueos temporales de terceros; una ejecución encontró 7 coincidencias POCO exactas y la última fue limitada.
+
 ## 2026-12-21 — Búsqueda por modelo y enriquecimiento de productos web
 
 - Se añadieron variantes por marca + código y modelo sin marca; ejemplo: «POCO X8 Pro Max» también consulta «POCO X8» y «X8 Pro Max».
