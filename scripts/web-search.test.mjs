@@ -183,7 +183,7 @@ test("expands natural-language product queries into concise and synonymous searc
   });
   const payload = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(payload.queriesUsed.length, 4);
+  assert.equal(payload.queriesUsed.length, 8);
   assert.equal(queries.some(value => value.includes("laptop Lenovo ThinkPad E14")), true);
   assert.equal(queries.some(value => value.includes("notebook Lenovo ThinkPad E14")), true);
   assert.equal(queries.some(value => value.includes("Lenovo E14")), true);
