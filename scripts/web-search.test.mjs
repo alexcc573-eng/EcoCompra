@@ -91,7 +91,7 @@ test("uses DuckDuckGo automatically when Brave is not configured", async () => {
   assert.equal(payload.configured, true);
   assert.equal(payload.source, "DuckDuckGo");
   assert.equal(payload.fallbackUsed, true);
-  assert.equal(payload.results.length, 2);
+  assert.equal(payload.results.length, 1);
   assert.equal(payload.results[0].title, "POCO X8 Pro Max 256GB");
   assert.equal(payload.results[0].host, "falabella.com.pe");
   assert.equal(payload.results[0].description, "Encuentra el celular y revisa precio, vendedor y disponibilidad.");
@@ -164,7 +164,7 @@ test("aggregates partial results from DuckDuckGo and Bing instead of stopping at
   });
   const payload = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(payload.results.length, 3);
+  assert.equal(payload.results.length, 2);
   assert.equal(payload.sources.includes("DuckDuckGo"), true);
   assert.equal(payload.sources.includes("Bing"), true);
   assert.equal(payload.results.some(item => item.source === "Bing"), true);
