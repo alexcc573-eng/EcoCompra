@@ -24,6 +24,8 @@ test("web product discovery enriches and integrates matching retailer pages into
   assert.match(html, /relevance = \(b\?\.relevance \|\| 0\) - \(a\?\.relevance \|\| 0\)/);
   assert.match(html, /web-result-image/);
   assert.match(html, /\["web_product_page", "web_search_product"\]/);
+  assert.match(html, /Xiaomi Oficial Perú/);
+  assert.match(html, /https:\/\/www\.mi\.com\/pe\/product-list\/phone\//);
 });
 
 test("service worker never caches API responses or live price queries", async () => {
