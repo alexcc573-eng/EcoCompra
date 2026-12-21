@@ -1,4 +1,4 @@
-name: EcoCompra validation
+name: EcoCompra web validation
 
 on:
   push:
@@ -22,13 +22,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Validate existing application and public site
+      - name: Validate application and public landing page
         run: npm run validate
-      - name: Test EcoVision photo-recognition API
+      - name: Test EcoVision recognition API
         run: npm run test:photo
-      - name: Test server-side product search
+      - name: Test ECOAI agent and live-search tools
+        run: npm run test:ecoai
+      - name: Test six live store catalog adapters
         run: npm run test:stores
-      - name: Test broader web product discovery
+      - name: Test Mercado Libre public API adapter
+        run: npm run test:marketplace
+      - name: Test broad web discovery without D1
         run: npm run test:web-search
-      - name: Test service readiness endpoint
+      - name: Test service readiness without D1
         run: npm run test:status
+      - name: Test web UI live-only behavior and no-cache API routing
+        run: npm run test:web-live-search
+      - name: Smoke test real public commerce sources
+        continue-on-error: true
+        run: npm run smoke:live

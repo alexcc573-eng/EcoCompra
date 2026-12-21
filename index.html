@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es-PE">
 <head>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https://www.oechsle.pe https://oechsle.vtexassets.com https://oechsle.vteximg.com.br https://www.coolbox.pe https://coolboxpe.vtexassets.com https://coolbox.vtexassets.com https://coolbox.vteximg.com.br https://www.metro.pe https://metro.vtexassets.com https://metro.vteximg.com.br https://www.promart.pe https://promart.vtexassets.com https://promart.vteximg.com.br https://www.plazavea.com.pe https://plazavea.vtexassets.com https://plazavea.vteximg.com.br https://thumb.wikimedia.org https://upload.wikimedia.org; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://www.wikidata.org https://commons.wikimedia.org https://es.wikipedia.org https://en.wikipedia.org https://www.promart.pe https://www.plazavea.com.pe https://www.oechsle.pe https://www.coolbox.pe https://www.metro.pe; form-action 'none'; base-uri 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: https://www.oechsle.pe https://oechsle.vtexassets.com https://oechsle.vteximg.com.br https://www.coolbox.pe https://coolboxpe.vtexassets.com https://coolbox.vtexassets.com https://coolbox.vteximg.com.br https://www.metro.pe https://metro.vtexassets.com https://metro.vteximg.com.br https://wong.vtexassets.com https://wong.vteximg.com.br https://http2.mlstatic.com https://www.promart.pe https://promart.vtexassets.com https://promart.vteximg.com.br https://www.plazavea.com.pe https://plazavea.vtexassets.com https://plazavea.vteximg.com.br https://thumb.wikimedia.org https://upload.wikimedia.org; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://www.wikidata.org https://commons.wikimedia.org https://es.wikipedia.org https://en.wikipedia.org https://world.openfoodfacts.org https://world.openbeautyfacts.org https://world.openpetfoodfacts.org https://world.openproductsfacts.org https://www.promart.pe https://www.plazavea.com.pe https://www.oechsle.pe https://www.coolbox.pe https://www.metro.pe https://www.wong.pe https://api.mercadolibre.com; form-action 'none'; base-uri 'none'; manifest-src 'self'; worker-src 'self'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102219">
@@ -1438,21 +1438,21 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
 }
 
 
-.web-discovery{margin:1.5rem 0 0;padding:1.25rem;border:1px solid var(--line,#dce8e1);border-radius:1.25rem;background:var(--surface,#fff)}
+.web-discovery{margin:1.5rem 0 0;padding:1.25rem;border:1px solid var(--line);border-radius:1.25rem;background:#fff}
 .web-discovery-heading h3{margin:.15rem 0 .4rem;font-size:1.2rem}
-.web-discovery-heading p:not(.eyebrow),.web-discovery-note{color:var(--muted,#64756b);font-size:.9rem;line-height:1.55}
+.web-discovery-heading p:not(.eyebrow),.web-discovery-note{color:var(--muted);font-size:.9rem;line-height:1.55}
 .web-discovery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin-top:1rem}
-.web-result-card{min-width:0;padding:1rem;border:1px solid var(--line,#dce8e1);border-radius:1rem;background:#fff}
-.web-result-source{margin:0 0 .45rem;color:var(--muted,#64756b);font-size:.75rem;font-weight:700;overflow-wrap:anywhere}
-.web-result-title{display:inline-block;color:var(--ink,#17372b);font-weight:750;line-height:1.4;text-decoration:none}
+.web-result-card{min-width:0;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:#fff}
+.web-result-source{margin:0 0 .45rem;color:var(--muted);font-size:.75rem;font-weight:700;overflow-wrap:anywhere}
+.web-result-title{display:inline-block;color:var(--green-950);font-weight:750;line-height:1.4;text-decoration:none;overflow-wrap:anywhere}
 .web-result-title:hover{text-decoration:underline}
-.web-result-description{margin:.55rem 0;color:var(--muted,#64756b);font-size:.85rem;line-height:1.45}
-.web-result-price{display:block;margin-top:.65rem;font-size:1.05rem;color:var(--ink,#17372b)}
-.web-result-meta{display:block;margin-top:.35rem;color:var(--muted,#64756b);font-size:.74rem;line-height:1.45}
+.web-result-description{margin:.55rem 0;color:var(--muted);font-size:.85rem;line-height:1.45}
+.web-result-price{display:block;margin-top:.65rem;font-size:1.05rem;color:var(--green-950)}
+.web-result-meta{display:block;margin-top:.35rem;color:var(--muted);font-size:.74rem;line-height:1.45}
 .web-marketplaces{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1rem}
-.web-marketplace-link{display:inline-flex;align-items:center;min-height:36px;padding:.45rem .75rem;border:1px solid var(--line,#dce8e1);border-radius:999px;color:var(--ink,#17372b);font-size:.82rem;font-weight:650;text-decoration:none;background:#f7faf8}
-.web-marketplace-link:hover{border-color:var(--brand,#287657);background:#eef7f1}
-.web-discovery-empty{grid-column:1/-1;margin:.25rem 0;color:var(--muted,#64756b);font-size:.9rem;line-height:1.5}
+.web-marketplace-link{display:inline-flex;align-items:center;min-height:36px;padding:.45rem .75rem;border:1px solid var(--line);border-radius:999px;color:var(--green-950);font-size:.82rem;font-weight:650;text-decoration:none;background:var(--green-50)}
+.web-marketplace-link:hover{border-color:var(--green-700);background:var(--green-100)}
+.web-discovery-empty{grid-column:1/-1;margin:.25rem 0;color:var(--muted);font-size:.9rem;line-height:1.5}
 @media(max-width:600px){.web-discovery{padding:1rem}.web-discovery-grid{grid-template-columns:1fr}}
 
 </style>
@@ -1544,10 +1544,13 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
     <p class="live-status" id="shop-feedback" aria-live="polite"></p>
     <div class="product-grid shop-grid" id="shop-grid"></div><button class="secondary-button buyer-more" id="buyer-more" type="button" hidden>Mostrar más productos</button>
         <section class="web-discovery" id="shop-web-results" aria-labelledby="shop-web-title" hidden>
-          <div class="web-discovery-heading"><div><p class="eyebrow">Búsqueda ampliada</p><h3 id="shop-web-title">También encontramos en otras tiendas y en la web</h3><p>Resultados externos para descubrir publicaciones fuera del catálogo local y de las tiendas conectadas.</p></div></div>
+          <div class="web-discovery-heading">
+            <div><p class="eyebrow">Búsqueda ampliada</p><h3 id="shop-web-title">También encontramos en otras tiendas y en la web</h3>
+            <p>Resultados externos para descubrir publicaciones fuera de las cinco tiendas conectadas.</p></div>
+          </div>
           <div class="web-discovery-grid" id="shop-web-results-grid"></div>
           <div class="web-marketplaces" id="shop-web-marketplaces" aria-label="Buscar también en otros comercios"></div>
-          <p class="web-discovery-note">Los resultados web pueden tener precios indexados o desactualizados. Confirma precio, vendedor, stock, envío e impuestos en la página de origen.</p>
+          <p class="web-discovery-note">Los precios indexados pueden estar desactualizados. Confirma precio, vendedor, stock, envío e impuestos en la página de origen.</p>
         </section>
         <div id="shop-alternatives" class="model-alternatives" hidden></div>
         <div class="commerce-actions search-media" id="search-media" hidden>
@@ -1652,7 +1655,7 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
     <section class="view workspace-view shell" id="view-scan" data-view="scan" hidden>
       <header class="workspace-hero">
         <div><p class="eyebrow">EcoVision · reconocimiento visual</p><h1>Fotografía lo que quieres comprar.</h1><p>Identifica productos por su apariencia, marca, modelo y texto visible. Después podrás revisar coincidencias en las tiendas.</p></div>
-        <div class="workspace-hero-actions"><span class="workspace-pill" id="scan-service-status">Comprobando EcoVision…</span></div>
+        <div class="workspace-hero-actions"><span class="workspace-pill">IA visual + código de barras</span></div>
       </header>
       <div class="scan-layout">
         <div class="scan-panel">
@@ -1694,9 +1697,9 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
           <div class="assistant-capabilities"><span>✓ Búsqueda guiada</span><span>✓ Orientación ambiental</span><span>✓ Criterios de verificación</span></div>
         </aside>
         <div class="assistant-panel">
-          <div class="assistant-topbar"><div class="assistant-avatar">✧</div><div><strong>ECOAI</strong><small>Asistente guiado de EcoCompra</small></div><span class="assistant-mode">Modo local</span></div>
+          <div class="assistant-topbar"><div class="assistant-avatar">✧</div><div><strong>ECOAI</strong><small>Agente inteligente de compras</small></div><span class="assistant-mode" id="ecoai-mode">Agente preparado</span></div>
           <div class="assistant-messages" id="ecoai-messages" role="log" aria-live="polite" aria-relevant="additions">
-            <article class="assistant-message assistant"><p>¡Hola! Puedo ayudarte a ordenar tu compra. Dime qué producto buscas o qué quieres evaluar. En esta versión las respuestas son guiadas y no utilizan todavía un modelo de IA externo.</p></article>
+            <article class="assistant-message assistant"><p>¡Hola! Soy ECOAI. Puedo ayudarte a encontrar productos, comparar alternativas y revisar criterios de precio e impacto ambiental. También puedo abrir las herramientas de EcoCompra cuando las necesites.</p></article>
           </div>
           <div class="assistant-suggestions" aria-label="Preguntas sugeridas">
             <button type="button" data-ecoai-prompt="Quiero encontrar el precio más bajo de un celular">Encontrar el mejor precio</button>
@@ -1708,7 +1711,7 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
             <input id="ecoai-input" type="text" maxlength="240" placeholder="Ej. Busco un celular por menos de S/ 1,200" autocomplete="off" required>
             <button class="primary-button" type="submit">Enviar <span aria-hidden="true">↑</span></button>
           </form>
-          <p class="assistant-disclaimer">Transparencia: el modo local usa reglas y accesos a funciones existentes. La conexión con un modelo de IA y sus servicios de pago aún no está activada.</p>
+          <p class="assistant-disclaimer">ECOAI está preparado para usar un modelo de IA y herramientas de EcoCompra. La activación requiere configurar el servicio privado en el servidor; si no está disponible, se mostrará orientación local sin datos de precios en tiempo real.</p>
         </div>
       </div>
     </section>
@@ -3050,7 +3053,7 @@ function relevance(entry, query) {
     (entry.identity === "reference" ? 0 : 8) + Math.min(6, Object.keys(entry.specs).length);
 }
 
-async function searchLiveProducts(raw, { signal, fetcher = globalThis.fetch, openFactsContact } = {}) {
+async function searchLiveProducts(raw, { signal, fetcher = globalThis.window?.ECOCOMPRA_HTTP_FETCH || globalThis.fetch, openFactsContact } = {}) {
   if (signal && signal.aborted) throw liveAbortError();
   const input = parseLiveQuery(raw);
   if (input.issue) return { results: [], issues: [input.issue] };
@@ -3102,7 +3105,8 @@ const PUBLIC_STORES = [
   { id: "plazavea", name: "plazaVea", origin: "https://www.plazavea.com.pe" },
   { id: "oechsle", name: "Oechsle", origin: "https://www.oechsle.pe" },
   { id: "coolbox", name: "Coolbox", origin: "https://www.coolbox.pe" },
-  { id: "metro", name: "Metro", origin: "https://www.metro.pe" }
+  { id: "metro", name: "Metro", origin: "https://www.metro.pe" },
+  { id: "wong", name: "Wong", origin: "https://www.wong.pe" }
 ];
 
 const PUBLIC_STORE_ORIGINS = Object.freeze(PUBLIC_STORES.map(({ origin }) => origin));
@@ -3378,6 +3382,10 @@ async function queryPublicStore(store, query, gtin, fetcher, signal, now) {
   return normalizeStoreResults(payload, store, gtin, now);
 }
 
+function ecoCompraApiBase() {
+  return String(globalThis.window?.ECOCOMPRA_CONFIG?.apiBaseUrl || globalThis.location.origin).replace(/\/+$/, "");
+}
+
 async function searchPublicStores(raw, { fetcher = globalThis.fetch, signal, onStore, serverProxy = false } = {}) {
   if (signal && signal.aborted) throw storeSignalError();
   const query = storeText(raw, 100);
@@ -3387,31 +3395,28 @@ async function searchPublicStores(raw, { fetcher = globalThis.fetch, signal, onS
   if (matchCode && !gtin) return { results: [], issues: ["Código de barras con dígito de control inválido."] };
   const now = Date.now();
 
-  // Web browsers call our same-origin Pages Function. This avoids depending on
-  // each retailer's CORS policy while keeping the store APIs and catalog live.
-  // The packaged Android client retains its native/direct fetch adapter.
   if (serverProxy) {
-    const endpoint = new URL("/api/search-stores", globalThis.location.origin);
+    const endpoint = new URL("/api/search-stores", ecoCompraApiBase());
     endpoint.searchParams.set("q", query);
     const response = await fetcher(endpoint.href, {
       method: "GET",
       headers: { Accept: "application/json" },
-      credentials: "same-origin",
+      credentials: "omit",
       cache: "no-store",
       signal
     });
-    if (!response.ok) throw new Error("El servidor de búsqueda no respondió correctamente.");
-    const payload = await response.json();
-    if (!payload || payload.ok !== true || !Array.isArray(payload.stores)) {
-      throw new Error("La respuesta del servidor de búsqueda no es válida.");
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || payload?.ok !== true || !Array.isArray(payload.stores)) {
+      throw new Error(payload?.error || "El servidor de búsqueda de tiendas no respondió correctamente.");
     }
     const results = [];
-    const issues = Array.isArray(payload.issues) ? payload.issues.filter(item => typeof item === "string").slice(0, PUBLIC_STORES.length) : [];
+    const issues = [];
     for (const item of payload.stores) {
       const store = PUBLIC_STORES.find(candidate => candidate.id === item?.id);
       if (!store) continue;
       if (item.error) {
         issues.push(store.name + ": " + String(item.error).slice(0, 160));
+        if (onStore) onStore(store.id, []);
         continue;
       }
       const normalized = normalizeStoreResults(Array.isArray(item.products) ? item.products : [], store, gtin, now);
@@ -3441,7 +3446,7 @@ async function searchPublicStores(raw, { fetcher = globalThis.fetch, signal, onS
     const issues = [];
     for (const [index, response] of responses.entries()) {
       if (response.status === "fulfilled") results.push(...response.value);
-      else issues.push("No se pudo consultar " + PUBLIC_STORES[index].name + " en este intento.");
+      else issues.push(`No se pudo consultar ${PUBLIC_STORES[index].name} en este intento.`);
     }
     return { results, issues };
   } finally {
@@ -5153,66 +5158,6 @@ const MERCHANT_DIRECTORY = Object.freeze([
     sourceHosts: ["falabella.com.pe", "www.falabella.com.pe"]
   },
   {
-    id: "ripley",
-    name: "Buscar en Ripley",
-    region: "peru",
-    currency: "PEN",
-    homeUrl: "https://simple.ripley.com.pe/",
-    searchBase: "https://www.google.com/search?as_sitesearch=simple.ripley.com.pe",
-    searchMode: "query",
-    queryParam: "q",
-    officialDealsUrl: null,
-    dealsLabel: null,
-    detail: "Abre resultados web filtrados al dominio oficial de Ripley. Confirma el precio, vendedor, stock y entrega en la página de origen.",
-    access: "external",
-    sourceHosts: ["simple.ripley.com.pe", "www.ripley.com.pe"]
-  },
-  {
-    id: "sodimac",
-    name: "Buscar en Sodimac",
-    region: "peru",
-    currency: "PEN",
-    homeUrl: "https://www.sodimac.com.pe/",
-    searchBase: "https://www.google.com/search?as_sitesearch=sodimac.com.pe",
-    searchMode: "query",
-    queryParam: "q",
-    officialDealsUrl: null,
-    dealsLabel: null,
-    detail: "Abre resultados web filtrados al dominio oficial de Sodimac. Confirma precio, stock y despacho en la tienda.",
-    access: "external",
-    sourceHosts: ["sodimac.com.pe", "www.sodimac.com.pe"]
-  },
-  {
-    id: "tottus",
-    name: "Buscar en Tottus",
-    region: "peru",
-    currency: "PEN",
-    homeUrl: "https://www.tottus.com.pe/",
-    searchBase: "https://www.google.com/search?as_sitesearch=tottus.com.pe",
-    searchMode: "query",
-    queryParam: "q",
-    officialDealsUrl: null,
-    dealsLabel: null,
-    detail: "Abre resultados web filtrados al dominio oficial de Tottus. La entrega y el surtido dependen de la ubicación.",
-    access: "external",
-    sourceHosts: ["tottus.com.pe", "www.tottus.com.pe"]
-  },
-  {
-    id: "hiraoka",
-    name: "Buscar en Hiraoka",
-    region: "peru",
-    currency: "PEN",
-    homeUrl: "https://hiraoka.com.pe/",
-    searchBase: "https://www.google.com/search?as_sitesearch=hiraoka.com.pe",
-    searchMode: "query",
-    queryParam: "q",
-    officialDealsUrl: null,
-    dealsLabel: null,
-    detail: "Abre resultados web filtrados al dominio oficial de Hiraoka. Confirma el precio y la disponibilidad en la tienda.",
-    access: "external",
-    sourceHosts: ["hiraoka.com.pe", "www.hiraoka.com.pe"]
-  },
-  {
     id: "ebay",
     name: "eBay",
     region: "international",
@@ -5733,7 +5678,7 @@ async function constructionWikiLookup(language, name, fetcher, signal) {
   return { title: page.title, pageId: page.pageid ?? null, language, sourceUrl, segments, license: "CC BY-SA 4.0" };
 }
 
-async function lookupConstructionWiki(query, { signal, fetcher = globalThis.fetch } = {}) {
+async function lookupConstructionWiki(query, { signal, fetcher = globalThis.window?.ECOCOMPRA_HTTP_FETCH || globalThis.fetch } = {}) {
   const name = constructionWikiIdentity(query);
   if (!name) return { documents: [], issues: [] };
   if (signal?.aborted) throw signal.reason;
@@ -8363,6 +8308,7 @@ function initLiveSearch({ packagedAndroid, devices, media }) {
     grid.setAttribute("aria-busy", "true");
     try {
       const response = await searchLiveProducts(value, {
+        fetcher: packagedAndroid ? (window.ECOCOMPRA_HTTP_FETCH || globalThis.fetch) : globalThis.fetch,
         signal: request ? request.signal : undefined,
         openFactsContact: openFactsContact ? openFactsContact.content : undefined
       });
@@ -8819,7 +8765,7 @@ const readAmount = __ecoModules.readAmount;
 const recordBuyerPrice = __ecoModules.recordBuyerPrice;
 const shippingClimateRange = __ecoModules.shippingClimateRange;
 
-function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,choices,all,showView}) {
+function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,choices,all,showView,liveOnly=false}) {
   const key="ecocompra.buyer.v14";
   let saved={};
   try { saved=JSON.parse(localStorage.getItem(key)) || {}; } catch {}
@@ -8831,7 +8777,7 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
   const records = new Map(all.map(p=>[p.id,p]));
   for(const p of Array.isArray(saved.extra)?saved.extra:[]){
     if(!p?.id || typeof p.name!=="string" || !Array.isArray(p.specs) || !Array.isArray(p.offers))continue;
-    records.set(p.id,{...p,offers:p.offers.map(o=>({...o,source:"public_snapshot",availability:o.availability==="out_of_stock"?"out_of_stock":"unknown"}))});
+    records.set(p.id,{...p,offers:liveOnly?[]:p.offers.map(o=>({...o,source:"public_snapshot",availability:o.availability==="out_of_stock"?"out_of_stock":"unknown"}))});
   }
   for(const id of (Array.isArray(saved.selection)?saved.selection:[]).slice(0,4))if(records.has(id))choices.set(id,records.get(id));
   let onlySaved=false;
@@ -9112,32 +9058,6 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
   }
 
   let lastScanSearchQuery = "";
-  async function updateScanServiceStatus() {
-    const badge = document.getElementById("scan-service-status");
-    const status = document.getElementById("scan-status");
-    if (!badge) return;
-    try {
-      const response = await fetch("/api/status", { headers: { Accept: "application/json" }, cache: "no-store" });
-      const payload = await response.json();
-      if (payload?.services?.photoRecognition) {
-        badge.textContent = "EcoVision disponible";
-        if (status && !status.dataset.userMessage) {
-          status.textContent = "EcoVision está activo. Fotografía el producto, su caja o su etiqueta para identificar marca, modelo y características visibles.";
-        }
-      } else {
-        badge.textContent = "EcoVision pendiente de activación";
-        if (status && !status.dataset.userMessage) {
-          status.textContent = "El módulo de fotografía ya está integrado. Falta activar el servicio seguro en el servidor; la lectura de códigos de barras puede funcionar si tu navegador la admite.";
-        }
-      }
-    } catch {
-      badge.textContent = "Estado de EcoVision sin verificar";
-      if (status && !status.dataset.userMessage) {
-        status.textContent = "El módulo está integrado, pero no se pudo verificar si el servidor de reconocimiento está activo.";
-      }
-    }
-  }
-  updateScanServiceStatus();
   const handleScanFile = async (e) => {
     const f=e.target.files?.[0];
     if(!f)return;
@@ -9175,26 +9095,65 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
       }
       if(scanStatus)scanStatus.textContent="Analizando la fotografía con EcoVision…";
       const image=await prepareScanImage(f);
-      const response=await fetch("/api/recognize-product",{
-        method:"POST",
-        headers:{"content-type":"application/json"},
-        body:JSON.stringify({image,barcode})
-      });
-      let payload={};
-      try{payload=await response.json();}catch{}
-      if(!response.ok||!payload.ok){
-        const error=payload.error||"No se pudo completar el reconocimiento.";
-        if(barcode){
-          if(scanStatus)scanStatus.textContent=error+" Se encontró un código de barras; intentaremos buscarlo directamente.";
-          showView("real");
-          node("shop-query").value=barcode;
-          resetFilters();
-          search(barcode);
-          return;
+      let product={};
+      if(packagedAndroid){
+        const nativeAi=window.ECOCOMPRA_NATIVE_AI;
+        if(!nativeAi?.ocr || !nativeAi?.imageLabeling) throw new Error("El reconocimiento local no está disponible en este dispositivo.");
+        const photoPath=e.target.dataset.nativePhotoPath||"";
+        const [ocrResult,labelResult]=await Promise.allSettled([
+          nativeAi.ocr.recognize({base64:image,languages:["es","en"]}),
+          photoPath ? nativeAi.imageLabeling.processImage({path:photoPath,confidenceThreshold:0.4}) : Promise.resolve({labels:[]})
+        ]);
+        const ocrText=ocrResult.status==="fulfilled" ? String(ocrResult.value?.text||"") : "";
+        const labels=labelResult.status==="fulfilled" && Array.isArray(labelResult.value?.labels) ? labelResult.value.labels : [];
+        const parsed=nativeAi.extractPhotoQuery(ocrText,labels);
+        const validGtin=code=>{
+          const digits=String(code||"").replace(/[^0-9]/g,"");
+          if(!/^(?:\d{8}|\d{12,14})$/.test(digits))return false;
+          let sum=0,weight=3;
+          for(let i=digits.length-2;i>=0;i--){sum+=Number(digits[i])*weight;weight=weight===3?1:3;}
+          return (10-sum%10)%10===Number(digits.at(-1));
+        };
+        if(!barcode){
+          const candidates=[...ocrText.matchAll(/(?:\d[\s-]?){8,14}/g)].map(match=>match[0].replace(/[^0-9]/g,""));
+          const unique=[...new Set(candidates.filter(validGtin))];
+          if(unique.length===1)barcode=unique[0];
         }
-        throw new Error(error);
+        const query=barcode||parsed.query;
+        product={
+          product_name:barcode?"Producto identificado por código de barras":query||"Producto no identificado",
+          brand:parsed.brand,model:parsed.model,category:parsed.category,
+          confidence:barcode?0.99:parsed.confidence,
+          visible_text:parsed.visibleText,
+          features:parsed.labels,
+          visual_observations:[],
+          notes:ocrText||labels.length?"Identificación local mediante lectura de texto y etiquetas visuales. Confirma el modelo antes de comprar.":"No se detectó texto ni un objeto reconocible; intenta una foto más cercana y nítida.",
+          is_product:Boolean(barcode||parsed.isProduct),
+          search_query:query
+        };
+      }else{
+        const apiBase=String(window.ECOCOMPRA_CONFIG?.apiBaseUrl||location.origin).replace(/\/+$/,"");
+        const response=await fetch(apiBase+"/api/recognize-product",{
+          method:"POST",
+          headers:{"content-type":"application/json"},
+          body:JSON.stringify({image,barcode})
+        });
+        let payload={};
+        try{payload=await response.json();}catch{}
+        if(!response.ok||!payload.ok){
+          const error=payload.error||"No se pudo completar el reconocimiento.";
+          if(barcode){
+            if(scanStatus)scanStatus.textContent=error+" Se encontró un código de barras; intentaremos buscarlo directamente.";
+            showView("real");
+            node("shop-query").value=barcode;
+            resetFilters();
+            search(barcode);
+            return;
+          }
+          throw new Error(error);
+        }
+        product=payload.product||{};
       }
-      const product=payload.product||{};
       const name=product.product_name||"Producto identificado parcialmente";
       const query=product.search_query||[product.brand,product.model||name].filter(Boolean).join(" ")||name;
       lastScanSearchQuery=query;
@@ -9202,14 +9161,14 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
         node("scan-result-name").textContent=name;
         node("scan-result-meta").textContent=[product.brand,product.model,product.category].filter(Boolean).join(" · ")||"Categoría o modelo por confirmar";
         const confidence=Number(product.confidence);
-        node("scan-result-confidence").textContent="Confianza estimada por IA: "+(Number.isFinite(confidence)?Math.round(Math.max(0,Math.min(1,confidence))*100):0)+"%";
+        node("scan-result-confidence").textContent=(packagedAndroid?"Reconocimiento local estimado: ":"Confianza estimada por IA: ")+(Number.isFinite(confidence)?Math.round(Math.max(0,Math.min(1,confidence))*100):0)+"%";
         const details=[...(product.visible_text||[]),...(product.features||[]),...(product.visual_observations||[])].filter(Boolean);
         node("scan-result-details").textContent=details.length?details.join(" · "):(product.notes||"No se encontraron suficientes detalles legibles.");
         node("scan-correction").value=query;
         node("scan-search-result").hidden=product.is_product===false||!query;
         scanResult.hidden=false;
       }
-      if(scanStatus)scanStatus.textContent=product.is_product===false?"No se pudo identificar con suficiente seguridad. Prueba con una foto más clara o escribe el nombre del producto.":"Producto reconocido. Revisa los datos y corrige el nombre antes de buscar tiendas.";
+      if(scanStatus)scanStatus.textContent=product.is_product===false?"No se pudo identificar con suficiente seguridad. Prueba con una foto más cercana o escribe el nombre del producto.":packagedAndroid?"Producto analizado en el dispositivo. La fotografía no se envió a ningún servidor; revisa el nombre antes de buscar tiendas.":"Producto reconocido. Revisa los datos y corrige el nombre antes de buscar tiendas.";
     }catch(error){
       const note=error?.message||"No se pudo analizar la fotografía. Inténtalo con otra imagen.";
       if(scanStatus)scanStatus.textContent=note;
@@ -9217,6 +9176,7 @@ function initBuyerTools({node,esc,link,money,search,redraw,onManual,openCompare,
     }finally{
       bitmap?.close();
       e.target.value="";
+      delete e.target.dataset.nativePhotoPath;
     }
   };
   node("buyer-scan").addEventListener("change",handleScanFile);
@@ -9270,12 +9230,12 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
   });
   const characters = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const esc = (value) => String(value).replace(/[&<>"']/g, (character) => characters[character]);
-  const shopHosts=Object.fromEntries(PUBLIC_STORES.map(store=>[new URL(store.origin).hostname,store.id]));
   const dialog=node("shop-detail");
   let detailHistory=false;
   let openedId="", opener=null, detailRequest=null, activeTerm="";
   const enrichedAt=new Map();
-  let results = new Map(rankShoppingProducts("",buyerCatalog).map(product=>[product.id,product]));
+  const appCatalog = [];
+  let results = new Map();
   let visibleLimit=9;
   let activeRequest;
   let generation = 0;
@@ -9293,19 +9253,87 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     }
   }
 
+  function displayDate(value) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return value.split("-").reverse().join("/");
+    const stamp = Date.parse(value);
+    return Number.isFinite(stamp) ? calendar.format(stamp) : "Fecha desconocida";
+  }
+
+  function normalizeMercadoLibreItems(items) {
+    const observedAt = new Date().toISOString();
+    return (Array.isArray(items) ? items : []).flatMap(item => {
+      if (!item || item.condition !== "new" || item.currency_id !== "PEN" || !Number.isFinite(Number(item.price)) || Number(item.price) <= 0) return [];
+      let permalink;
+      try {
+        permalink = new URL(item.permalink);
+        if (permalink.protocol !== "https:" || !(permalink.hostname === "mercadolibre.com.pe" || permalink.hostname.endsWith(".mercadolibre.com.pe"))) return [];
+      } catch { return []; }
+      const attributes = Array.isArray(item.attributes) ? item.attributes : [];
+      const attribute = id => attributes.find(entry => entry?.id === id)?.value_name || "";
+      const title = String(item.title || "").trim().slice(0, 180);
+      if (!title) return [];
+      const brand = String(attribute("BRAND") || "").trim();
+      const model = String(attribute("MODEL") || "").trim();
+      const seller = String(item.seller?.nickname || "Vendedor de Mercado Libre").trim();
+      const thumbnail = String(item.thumbnail || "").replace(/^http:\/\//i, "https://");
+      return [{
+        id: "meli-" + String(item.id || title).replace(/[^a-z0-9_-]/gi, "").slice(0, 80),
+        name: title, productName: title, brand, model, category: String(item.category_id || "Marketplace"),
+        source: "Mercado Libre", detailsUrl: permalink.href, sourceUrl: permalink.href, identity: "model",
+        condition: "new", specs: [], materials: [], images: /^https:\/\//i.test(thumbnail) ? [thumbnail] : [], impact: null,
+        identifiers: { gtin: [], model: model ? [model] : [] },
+        offers: [{
+          merchant: "Mercado Libre", seller, amount: Number(item.price), currency: "PEN", url: permalink.href,
+          availability: Number(item.available_quantity) > 0 ? "available" : "unknown",
+          shipping: item.shipping?.free_shipping === true ? 0 : null,
+          observedAt, source: "store_api",
+          note: item.shipping?.free_shipping === true ? "El anuncio indica envío gratis; confirma cobertura." : "Costo de envío por confirmar."
+        }]
+      }];
+    }).sort((a, b) => a.offers[0].amount - b.offers[0].amount);
+  }
+
+  async function searchMercadoLibre(query, signal) {
+    const clean = String(query || "").trim().slice(0, 100);
+    if (clean.length < 2) return { results: [], issues: [] };
+    try {
+      if (!packagedAndroid) {
+        const endpoint = new URL("/api/search-marketplace", location.origin);
+        endpoint.searchParams.set("q", clean);
+        const response = await globalThis.fetch(endpoint.href, {
+          method: "GET", headers: { Accept: "application/json" }, credentials: "same-origin", cache: "no-store", signal
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || payload?.ok !== true) return { results: [], issues: [payload?.error || "Mercado Libre no respondió en este momento."] };
+        return { results: Array.isArray(payload.results) ? payload.results : [], issues: [] };
+      }
+      const endpoint = new URL("https://api.mercadolibre.com/sites/MPE/search");
+      endpoint.searchParams.set("q", clean);
+      endpoint.searchParams.set("limit", "20");
+      endpoint.searchParams.set("sort", "price_asc");
+      const fetcher = window.ECOCOMPRA_HTTP_FETCH || globalThis.fetch;
+      const response = await fetcher(endpoint.href, { method: "GET", headers: { Accept: "application/json" }, signal, credentials: "omit" });
+      if (!response.ok) return { results: [], issues: ["Mercado Libre no permitió la consulta directa en este momento."] };
+      const payload = await response.json();
+      return { results: normalizeMercadoLibreItems(payload?.results), issues: [] };
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      return { results: [], issues: ["No se pudo consultar la API pública de Mercado Libre."] };
+    }
+  }
 
   async function fetchWebDiscovery(query, signal) {
-    const url = new URL("/api/search-web", location.origin);
+    if (packagedAndroid) return { configured: false, direct: true, results: [] };
+    const url = new URL("/api/search-web", ecoCompraApiBase());
     url.searchParams.set("q", query);
-    const response = await fetch(url.href, {
+    const response = await globalThis.fetch(url.href, {
       method: "GET",
       headers: { Accept: "application/json" },
       cache: "no-store",
-      credentials: "same-origin",
+      credentials: "omit",
       signal
     });
-    let payload = {};
-    try { payload = await response.json(); } catch {}
+    const payload = await response.json().catch(() => ({}));
     if (response.status === 503 && payload.configured === false) return { configured: false, results: [] };
     if (response.status === 429) return { configured: true, rateLimited: true, results: [] };
     if (!response.ok || payload.ok !== true) throw new Error("La búsqueda ampliada no respondió.");
@@ -9321,7 +9349,11 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     marketplaceList.innerHTML = marketplaces.map(merchant =>
       link(merchant.url, merchant.name, "web-marketplace-link")
     ).join("");
-    const items = Array.isArray(payload?.results) ? payload.results : [];
+    const items = (Array.isArray(payload?.results) ? [...payload.results] : []).sort((a, b) => {
+      const left = a?.currency === "PEN" && Number.isFinite(a?.price) && a.price > 0 ? a.price : Infinity;
+      const right = b?.currency === "PEN" && Number.isFinite(b?.price) && b.price > 0 ? b.price : Infinity;
+      return left - right;
+    });
     if (items.length) {
       grid.innerHTML = items.map(item => {
         const price = item.currency === "PEN" && Number.isFinite(item.price) && item.price > 0
@@ -9341,18 +9373,13 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       }).join("");
     } else {
       const message = payload?.pending ? "Buscando publicaciones fuera del catálogo local…"
-        : payload?.rateLimited ? "La búsqueda ampliada alcanzó su límite temporal. Puedes seguir consultando las tiendas enlazadas."
-        : payload?.configured === false ? "La búsqueda web ampliada está preparada, pero falta activar su proveedor en el servidor. Mientras tanto, puedes abrir estas tiendas y marketplaces."
+        : payload?.rateLimited ? "La búsqueda ampliada alcanzó su límite temporal. Puedes seguir consultando las tiendas conectadas."
+        : payload?.direct ? "En Android, las tiendas sin catálogo público aparecen como accesos directos; abre cada comercio para confirmar su precio vigente."
+        : payload?.configured === false ? "La búsqueda web ampliada está preparada, pero falta activar Brave Search en el servidor. Mientras tanto, puedes abrir estos comercios."
         : "No se encontraron páginas de producto adicionales en esta consulta. Prueba con la marca y el modelo exactos.";
       grid.innerHTML = '<p class="web-discovery-empty">' + esc(message) + '</p>';
     }
     panel.hidden = false;
-  }
-
-  function displayDate(value) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return value.split("-").reverse().join("/");
-    const stamp = Date.parse(value);
-    return Number.isFinite(stamp) ? calendar.format(stamp) : "Fecha desconocida";
   }
 
   function merchantLabel(offer) {
@@ -9411,7 +9438,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       <small>${esc(fact.note)}</small></p>`;
   }
 
-  const buyer = initBuyerTools({node,esc,link,money,search:searchShops,redraw:()=>renderProducts(),onManual:p=>{results=new Map([[p.id,p]]);activeRequest?.abort();generation++;node("shop-result-title").textContent="Mi ficha personal";node("shop-status").textContent="Datos guardados en este dispositivo.";renderProducts();},openCompare,choices,all:buyerCatalog,showView});
+  const buyer = initBuyerTools({node,esc,link,money,search:searchShops,redraw:()=>renderProducts(),onManual:p=>{results=new Map([[p.id,p]]);activeRequest?.abort();generation++;node("shop-result-title").textContent="Mi ficha personal";node("shop-status").textContent="Datos guardados en este dispositivo.";renderProducts();},openCompare,choices,all:appCatalog,showView,liveOnly:true});
   function renderCounts() {
     buyer.updateTray();
     node("shop-review-selection").hidden = true;
@@ -9431,7 +9458,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     related.hidden=!related.innerHTML;
     if (!visible.length) {
       const external=activeTerm && !/^https?:/i.test(activeTerm) ? merchantSearchLinks(activeTerm).filter(m=>m.region==="peru") : [];
-      grid.innerHTML = loading ? "" : '<div class="empty-results"><h3>Sin coincidencias</h3><p>Prueba con la marca y el modelo o amplía el presupuesto.</p>'+
+      grid.innerHTML = loading ? "" : '<div class="empty-results"><h3>Sin coincidencias en línea</h3><p>No se encontraron publicaciones actuales en las fuentes consultadas. Prueba con la marca y el modelo exactos; no sustituimos los resultados por precios guardados.</p>'+
         (external.length?'<p>También puedes buscar en '+external.map(m=>link(m.url,m.name)).join(" · ")+'.</p>':"")+'</div>';
       return;
     }
@@ -9478,7 +9505,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     const offers=groupShoppingOffers(datedOffers(product.offers));
     const facts=product.specs.filter(f=>f.value!=null);
     const impact=impactFor(product);
-    const otherShops=merchantSearchLinks(product.name);
+    const otherShops=merchantSearchLinks(product.name).filter(m=>m.region==="peru");
     node("shop-detail-category").textContent=product.category||"Producto";
     node("shop-detail-name").textContent=product.name;
     node("shop-detail-content").innerHTML=`<section><h3>Ofertas por tienda</h3>
@@ -9488,7 +9515,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         `<div><dt>${esc(f.label||f.key)}</dt><dd>${specValue(f)} ${esc(f.note||"")} ${f.sourceUrl?link(f.sourceUrl,"Fuente"):""}</dd></div>`).join("")}</dl>`:'<p>Las tiendas aún no han publicado especificaciones para esta variante.</p>'}</section>
       ${product.footprint||impact.energy.annualKwh!=null?`<section><h3>Impacto documentado</h3>${product.footprint?`<p><b>${esc(formattedNumber.format(product.footprint.value))} kg CO₂e</b> · ${esc(product.footprint.scope||"")} ${link(product.footprint.sourceUrl,"Fuente")}</p>`:""}${impact.energy.annualKwh!=null?`<p>Electricidad en uso · ${link(impact.energy.sourceUrl,formattedNumber.format(impact.energy.annualKwh)+" kWh/año")}</p>`:""}${climateText(impact)}</section>`:""}
       ${buyer.historyMarkup(product)}${devices.sourceConstruction(product,{asSection:true})}
-      <details><summary>Buscar este modelo en otras tiendas y marketplaces</summary><div class="related-items">${otherShops.map(m=>link(m.url,m.name)).join("")}</div></details>
+      <details><summary>Buscar este modelo en otras tiendas</summary><div class="related-items">${otherShops.map(m=>link(m.url,m.name)).join("")}</div></details>
       ${alternativesMarkup(suggestions(product,new Set([product.id])))}`;
   }
 
@@ -9502,14 +9529,20 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     showDetails(product);
     if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute("open","");}
     dialog.scrollTop=0;
-    if(product.personal || navigator.onLine===false || Date.now()-(enrichedAt.get(product.id)||0)<60000)return;
-    showDetails(product,"Buscando más ofertas de esta variante…");
+    if(navigator.onLine===false || (!packagedAndroid && (product.personal || Date.now()-(enrichedAt.get(product.id)||0)<60000)))return;
+    const detailBase = packagedAndroid ? { ...product, offers: [] } : product;
+    showDetails(detailBase,"Consultando precios actuales directamente en las tiendas…");
     const q=product.identifiers?.gtin?.[0] || product.model || product.name;
     try {
-      const response=await searchPublicStores(q,{fetcher:retailFetch,signal:controller.signal});
+      const fetcher = packagedAndroid ? (window.ECOCOMPRA_HTTP_FETCH || globalThis.fetch) : globalThis.fetch;
+      const [response, marketplace] = await Promise.all([
+        searchPublicStores(q,{fetcher,serverProxy:!packagedAndroid,signal:controller.signal}),
+        searchMercadoLibre(q,controller.signal)
+      ]);
       if(controller.signal.aborted || openedId!==product.id)return;
-      const base=results.get(product.id) || buyer.records.get(product.id) || product;
-      const [updated]=combineShoppingResults([base],response.results);
+      const rawBase=results.get(product.id) || buyer.records.get(product.id) || product;
+      const base=packagedAndroid ? { ...rawBase, offers: [] } : rawBase;
+      const [updated]=combineShoppingResults([base],[...response.results,...marketplace.results]);
       if(results.has(product.id))results.set(product.id,updated);
       buyer.track([updated]); renderProducts();
       if(!response.issues.length)enrichedAt.set(product.id,Date.now());
@@ -9568,17 +9601,12 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       <tbody>${rows.map(([label, cell]) => `<tr><th scope="row">${esc(label)}</th>${selected.map((product, index) => `<td>${cell(product, index)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   }
 
-  function retailFetch(url, options) {
-    const target = new URL(url);
-    const store = shopHosts[target.hostname];
-    if (!packagedAndroid || !store || location.hostname !== "appassets.androidplatform.net") {
-      return fetch(target.href, options);
-    }
-    const barcode = target.searchParams.get("fq");
-    const mode = barcode ? "fq" : "ft";
-    const value = barcode || target.searchParams.get("ft");
-    const route = `/ecocompra-stores/${store}?${mode}=${encodeURIComponent(value)}&_from=0&_to=7`;
-    return fetch(route, options);
+  function sortLivePrice(products) {
+    const price = product => {
+      const offers = groupShoppingOffers(datedOffers(product.offers));
+      return offers.lowest?.amount ?? Infinity;
+    };
+    return [...products].sort((a, b) => price(a) - price(b));
   }
 
   async function searchShops(query) {
@@ -9595,6 +9623,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       node("shop-result-title").textContent="Productos del enlace";
       node("shop-status").textContent=matches.length?"Confirma modelo y variante.":"Enlace sin coincidencia. Busca el nombre o código de la ficha.";
       node("shop-feedback").textContent="";
+      node("shop-web-results").hidden=true;
       devices.updateQuery("",[]); media.updateSearch("",[]);renderProducts();return;
     }
     const request=shoppingRequest(constructionQueryName(query));
@@ -9602,7 +9631,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     const modelQuery = request.term;
     const inferred = inferShoppingCategory(modelQuery);
     const corrected = repairShoppingQuery(modelQuery, inferred);
-    const matches = corrected ? rankShoppingProducts(corrected,[...buyer.records.values()],{requireMatch:true}) : [...buyer.records.values()];
+    const matches = [];
     commerce.setQuery(corrected);
     media.updateSearch(corrected, matches);
     node("shop-refine").innerHTML = devices.browseReport({ name: corrected }, "Buscar informes ambientales");
@@ -9615,39 +9644,39 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     node("shop-results").scrollIntoView({ behavior: "smooth", block: "start" });
     const status = node("shop-status");
     if (navigator.onLine === false) {
-      status.textContent = "Sin conexión. Se muestran las referencias guardadas del catálogo.";
+      node("shop-web-results").hidden = true;
+      status.textContent = "Sin conexión. La búsqueda comercial requiere Internet; no se mostrarán precios guardados como actuales.";
       return;
     }
-    if(!corrected){status.textContent="Catálogo filtrado por presupuesto, antes del envío.";return;}
-    status.textContent = "Consultando "+PUBLIC_STORES.map(store=>store.name).join(", ")+"…";
+    if(!corrected){node("shop-web-results").hidden=true;status.textContent="Catálogo filtrado por presupuesto, antes del envío.";return;}
+    status.textContent = packagedAndroid ? "Buscando en internet desde este teléfono: "+PUBLIC_STORES.map(store=>store.name).join(", ")+" y Mercado Libre…" : "Consultando "+PUBLIC_STORES.map(store=>store.name).join(", ")+"…";
     try {
-     renderWebDiscovery({ pending: true, results: [] }, corrected);
-     if (!packagedAndroid) {
-       fetchWebDiscovery(corrected, activeRequest.signal).then(payload => {
-         if (turn === generation) renderWebDiscovery(payload, corrected);
-       }).catch(() => {
-         if (turn === generation) renderWebDiscovery({ configured: true, results: [] }, corrected);
-       });
-     }
       const partial=new Map();
-      const response = await searchPublicStores(corrected, {
-        fetcher: packagedAndroid ? retailFetch : globalThis.fetch,
-        signal: activeRequest.signal,
-        serverProxy: !packagedAndroid,
+      renderWebDiscovery({ pending: true, results: [] }, corrected);
+      fetchWebDiscovery(corrected, activeRequest.signal).then(payload => {
+        if (turn === generation) renderWebDiscovery(payload, corrected);
+      }).catch(() => {
+        if (turn === generation) renderWebDiscovery({ configured: true, results: [] }, corrected);
+      });
+      const fetcher = packagedAndroid ? (window.ECOCOMPRA_HTTP_FETCH || globalThis.fetch) : globalThis.fetch;
+      const [response, marketplace] = await Promise.all([
+        searchPublicStores(corrected, { fetcher, serverProxy: !packagedAndroid, signal: activeRequest.signal,
         onStore(id,rows){
           if(turn!==generation)return;
           partial.set(id,rows);
           if(rows.length){
             const received=PUBLIC_STORES.flatMap(store=>partial.get(store.id)||[]);
-            const ranked=rankShoppingProducts(corrected,combineShoppingResults(matches,received),{requireMatch:true});
+            const ranked=sortLivePrice(rankShoppingProducts(corrected,combineShoppingResults(matches,received),{requireMatch:true}));
             results=new Map(ranked.map(p=>[p.id,p])); renderProducts({loading:true});
           }
           status.textContent=partial.size+" de "+PUBLIC_STORES.length+" tiendas respondieron. Buscando más ofertas…";
         }
-      });
+      }),
+        searchMercadoLibre(corrected, activeRequest.signal)
+      ]);
       if (turn !== generation) return;
-      const combined = combineShoppingResults(matches, response.results);
-      const ranked = rankShoppingProducts(corrected, combined,{requireMatch:true});
+      const combined = combineShoppingResults(matches, [...response.results, ...marketplace.results]);
+      const ranked = sortLivePrice(rankShoppingProducts(corrected, combined,{requireMatch:true}));
       results = new Map(ranked.map((product) => [product.id, product]));
       media.updateSearch(corrected, ranked);
       devices.updateCommercial(ranked);
@@ -9655,10 +9684,10 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       renderProducts();
       if(openedId && results.has(openedId))showDetails(results.get(openedId));
       const reporting = PUBLIC_STORES.length-response.issues.length;
-      status.textContent = reporting + " de " + PUBLIC_STORES.length + " tiendas respondieron. " + (response.issues.length ? response.issues.join(" ") : "Consulta el stock y el envío en cada ficha.");
+      status.textContent = reporting + " de " + PUBLIC_STORES.length + " catálogos respondieron en internet. " + (response.issues.length ? response.issues.join(" ") + " " : "") + (marketplace.results.length ? "Mercado Libre también respondió. " : marketplace.issues.length ? marketplace.issues.join(" ") + " " : "") + (ranked.length ? "Datos recopilados en este momento; confirma stock, variante y envío en cada tienda." : "No se encontraron publicaciones directas. No se muestran precios del catálogo local."); 
     } catch {
       if (turn === generation) {
-        status.textContent = "La consulta no respondió. Las referencias guardadas siguen disponibles.";
+        status.textContent = "No se pudo consultar Internet en este intento. Revisa tu conexión; no se mostrarán precios guardados como actuales.";
         renderProducts();
       }
     }
@@ -9721,16 +9750,16 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
 
   node("buyer-clear").addEventListener("click",()=>{choices.clear();renderProducts();renderComparison();});
   node("buyer-reset").addEventListener("click",()=>{
-    activeRequest?.abort();generation++;activeTerm="";visibleLimit=9;buyer.resetFilters();input.value="";results=new Map(rankShoppingProducts("",[...buyer.records.values()]).map(p=>[p.id,p]));
-    node("shop-result-title").textContent="Explora el catálogo";node("shop-status").textContent="Referencias y fichas documentadas.";node("shop-feedback").textContent="";
-    devices.updateQuery("",[]);media.updateSearch("",[]);node("construction-research").hidden=true;node("shop-web-results").hidden=true;node("shop-web-results-grid").innerHTML="";node("shop-web-marketplaces").innerHTML="";node("shop-web-results").hidden=true;node("shop-web-results-grid").innerHTML="";node("shop-web-marketplaces").innerHTML="";renderProducts();
+    activeRequest?.abort();generation++;activeTerm="";visibleLimit=9;buyer.resetFilters();input.value="";results=new Map();
+    node("shop-result-title").textContent="Buscar productos en internet";node("shop-status").textContent="Escribe un producto para consultar tiendas en línea en este momento. No se muestran precios guardados.";node("shop-feedback").textContent="";node("shop-web-results").hidden=true;node("shop-web-results-grid").innerHTML="";node("shop-web-marketplaces").innerHTML="";
+    devices.updateQuery("",[]);media.updateSearch("",[]);node("construction-research").hidden=true;renderProducts();
   });
   node("buyer-more").addEventListener("click",()=>{visibleLimit+=9;renderProducts();});
-  buyer.track(buyerCatalog);
-  for(const p of buyer.records.values())if(p.personal)results.set(p.id,p);
-  node("shop-status").textContent = "Precios en soles. Consulta la fecha y la tienda en cada ficha.";
+  buyer.track(appCatalog);
+  node("shop-result-title").textContent = "Resultados de tiendas en línea";
+  node("shop-status").textContent = "Cada búsqueda consulta tiendas en línea en este momento. No se usan precios guardados como actuales.";
   renderProducts();
-  return { renderComparison, searchShops, getSavedProducts:()=>buyer.getFavoriteProducts(), toggleSaved:(id)=>buyer.toggleFavorite(id) };
+  return { renderComparison, searchShops, getResults:()=>[...results.values()], getImpact:impactFor, getSavedProducts:()=>buyer.getFavoriteProducts(), toggleSaved:(id)=>buyer.toggleFavorite(id) };
 }
 
 Object.assign(__ecoModules, { initShopping });
@@ -11118,6 +11147,7 @@ const escapeHtml = (value) => String(value)
   .replace(/'/g, "&#039;");
 
 const packagedAndroid = location.hostname === "appassets.androidplatform.net";
+if (packagedAndroid) document.querySelector(".real-catalog.offline-catalog")?.setAttribute("hidden", "");
 const viewHashes = {
   real: "#productos",
   saved: "#guardados",
@@ -11332,6 +11362,7 @@ function addEcoAiMessage(content, role, action) {
   }
   messages.append(bubble);
   messages.scrollTop = messages.scrollHeight;
+  return bubble;
 }
 function getEcoAiGuidance(question) {
   const query = normalizeSearch(question);
@@ -11364,12 +11395,91 @@ function getEcoAiGuidance(question) {
     action: { label: "Ir al buscador", view: "real" }
   };
 }
-function processEcoAiQuestion(question) {
+async function processEcoAiQuestion(question) {
   const value = String(question || "").trim();
   if (!value) return;
+
+  if (packagedAndroid) {
+    addEcoAiMessage(value, "user");
+    const pending = addEcoAiMessage("ECOAI Local está analizando tu consulta en este dispositivo…", "assistant");
+    const agent = window.ECOCOMPRA_LOCAL_AI;
+    try {
+      const intent = agent?.classify ? agent.classify(value) : "general";
+      if (intent === "search") {
+        const query = agent.extractProductQuery(value);
+        if (query) {
+          setView("real");
+          $("#shop-query").value = query;
+          await shopping.searchShops(query);
+        }
+      }
+      const budgetValue = $("#profile-budget")?.value?.trim() || "";
+      const context = {
+        budget: budgetValue ? Number(budgetValue) : null,
+        city: $("#profile-city")?.value?.trim() || null,
+        priority: $("#profile-priority")?.value || null,
+        getImpact: product => shopping.getImpact(product)
+      };
+      const reply = agent.createReply(value, shopping.getResults(), context);
+      pending?.remove();
+      addEcoAiMessage(reply?.text || "No pude interpretar la consulta. Prueba con el producto o modelo exacto.", "assistant", reply?.action || null);
+      const mode = $("#ecoai-mode");
+      if (mode) mode.textContent = "ECOAI local · sin nube";
+    } catch (error) {
+      pending?.remove();
+      addEcoAiMessage("ECOAI Local tuvo un problema al procesar la consulta. Puedes usar directamente el buscador; no se envió tu conversación a un servidor.", "assistant", { label: "Abrir buscador", view: "real" });
+      const mode = $("#ecoai-mode");
+      if (mode) mode.textContent = "ECOAI local";
+    }
+    return;
+  }
+
+  const messages = $("#ecoai-messages");
+  const history = messages
+    ? [...messages.querySelectorAll(".assistant-message")].slice(-8).map((bubble) => ({
+        role: bubble.classList.contains("user") ? "user" : "assistant",
+        content: bubble.querySelector("p")?.textContent?.trim().slice(0, 900) || ""
+      })).filter((item) => item.content)
+    : [];
+
   addEcoAiMessage(value, "user");
-  const guidance = getEcoAiGuidance(value);
-  addEcoAiMessage(guidance.text, "assistant", guidance.action);
+  const pending = addEcoAiMessage("ECOAI está analizando tu consulta…", "assistant");
+  const budgetValue = $("#profile-budget")?.value?.trim() || "";
+  const context = {
+    budget: budgetValue ? Number(budgetValue) : null,
+    city: $("#profile-city")?.value?.trim() || null,
+    priority: $("#profile-priority")?.value || null,
+    platform: window.ECOCOMPRA_PLATFORM === "android" || location.hostname === "appassets.androidplatform.net" ? "android" : "web"
+  };
+  const apiBase = String(window.ECOCOMPRA_CONFIG?.apiBaseUrl || location.origin).replace(/\/+$/, "");
+
+  try {
+    const response = await fetch(apiBase + "/api/ecoai", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: value, history, context })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) {
+      const error = new Error(payload.error || "El agente no pudo responder.");
+      error.code = payload.code || "ECOAI_UNAVAILABLE";
+      throw error;
+    }
+
+    pending?.remove();
+    addEcoAiMessage(payload.message || "No recibí una respuesta legible. Inténtalo otra vez.", "assistant", payload.action || null);
+    const mode = $("#ecoai-mode");
+    if (mode) mode.textContent = "IA conectada";
+  } catch (error) {
+    pending?.remove();
+    const guidance = getEcoAiGuidance(value);
+    const mode = $("#ecoai-mode");
+    if (mode) mode.textContent = "Modo local";
+    const suffix = error?.code === "ECOAI_DISABLED" || error?.code === "AI_PROVIDER_NOT_CONFIGURED"
+      ? "El agente inteligente todavía no está activado en el servidor."
+      : "El agente inteligente no está disponible en este momento.";
+    addEcoAiMessage(guidance.text + "\n\n" + suffix + " Esta orientación local no consulta precios ni disponibilidad en tiempo real.", "assistant", guidance.action);
+  }
 }
 
 

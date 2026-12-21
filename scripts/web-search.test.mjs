@@ -1,51 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleWebProductSearch } from "../functions/api/search-web.js";
+import { handleWebProductSearch, onRequestOptions } from "../functions/api/search-web.js";
 
-function makeRequest(url, headers = {}) {
+function request(url, headers = {}) {
   return new Request(url, { method: "GET", headers });
-}
-
-function makeDb({ hourly = 0, daily = 0 } = {}) {
-  const rows = [];
-  return {
-    rows,
-    prepare(sql) {
-      return {
-        async first() { return { total: sql.includes("ip_hash") ? hourly : daily }; },
-        bind(...values) {
-          return {
-            async first() { return { total: sql.includes("ip_hash") ? hourly : daily }; },
-            async run() {
-              if (sql.startsWith("INSERT")) {
-                rows.push({ id: 9, values });
-                return { meta: { last_row_id: 9, changes: 1 } };
-              }
-              if (sql.startsWith("UPDATE")) {
-                rows.push({ update: values });
-                return { meta: { changes: 1 } };
-              }
-              return { meta: { changes: 1 } };
-            }
-          };
-        }
-      };
-    }
-  };
 }
 
 const enabledEnv = () => ({
   WEB_SEARCH_ENABLED: "true",
-  BRAVE_SEARCH_API_KEY: "test-brave-key",
-  ECOCOMPRA_DB: makeDb()
+  BRAVE_SEARCH_API_KEY: "test-brave-key"
 });
 
-test("searches the broader web and extracts only explicit PEN prices", async () => {
+test("searches the broader web and extracts only explicit PEN prices without D1", async () => {
   let requested;
   const response = await handleWebProductSearch({
-    request: makeRequest("https://ecocompra.test/api/search-web?q=POCO%20X8", {
-      origin: "https://ecocompra.test",
-      "cf-connecting-ip": "203.0.113.10"
+    request: request("https://ecocompra.test/api/search-web?q=POCO%20X8", {
+      origin: "https://ecocompra.test"
     }),
     env: enabledEnv()
   }, async (url, options) => {
@@ -55,7 +25,7 @@ test("searches the broader web and extracts only explicit PEN prices", async () 
         {
           title: "POCO X8 Pro Max 256GB",
           url: "https://shop.example.pe/poco-x8",
-          description: "Precio publicado S/ 1,299",
+          description: "Precio publicado",
           schemas: [{
             "@type": "Product",
             name: "POCO X8 Pro Max 256GB",
@@ -64,7 +34,7 @@ test("searches the broader web and extracts only explicit PEN prices", async () 
           }]
         },
         {
-          title: "POCO X8 en tienda",
+          title: "POCO X8 en Falabella",
           url: "https://www.falabella.com.pe/producto/poco-x8",
           description: "Precio por confirmar"
         },
@@ -90,11 +60,11 @@ test("searches the broader web and extracts only explicit PEN prices", async () 
   assert.equal(requested.options.headers["X-Subscription-Token"], "test-brave-key");
 });
 
-test("does not call Brave when the server owner has not enabled the service", async () => {
+test("returns a transparent not-configured response when Brave is not enabled", async () => {
   let called = false;
   const response = await handleWebProductSearch({
-    request: makeRequest("https://ecocompra.test/api/search-web?q=audifonos"),
-    env: { ECOCOMPRA_DB: makeDb() }
+    request: request("https://ecocompra.test/api/search-web?q=audifonos"),
+    env: {}
   }, async () => { called = true; });
   const payload = await response.json();
   assert.equal(response.status, 503);
@@ -102,43 +72,60 @@ test("does not call Brave when the server owner has not enabled the service", as
   assert.equal(called, false);
 });
 
-test("rejects cross-origin requests", async () => {
+test("rejects cross-origin requests outside the allowlist", async () => {
   const response = await handleWebProductSearch({
-    request: makeRequest("https://ecocompra.test/api/search-web?q=audifonos", {
+    request: request("https://ecocompra.test/api/search-web?q=audifonos", {
       origin: "https://attacker.example"
     }),
     env: enabledEnv()
-  }, async () => new Response("{}"));
+  }, async () => new Response("{}", { status: 200 }));
   assert.equal(response.status, 403);
 });
 
-test("applies per-IP hourly search limits before contacting Brave", async () => {
+test("honors an optional Cloudflare rate-limiter binding", async () => {
   let called = false;
-  const env = enabledEnv();
-  env.WEB_SEARCH_HOURLY_LIMIT = "2";
-  env.ECOCOMPRA_DB = makeDb({ hourly: 2 });
   const response = await handleWebProductSearch({
-    request: makeRequest("https://ecocompra.test/api/search-web?q=audifonos", {
+    request: request("https://ecocompra.test/api/search-web?q=audifonos", {
       "cf-connecting-ip": "203.0.113.10"
     }),
-    env
+    env: { ...enabledEnv(), WEB_SEARCH_LIMITER: { async limit({ key }) { assert.equal(key, "203.0.113.10"); return { success: false }; } } }
   }, async () => { called = true; });
   const payload = await response.json();
   assert.equal(response.status, 429);
-  assert.equal(payload.code, "WEB_SEARCH_HOURLY_LIMIT");
+  assert.equal(payload.code, "WEB_SEARCH_RATE_LIMITED");
   assert.equal(called, false);
 });
 
-test("rejects short and URL-shaped queries", async () => {
+test("allows Capacitor Android and answers its CORS preflight", async () => {
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=audifonos", {
+      origin: "https://appassets.androidplatform.net"
+    }),
+    env: enabledEnv()
+  }, async () => new Response(JSON.stringify({ web: { results: [] } }), { status: 200 }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://appassets.androidplatform.net");
+
+  const preflight = await onRequestOptions({
+    request: new Request("https://ecocompra.test/api/search-web", {
+      method: "OPTIONS",
+      headers: { origin: "https://appassets.androidplatform.net" }
+    }),
+    env: {}
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), "https://appassets.androidplatform.net");
+});
+
+test("rejects invalid search queries before calling Brave", async () => {
   let called = false;
-  const env = enabledEnv();
   const short = await handleWebProductSearch({
-    request: makeRequest("https://ecocompra.test/api/search-web?q=a"),
-    env
+    request: request("https://ecocompra.test/api/search-web?q=a"),
+    env: enabledEnv()
   }, async () => { called = true; });
   const url = await handleWebProductSearch({
-    request: makeRequest("https://ecocompra.test/api/search-web?q=https%3A%2F%2Fevil.example"),
-    env
+    request: request("https://ecocompra.test/api/search-web?q=https%3A%2F%2Fevil.example"),
+    env: enabledEnv()
   }, async () => { called = true; });
   assert.equal(short.status, 400);
   assert.equal(url.status, 400);

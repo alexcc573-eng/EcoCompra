@@ -1,17 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleStoreSearch } from "../functions/api/search-stores.js";
+import { handleStoreSearch, onRequestOptions } from "../functions/api/search-stores.js";
 
 function request(url, headers = {}) {
   return new Request(url, { method: "GET", headers });
 }
 
-test("searches the five approved Peruvian storefront APIs server-side", async () => {
+test("searches the six approved Peruvian storefront APIs server-side without D1", async () => {
   const requested = [];
   const response = await handleStoreSearch({
     request: request("https://ecocompra.test/api/search-stores?q=POCO%20X8", {
       origin: "https://ecocompra.test"
-    })
+    }),
+    env: {}
   }, async (url, options) => {
     requested.push({ url: new URL(url), options });
     return new Response(JSON.stringify([{ productName: "POCO X8 Pro Max", items: [] }]), {
@@ -23,9 +24,9 @@ test("searches the five approved Peruvian storefront APIs server-side", async ()
   const payload = await response.json();
   assert.equal(response.status, 200);
   assert.equal(payload.ok, true);
-  assert.equal(payload.stores.length, 5);
+  assert.equal(payload.stores.length, 6);
   assert.equal(payload.stores.every(store => store.products.length === 1), true);
-  assert.equal(requested.length, 5);
+  assert.equal(requested.length, 6);
   assert.equal(requested[0].url.searchParams.get("ft"), "POCO X8");
   assert.equal(requested[0].url.hostname, "www.promart.pe");
   assert.equal(requested.every(item => item.options.redirect === "error"), true);
@@ -52,12 +53,11 @@ test("returns partial results when one retailer fails", async () => {
   });
   const payload = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(payload.stores.filter(store => !store.error).length, 4);
+  assert.equal(payload.stores.filter(store => !store.error).length, 5);
   assert.equal(payload.stores.find(store => store.id === "oechsle").error !== undefined, true);
-  assert.equal(payload.issues.length, 0);
 });
 
-test("rejects cross-origin requests", async () => {
+test("rejects cross-origin requests outside the allowlist", async () => {
   let called = false;
   const response = await handleStoreSearch({
     request: request("https://ecocompra.test/api/search-stores?q=audifonos", {
@@ -68,15 +68,54 @@ test("rejects cross-origin requests", async () => {
   assert.equal(called, false);
 });
 
-test("rejects short or URL-shaped queries before contacting retailers", async () => {
+test("honors an optional Cloudflare rate-limiter binding without D1", async () => {
   let called = false;
-  const short = await handleStoreSearch({
-    request: request("https://ecocompra.test/api/search-stores?q=a")
+  const response = await handleStoreSearch({
+    request: request("https://ecocompra.test/api/search-stores?q=audifonos", {
+      "cf-connecting-ip": "203.0.113.10"
+    }),
+    env: {
+      STORE_SEARCH_LIMITER: {
+        async limit({ key }) {
+          assert.equal(key, "203.0.113.10");
+          return { success: false };
+        }
+      }
+    }
   }, async () => { called = true; return new Response("[]"); });
-  const url = await handleStoreSearch({
-    request: request("https://ecocompra.test/api/search-stores?q=https%3A%2F%2Fattacker.example")
-  }, async () => { called = true; return new Response("[]"); });
+  const payload = await response.json();
+  assert.equal(response.status, 429);
+  assert.equal(payload.code, "STORE_SEARCH_RATE_LIMITED");
+  assert.equal(called, false);
+});
+
+test("allows Capacitor Android and answers its CORS preflight", async () => {
+  const response = await handleStoreSearch({
+    request: request("https://ecocompra.test/api/search-stores?q=audifonos", {
+      origin: "https://appassets.androidplatform.net"
+    })
+  }, async () => new Response("[]", { status: 200 }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://appassets.androidplatform.net");
+
+  const preflight = await onRequestOptions({
+    request: new Request("https://ecocompra.test/api/search-stores", {
+      method: "OPTIONS",
+      headers: { origin: "https://appassets.androidplatform.net" }
+    }),
+    env: {}
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), "https://appassets.androidplatform.net");
+});
+
+test("rejects short, URL-shaped and HTML queries before contacting retailers", async () => {
+  let called = false;
+  const short = await handleStoreSearch({ request: request("https://ecocompra.test/api/search-stores?q=a") }, async () => { called = true; });
+  const url = await handleStoreSearch({ request: request("https://ecocompra.test/api/search-stores?q=https%3A%2F%2Fattacker.example") }, async () => { called = true; });
+  const html = await handleStoreSearch({ request: request("https://ecocompra.test/api/search-stores?q=%3Cscript%3E") }, async () => { called = true; });
   assert.equal(short.status, 400);
   assert.equal(url.status, 400);
+  assert.equal(html.status, 400);
   assert.equal(called, false);
 });
