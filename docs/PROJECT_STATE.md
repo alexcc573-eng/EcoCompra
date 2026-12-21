@@ -106,3 +106,11 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - [ ] Ejecutar GitHub Actions en la rama de corrección.
 - [ ] Verificar el endpoint desplegado desde la URL pública y probar búsquedas reales desde navegador móvil y escritorio.
 - [ ] Confirmar la integración con la búsqueda directa de tiendas para varios productos y códigos de barras.
+
+
+### Diagnóstico de producción — Cloudflare Pages Functions
+
+- [x] Se identificó el fallo que dejaba vacías las búsquedas: los endpoints usaban `redirect: "error"`, modalidad que no estaba habilitada para la fecha de compatibilidad del Worker y provocaba un `TypeError` antes de consultar las fuentes externas.
+- [x] Se cambió a `redirect: "follow"` en búsqueda directa de tiendas, Mercado Libre, descubrimiento web y herramientas de búsqueda de ECOAI.
+- [x] Se añadieron aserciones para evitar que vuelva a introducirse `redirect: "error"`.
+- [ ] Volver a desplegar el preview y confirmar que los seis catálogos responden desde Cloudflare.
