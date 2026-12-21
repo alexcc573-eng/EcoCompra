@@ -90,3 +90,23 @@ La prueba real ejecutada después del despliegue confirmó:
 
 ### Alcance
 La prueba valida una consulta real representativa y los contratos de los endpoints; no demuestra cobertura total del inventario de todas las tiendas. Los buscadores pueden limitar consultas y no indexan todas las publicaciones. Se requiere revisión manual con los productos concretos que el usuario no encuentra.
+
+
+## 2026-12-21 — Búsqueda por modelo y enriquecimiento de páginas comerciales
+
+### Pruebas automatizadas añadidas
+- Variantes de búsqueda para POCO X8 Pro Max: marca + código y modelo sin marca.
+- Coincidencia de números y modificadores Pro/Max/Ultra para evitar mezclar modelos.
+- Búsqueda de categorías adicionales como monitores y periféricos.
+- Extracción de marca, modelo, imagen y precio PEN desde JSON-LD/Open Graph de una página comercial.
+- Conservación del título original cuando el comercio no expone metadatos legibles.
+- Integración de productos web enriquecidos en la cuadrícula principal y prioridad de relevancia sobre el precio.
+
+### Validación
+- GitHub Actions: **53 pruebas aprobadas, 0 fallidas** en la última validación completa consultada.
+- Preview: los seis catálogos devolvieron 121 fichas brutas para «audifonos».
+- Los proveedores de búsqueda pueden bloquear temporalmente las consultas; la respuesta se mantiene sin inventar productos ni precios.
+- El test de POCO utiliza una ficha Falabella simulada para validar el parser. La disponibilidad real del resultado POCO debe confirmarse con la búsqueda web del preview cuando los proveedores no estén limitando las consultas.
+
+### Limitaciones
+Los datos estructurados pueden faltar o estar desactualizados. Solo se muestra un precio web con moneda PEN explícita; disponibilidad, vendedor final, envío y vigencia deben verificarse en el comercio.
