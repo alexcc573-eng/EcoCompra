@@ -64,6 +64,31 @@ test("expands natural-language queries and merges additional retailer matches", 
   assert.equal(requested.every(row => row.to === "23"), true);
 });
 
+test("searches model anchors when the exact POCO X8 Pro Max query is sparse", async () => {
+  const requested = [];
+  const response = await handleStoreSearch({
+    request: request("https://ecocompra.test/api/search-stores?q=POCO%20X8%20Pro%20Max")
+  }, async url => {
+    const parsed = new URL(url);
+    const query = parsed.searchParams.get("ft");
+    requested.push({ host: parsed.hostname, query });
+    const rows = query === "POCO X8"
+      ? [{ productName: "POCO X8 Pro Max 12GB 512GB", productReference: parsed.hostname + "-512", link: "/poco-x8-pro-max-512/p" }]
+      : query === "X8 Pro Max"
+        ? [{ productName: "POCO X8 Pro Max 12GB 256GB", productReference: parsed.hostname + "-256", link: "/poco-x8-pro-max-256/p" }]
+        : [];
+    return new Response(JSON.stringify(rows), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.stores.length, 6);
+  assert.equal(payload.stores.every(store => store.products.length === 2), true);
+  assert.equal(payload.stores.every(store => store.queriesUsed.length === 3), true);
+  assert.equal(requested.length, 18);
+  assert.equal(requested.some(row => row.query === "POCO X8"), true);
+  assert.equal(requested.some(row => row.query === "X8 Pro Max"), true);
+});
+
 test("uses exact EAN lookup for numeric product codes", async () => {
   let query;
   const response = await handleStoreSearch({
