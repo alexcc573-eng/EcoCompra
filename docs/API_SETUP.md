@@ -30,22 +30,21 @@ Endpoint: `GET /api/search-marketplace?q=producto`.
 
 Consulta la API pública de Mercado Libre Perú, filtra publicaciones nuevas en soles y ordena las ofertas por precio. No necesita clave API, D1 ni guardar productos. La hora de consulta se devuelve con cada respuesta; stock, vendedor y envío deben confirmarse en el anuncio.
 
-## Búsqueda ampliada en internet
+## Búsqueda ampliada en internet — DuckDuckGo por defecto
 
 Endpoint: `GET /api/search-web?q=producto`
 
 Implementación: `functions/api/search-web.js`.
 
-Usa Brave Search para descubrir fichas y publicaciones de:
-- Mercado Libre, Falabella y Ripley.
-- Sodimac, Tottus e Hiraoka.
-- Amazon y eBay.
-- AliExpress y Temu.
-- Las tiendas peruanas conectadas.
+La web ahora reproduce el flujo de búsqueda general del APK 0.23.0:
+- Consulta DuckDuckGo HTML desde Cloudflare Pages Functions, sin clave de pago.
+- Si DuckDuckGo HTML no devuelve resultados o presenta un bloqueo, prueba DuckDuckGo Lite.
+- Si se configura opcionalmente Brave Search, lo consulta primero y usa DuckDuckGo como respaldo.
+- Devuelve hasta 10 resultados web con título, dominio, descripción y enlace.
+- Mantiene separados los resultados web de las ofertas directas de tiendas.
+- No inventa precios: los resultados DuckDuckGo se muestran sin precio verificado. Brave solo aporta precio cuando la ficha declara explícitamente moneda PEN.
 
-La búsqueda web ampliada necesita una cuenta/clave de Brave Search. No requiere D1 ni otra base de datos. Solo se presenta un precio si la página devuelve datos estructurados que declaran explícitamente la moneda PEN; los demás resultados muestran precio no disponible y enlace a la fuente.
-
-Si no se configura Brave, las búsquedas directas de las cinco tiendas peruanas siguen funcionando y se muestran enlaces de búsqueda a los demás comercios.
+No requiere D1 ni una base de datos de productos. `WEB_SEARCH_ENABLED=false` permite desactivar la búsqueda ampliada; si la variable no existe, DuckDuckGo permanece disponible. `BRAVE_SEARCH_API_KEY` es opcional.
 
 ## ECOAI — agente con herramientas reales
 
@@ -84,11 +83,11 @@ Configura estos valores en el entorno que realmente despliega la rama de EcoComp
 | Nombre | Tipo | Valor / uso |
 |---|---|---|
 | `OPENAI_API_KEY` | Secret | Clave privada para ECOAI y EcoVision |
-| `BRAVE_SEARCH_API_KEY` | Secret | Clave privada para la búsqueda web ampliada |
+| `BRAVE_SEARCH_API_KEY` | Secret opcional | Mejora la búsqueda; DuckDuckGo funciona sin esta clave |
 | `APP_ALLOWED_ORIGINS` | Variable | `https://appassets.androidplatform.net` |
 | `ECOAI_ENABLED` | Variable | `true` cuando se autorice activar ECOAI |
 | `PHOTO_AI_ENABLED` | Variable | `true` cuando se autorice activar EcoVision |
-| `WEB_SEARCH_ENABLED` | Variable | `true` cuando se configure Brave |
+| `WEB_SEARCH_ENABLED` | Variable opcional | No definir para usar DuckDuckGo; `false` desactiva la búsqueda web |
 | `ECOAI_MODEL` | Variable opcional | `gpt-6-luna` por defecto |
 
 No agregues `ECOCOMPRA_DB`, no crees una base D1 y no ejecutes migraciones.
@@ -100,6 +99,8 @@ Los endpoints aceptan bindings opcionales de Cloudflare Rate Limiting:
 - `ECOAI_LIMITER`.
 - `PHOTO_AI_LIMITER`.
 - `WEB_SEARCH_LIMITER`.
+
+DuckDuckGo puede aplicar controles anti-automatización o limitar temporalmente las solicitudes. En ese caso EcoCompra muestra un aviso y conserva los enlaces a comercios; no intenta resolver CAPTCHA ni evadir bloqueos.
 
 Son controles opcionales del servicio, no una base de datos. Si no se configuran, los límites del proveedor y los controles de gasto de las cuentas OpenAI/Brave deben revisarse desde sus respectivos paneles. Antes de activar servicios facturables, establece límites de gasto y prueba con pocas consultas.
 
