@@ -799,8 +799,8 @@ function targetedRetailDomains(query) {
   const tokens = webTokens(query);
   const xiaomiFamily = tokens.some(token => ["poco", "xiaomi", "redmi"].includes(token));
   return xiaomiFamily
-    ? ["mi.com/pe", "falabella.com.pe", "mercadolibre.com.pe"]
-    : ["falabella.com.pe", "mercadolibre.com.pe", "ripley.com.pe", "hiraoka.com.pe"];
+    ? ["mi.com/pe", "falabella.com.pe", "mercadolibre.com.pe", "simple.ripley.com.pe"]
+    : ["falabella.com.pe", "mercadolibre.com.pe", "simple.ripley.com.pe", "hiraoka.com.pe"];
 }
 
 function hasExactModelTitleMatch(item, query) {
@@ -809,7 +809,7 @@ function hasExactModelTitleMatch(item, query) {
     !["gb","tb","kg","ml","l","cm","mm","hz","w"].includes(token) &&
     !/^\d+(?:gb|tb|kg|ml|l|cm|mm|hz|w)$/.test(token)
   );
-  const title = new Set(webTokens(item?.title));
+  const title = new Set([...webTokens(item?.title), ...webTokens(item?.url)]);
   const numeric = requested.filter(token => /\d/.test(token));
   const modifiers = requested.filter(token => WEB_MODEL_MODIFIERS.has(token));
   const brand = requested.filter(token => !/\d/.test(token) && !WEB_MODEL_MODIFIERS.has(token));
