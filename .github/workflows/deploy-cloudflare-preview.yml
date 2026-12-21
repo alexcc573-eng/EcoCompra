@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/ecoai-prototype
+      - fix/web-search-ddg-0.23.0
       - main
   workflow_dispatch:
 
