@@ -68,7 +68,7 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 ## Limitaciones conocidas
 
 - La aplicación principal todavía concentra gran parte de su CSS y JavaScript en un HTML monolítico.
-- El backend general, autenticación y sincronización de cuentas siguen pendientes. La búsqueda tiene cinco conectores de catálogo y un endpoint opcional de descubrimiento web; el segundo depende de una clave Brave y sus resultados no sustituyen cotizaciones verificadas de cada comercio.
+- El backend general, autenticación y sincronización de cuentas siguen pendientes. La búsqueda consulta seis catálogos directos, Mercado Libre y un endpoint de descubrimiento web con DuckDuckGo/Bing; Brave es opcional. Los resultados web no sustituyen cotizaciones verificadas de cada comercio.
 - EcoVision y la búsqueda web dependen de que Cloudflare Pages despliegue la carpeta `functions/` y tenga los bindings y secretos configurados.
 - El reconocimiento visual es orientativo y puede equivocarse; el usuario debe revisar marca, modelo y variante.
 - La salida visual no verifica autenticidad, materiales internos, certificaciones ISO, impacto ambiental, precios ni disponibilidad.
@@ -84,7 +84,7 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - `scripts/validate.mjs` y `scripts/validate-site.mjs`: validadores.
 - `.github/workflows/validate.yml`: validación y pruebas automáticas.
 - `.github/workflows/deploy-cloudflare-preview.yml`: publicación de producción desde `main` y previews desde ramas feature, una vez configurados los secretos de Cloudflare.
-- `sw.js`: caché PWA v0.18.
+- `sw.js`: caché PWA v0.20.
 
 ## Reglas de trabajo
 
@@ -117,3 +117,17 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 
 
 **Resultado de smoke test real (2026-12-21):** el preview Cloudflare respondió con 8 fichas de Promart, 8 de plazaVea, 8 de Oechsle, 8 de Coolbox, 8 de Metro y 8 de Wong; DuckDuckGo devolvió 10 resultados para «audifonos».
+
+## 2026-12-21 — Ampliación de cobertura de búsqueda
+
+- [x] Los catálogos directos consultan hasta 24 productos por petición y pueden probar hasta tres variantes de búsqueda cuando la consulta inicial devuelve pocos resultados; se combinan hasta 48 fichas por tienda sin duplicar páginas.
+- [x] El navegador procesa todas las fichas recibidas, no solo las primeras 8/24.
+- [x] Se conservan fichas que la tienda publica sin precio; aparecen como «Sin precio disponible» y no se convierten en cotizaciones.
+- [x] Se suavizó el filtro de coincidencia para aceptar coincidencias parciales de marca y características, manteniendo la coincidencia estricta de números/modelos y evitando confundir accesorios con el dispositivo.
+- [x] La búsqueda web agrega resultados de DuckDuckGo HTML/Lite y Bing, y Brave opcional, en lugar de detenerse en el primer proveedor con resultados parciales.
+- [x] La búsqueda web usa variantes escalonadas, ordena por relevancia y devuelve hasta 24 resultados con fuente identificable.
+- [x] La interfaz muestra 18 resultados al inicio y permite cargar 18 adicionales.
+- [x] GitHub Actions: 47 pruebas aprobadas, 0 fallidas.
+- [x] Smoke test real del preview para «audifonos»: 121 fichas brutas de los seis catálogos (24 Promart, 24 plazaVea, 24 Oechsle, 24 Coolbox, 13 Metro y 12 Wong) y 20 resultados web agregados.
+- [x] Despliegue del preview y prueba de búsqueda completados correctamente.
+- [ ] Revisión visual y de relevancia por parte del usuario con sus productos concretos; la cobertura de buscadores externos puede variar según indexación y límites de terceros.
