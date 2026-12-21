@@ -128,3 +128,10 @@ Los datos estructurados pueden faltar o estar desactualizados. Solo se muestra u
 
 ### Limitación
 La cobertura externa depende de la indexación, las páginas públicas y los límites de los buscadores. El precio solo se acepta desde datos estructurados, metadatos o texto visible de una página de comercio consultada.
+
+
+### Última verificación de preview — POCO X8 Pro Max
+- Búsqueda web: 7 coincidencias exactas, distribuidas entre Xiaomi, Ripley, Falabella y Mercado Libre.
+- Una página de producto devolvió metadatos suficientes para enriquecer su ficha.
+- Ninguna de las páginas consultadas expuso un precio PEN extraíble en esa ejecución; EcoCompra no inventó importes.
+- Se comprobó que el endpoint puede responder con cero resultados si los buscadores limitan temporalmente la consulta.
