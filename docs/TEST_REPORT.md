@@ -58,3 +58,13 @@ Las pruebas con respuestas simuladas verifican el parser y los estados. No garan
 ## Diagnóstico Cloudflare — redirecciones de fetch
 
 La comprobación real del preview reveló que los seis catálogos devolvían `NETWORK_ERROR` desde Pages Functions, aunque respondían desde el runner de CI. La causa era `redirect: "error"`: con la compatibilidad vigente esa modalidad rechaza la solicitud antes de llegar al servidor remoto. Se cambió a `redirect: "follow"` en los cuatro módulos que realizan consultas salientes y se actualizaron las pruebas unitarias.
+
+
+## Resultado de integración en Cloudflare Pages Preview — 2026-12-21
+
+La prueba real ejecutada después del despliegue confirmó:
+- `GET /api/status`: búsqueda web marcada como activa.
+- `GET /api/search-stores?q=audifonos`: 8 fichas en cada uno de los seis catálogos (48 fichas brutas).
+- `GET /api/search-web?q=audifonos`: 10 resultados de DuckDuckGo, con título, dominio, descripción y enlace; sin precios inventados.
+- Resultado del workflow de despliegue y smoke test: éxito.
+- Validación automatizada: 39 aprobadas, 0 fallidas.
