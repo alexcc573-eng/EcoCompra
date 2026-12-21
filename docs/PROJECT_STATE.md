@@ -131,3 +131,17 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - [x] Smoke test real del preview para «audifonos»: 121 fichas brutas de los seis catálogos (24 Promart, 24 plazaVea, 24 Oechsle, 24 Coolbox, 13 Metro y 12 Wong) y 20 resultados web agregados.
 - [x] Despliegue del preview y prueba de búsqueda completados correctamente.
 - [ ] Revisión visual y de relevancia por parte del usuario con sus productos concretos; la cobertura de buscadores externos puede variar según indexación y límites de terceros.
+
+
+## 2026-12-21 — Búsqueda por modelo y enriquecimiento de fichas web
+
+- [x] La búsqueda de catálogos genera variantes de modelo: consulta exacta, marca + código y código + modificadores. Para «POCO X8 Pro Max» consulta también «POCO X8» y «X8 Pro Max».
+- [x] La expansión de catálogos comprueba coincidencias fuertes del modelo y no se detiene solo porque una consulta amplia devolvió muchas fichas irrelevantes.
+- [x] Se amplió el vocabulario de categorías y sinónimos para periféricos, monitores, cocina, cuidado personal, calzado, mochilas y otros grupos.
+- [x] La búsqueda web prioriza relevancia y continúa con variantes cuando no encuentra suficientes coincidencias del modelo.
+- [x] Se añadieron lectores de JSON-LD y metadatos Open Graph en páginas de comercios reconocidos para extraer marca, modelo, imagen y precio PEN verificable.
+- [x] Las fichas web estructuradas/enriquecidas pueden aparecer en la cuadrícula principal junto a resultados de tiendas, diferenciando sus precios de las cotizaciones directas.
+- [x] GitHub Actions: última validación completa consultada, 53 pruebas aprobadas y 0 fallidas.
+- [x] Preview anterior: seis catálogos devolvieron 121 fichas brutas para «audifonos».
+- [ ] El descubrimiento web puede recibir bloqueos temporales de DuckDuckGo/Bing. El smoke test del preview ahora registra la consulta «POCO X8 Pro Max» y permite advertir del bloqueo sin declarar una búsqueda vacía como fallo del despliegue.
+- [ ] Revisión manual pendiente de «POCO X8 Pro Max» y de categorías variadas en el preview; no se fusiona a `main` hasta aprobación.
