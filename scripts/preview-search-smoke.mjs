@@ -51,7 +51,7 @@ if (web.results.length === 0) {
     : "DuckDuckGo no devolvió resultados para la consulta de prueba.");
 }
 for (const result of web.results) {
-  if (!result.url || !result.title || (web.source === "DuckDuckGo" && result.price !== null)) {
+  if (!result.url || !result.title || (web.source !== "Brave Search" && result.price !== null)) {
     throw new Error("Un resultado DuckDuckGo no cumple el contrato de título, enlace y precio no verificado.");
   }
 }
