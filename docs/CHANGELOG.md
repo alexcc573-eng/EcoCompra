@@ -1,3 +1,9 @@
+## Última comprobación de preview — POCO X8 Pro Max
+
+- La búsqueda web devolvió 7 coincidencias exactas de producto en Xiaomi, Ripley, Falabella y Mercado Libre.
+- Una página se enriqueció; no se pudo extraer un precio PEN en esa ejecución, por lo que las fichas permanecen sin cotización.
+- El sistema informa cuando los buscadores limitan temporalmente la consulta y no inventa productos ni precios.
+
 ## 2026-12-21 — Filtro exacto y fichas web en cuadrícula
 
 - Se añadieron búsquedas dirigidas a Xiaomi oficial, Falabella, Mercado Libre, Ripley y Hiraoka cuando se consulta un modelo numérico.
