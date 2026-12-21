@@ -1,3 +1,14 @@
+## 2026-12-21 — Búsqueda por modelo y enriquecimiento de productos web
+
+- Se añadieron variantes por marca + código y modelo sin marca; ejemplo: «POCO X8 Pro Max» también consulta «POCO X8» y «X8 Pro Max».
+- Se amplió el vocabulario de categorías y sinónimos para productos más allá de celulares y audio.
+- Se mejoró la prioridad por relevancia para que una página comercial exacta no quede enterrada por un precio menor de otra coincidencia.
+- Se consulta la página de producto en comercios reconocidos y se extraen datos JSON-LD/Open Graph.
+- Los precios web solo se muestran si la ficha o metadatos declaran moneda PEN.
+- Las fichas web enriquecidas pueden entrar en la cuadrícula principal, junto a resultados directos; stock, vendedor y envío web quedan por confirmar.
+- Se añadió smoke test de preview para POCO X8 Pro Max, tolerando límites temporales de motores de búsqueda.
+- Validación automatizada: 53 pruebas aprobadas, 0 fallidas en el último ciclo completo consultado.
+
 ## 2026-12-21 — Mejora de cobertura de búsqueda comercial
 
 - Se aumentó el límite de resultados de los catálogos directos a 24 por consulta y hasta 48 fichas deduplicadas por tienda al usar variantes.
