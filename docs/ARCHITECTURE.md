@@ -53,9 +53,9 @@ La aplicación todavía no dispone de un backend general, autenticación de usua
 2. La aplicación conserva el catálogo local como referencia y realiza la búsqueda comercial en paralelo.
 3. En web, el navegador consulta el endpoint del mismo origen `GET /api/search-stores?q=...`.
 4. Pages Functions consulta las APIs públicas de catálogo VTEX de Promart, plazaVea, Oechsle, Coolbox y Metro desde el servidor, evitando depender de las políticas CORS del navegador.
-5. En paralelo, el endpoint opcional `GET /api/search-web` consulta Brave Search y devuelve páginas comerciales adicionales, incluso si el producto no existe en el catálogo propio.
-6. Los resultados web se muestran en un panel separado. Solo se presenta un precio de referencia cuando la fuente entrega datos estructurados con moneda PEN; no se mezcla con las cotizaciones directas ni se declara precio vigente.
-7. La interfaz añade búsquedas externas para Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu.
+5. En paralelo, el endpoint `GET /api/search-web` consulta DuckDuckGo HTML y, si es necesario, DuckDuckGo Lite. Brave Search puede usarse como proveedor opcional cuando se configure su clave.
+6. Los resultados web se muestran en un panel separado. DuckDuckGo aporta título, dominio, descripción y enlace, sin precio verificado. Solo se presenta un precio de referencia cuando Brave entrega datos estructurados con moneda PEN; no se mezcla con las cotizaciones directas ni se declara precio vigente.
+7. La interfaz añade accesos externos para Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu.
 8. Si una fuente falla o la clave de Brave no está configurada, se conservan los resultados directos y los enlaces de búsqueda externa.
 9. La app Android empaquetada mantiene el adaptador nativo/directo existente.
 
@@ -143,3 +143,8 @@ Los datos ambientales deben guardar método, unidad, alcance, fuente, fecha y co
 - Separar rol de administrador y usuario.
 - Registrar operaciones administrativas sin almacenar contraseñas ni tokens.
 - No ejecutar scraping que viole términos, CAPTCHA o controles de acceso.
+
+
+## 9. Paridad de búsqueda web con APK 0.23.0
+
+La versión web utiliza Cloudflare Pages Functions como proxy del lado del servidor para evitar depender de CORS del navegador. El endpoint de descubrimiento general usa DuckDuckGo HTML y DuckDuckGo Lite como respaldo, sin requerir una clave de pago. Brave queda como proveedor opcional. Los resultados de buscadores son pistas de navegación, no cotizaciones confirmadas; no se extraen ni inventan precios de fragmentos de texto.
