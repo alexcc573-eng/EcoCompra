@@ -88,7 +88,8 @@ test("uses DuckDuckGo automatically when Brave is not configured", async () => {
   assert.equal(payload.fallbackUsed, true);
   assert.equal(payload.results.length, 2);
   assert.equal(payload.results[0].title, "POCO X8 Pro Max 256GB");
-  assert.equal(payload.results[0].host, "www.falabella.com.pe");
+  assert.equal(payload.results[0].host, "falabella.com.pe");
+  assert.equal(payload.results[0].description, "Encuentra el celular y revisa precio, vendedor y disponibilidad.");
   assert.equal(payload.results[0].price, null);
   assert.equal(payload.results[0].currency, null);
   assert.equal(requested.url, "https://html.duckduckgo.com/html/");
