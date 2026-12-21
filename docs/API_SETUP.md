@@ -39,13 +39,14 @@ Implementación: `functions/api/search-web.js`.
 La web reproduce y amplía el flujo de búsqueda general del APK 0.23.0:
 - Consulta DuckDuckGo HTML y DuckDuckGo Lite, y agrega resultados de Bing en vez de detenerse cuando el primer buscador devuelve algunos resultados.
 - Brave Search se agrega cuando se configura su clave; no es obligatorio.
-- Amplía la consulta con términos concisos, sinónimos y anclas de modelo: para «POCO X8 Pro Max» también consulta «POCO X8» y «X8 Pro Max».
-- Ejecuta variantes de forma escalonada y continúa si los primeros resultados no coinciden suficientemente con la marca/modelo.
-- Devuelve hasta 24 resultados web, con título, dominio, descripción, imagen, enlace y proveedor de origen cuando están disponibles.
-- Consulta páginas de producto de comercios reconocidos y extrae JSON-LD y metadatos Open Graph para recuperar marca, modelo, imagen y descripción.
-- Solo muestra precios web cuando los datos estructurados o metadatos de la página consultada declaran explícitamente PEN; nunca usa fragmentos del buscador como precio.
-- Los productos web con ficha estructurada o página enriquecida pueden incorporarse a la cuadrícula principal; stock, vendedor final y envío permanecen por confirmar.
-- Si DuckDuckGo/Bing limitan temporalmente la consulta, se conserva la búsqueda directa en tiendas y se informa que el descubrimiento web está limitado.
+- Amplía la consulta con términos concisos, sinónimos y anclas de modelo: «POCO X8 Pro Max» también consulta «POCO X8» y «X8 Pro Max».
+- Si un modelo numérico no tiene coincidencias exactas, prueba consultas dirigidas a dominios de Xiaomi oficial, Falabella, Mercado Libre, Ripley y Hiraoka.
+- Filtra páginas irrelevantes en búsquedas de modelos; acepta coincidencias exactas en el título o en el URL de una ficha de comercio reconocido.
+- Devuelve hasta 24 resultados web, con título, dominio, descripción, imagen, enlace y proveedor cuando están disponibles.
+- Consulta páginas de producto y extrae JSON-LD, Open Graph y precios visibles explícitos en soles para recuperar marca, modelo, imagen, vendedor y precio.
+- Solo muestra precios web cuando la página/ficha declara PEN o un precio visible con S/; nunca usa fragmentos del buscador como precio.
+- Las fichas web con modelo exacto pueden incorporarse a la cuadrícula principal incluso si la tienda no expone metadatos; en ese caso se muestran sin precio.
+- Stock, vendedor final, entrega y vigencia se deben confirmar en el comercio. Si DuckDuckGo/Bing limitan temporalmente la consulta, se conserva la búsqueda directa y el acceso a Xiaomi oficial.
 
 No requiere D1 ni una base de datos de productos. `WEB_SEARCH_ENABLED=false` permite desactivar la búsqueda ampliada; si la variable no existe, DuckDuckGo y Bing permanecen disponibles. `BRAVE_SEARCH_API_KEY` es opcional.
 
