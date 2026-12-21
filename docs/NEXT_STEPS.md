@@ -51,6 +51,6 @@
 
 1. Probar nombres genéricos y modelos exactos (por ejemplo, audífonos, celulares y electrodomésticos).
 2. Confirmar que el buscador muestra primero ofertas directas de las tiendas conectadas y, por separado, resultados web de DuckDuckGo.
-3. Confirmar que DuckDuckGo Lite se usa cuando el endpoint HTML no responde.
+3. Confirmar que DuckDuckGo Lite y Bing se usan cuando DuckDuckGo HTML no devuelve resultados.
 4. Comprobar que no se inventan precios, stock, envío ni certificaciones a partir de fragmentos web.
 5. Verificar el endpoint desplegado en Cloudflare Pages antes de declarar la búsqueda en producción como operativa.
