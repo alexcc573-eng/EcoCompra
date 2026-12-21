@@ -450,7 +450,7 @@ async function enrichRetailProductPages(results, query, fetcher) {
   }).sort((a, b) => {
     const productPath = item => /\/product\/|\/p\//i.test(new URL(item.url).pathname) ? 1 : 0;
     return productPath(b) - productPath(a) || (b.relevance || 0) - (a.relevance || 0);
-  }).slice(0, 8);
+  }).slice(0, 6);
   const enriched = await Promise.all(candidates.map(async item => {
     try {
       const response = await fetcher(item.url, {
