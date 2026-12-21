@@ -274,8 +274,8 @@ test("targets Xiaomi and Falabella when general search misses the exact POCO X8 
   assert.equal(targetedQueries.some(value => value.includes("site:mi.com/pe")), true);
   assert.equal(targetedQueries.some(value => value.includes("site:falabella.com.pe")), true);
   assert.equal(exact.length, 2);
-  assert.equal(exact.some(item => item.host === "www.mi.com" && item.price === 2099 && item.currency === "PEN"), true);
-  assert.equal(exact.some(item => item.host === "www.falabella.com.pe" && item.price === 2199 && item.currency === "PEN"), true);
+  assert.equal(exact.some(item => item.host === "mi.com" && item.price === 2099 && item.currency === "PEN"), true);
+  assert.equal(exact.some(item => item.host === "falabella.com.pe" && item.price === 2199 && item.currency === "PEN"), true);
   assert.equal(exact.every(item => item.enrichedFromPage && item.productStructuredData), true);
 });
 test("returns a transparent empty result when DuckDuckGo blocks both public endpoints", async () => {
