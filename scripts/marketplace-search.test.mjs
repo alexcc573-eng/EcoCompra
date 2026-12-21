@@ -15,7 +15,7 @@ test("Mercado Libre returns new PEN offers sorted by price and never caches",asy
  assert.equal(payload.results[0].offers[0].source,"store_api");assert.equal(payload.results[0].offers[0].shipping,0);
  assert.equal(payload.results[0].identifiers.gtin[0],"7501234567890");
  assert.equal(requested.url.hostname,"api.mercadolibre.com");assert.equal(requested.url.searchParams.get("sort"),"price_asc");
- assert.equal(requested.options.redirect,"error");assert.match(response.headers.get("cache-control"),/no-store/);
+ assert.equal(requested.options.redirect,"follow");assert.match(response.headers.get("cache-control"),/no-store/);
 });
 test("rejects invalid and cross-origin requests before querying the marketplace",async()=>{
  let called=false;
@@ -28,4 +28,29 @@ test("allows the Android WebView origin and handles preflight without D1",async(
  assert.equal(response.status,200);assert.equal(response.headers.get("Access-Control-Allow-Origin"),"https://appassets.androidplatform.net");
  const preflight=await onRequestOptions({request:new Request("https://ecocompra.test/api/search-marketplace",{method:"OPTIONS",headers:{origin:"https://appassets.androidplatform.net"}}),env:{}});
  assert.equal(preflight.status,204);assert.equal(preflight.headers.get("Access-Control-Allow-Origin"),"https://appassets.androidplatform.net");
+});
+
+import { handleWebProductSearch } from "../functions/api/search-web.js";
+test("storefront search isolates outages and rejects external product links",async()=>{
+ const response=await handleWebProductSearch({request:req("https://eco.test/api/search-web?q=taladro&source=stores")},async url=>{
+   if(url.includes("ripley"))throw Error("timeout");
+   if(url.includes("falabella"))return new Response('<a href="/falabella-pe/product/12345/Taladro">Taladro Bosch</a>',{headers:{"content-type":"text/html"}});
+   if(!url.includes("mercadolibre"))return new Response("",{status:403});
+   const item={"@type":"Product",name:"Taladro Makita",url:"https://articulo.mercadolibre.com.pe/MPE-12345-taladro",offers:{price:140,priceCurrency:"PEN"}};
+   return new Response('<script type="application/ld+json">'+JSON.stringify({"@type":"ItemList",itemListElement:[{item},{item:{...item,url:"https://malicious.example/MPE-12345"}}]})+'</script>',{headers:{"content-type":"text/html"}});
+ });
+ const data=await response.json();
+ assert.equal(data.results.length,2);
+ assert.equal(data.results.find(p=>p.source==="Mercado Libre").price,140);
+ assert.equal(data.results.find(p=>p.source==="Falabella").price,null);
+});
+test("optional marketplace bearer stays server-side and disallows redirects",async()=>{
+ const response=await handleMarketplaceSearch({request:req("https://eco.test/api/search-marketplace?q=taladro"),env:{MELI_ACCESS_TOKEN:"test-value"}},async(url,opts)=>{
+   assert.equal(opts.headers.Authorization,"Bearer test-value");
+   assert.equal(opts.redirect,"error");
+   return new Response("",{status:403});
+ });
+ const data=await response.json();
+ assert.equal(data.code,"MARKETPLACE_AUTH_REQUIRED");
+ assert.ok(!JSON.stringify(data).includes("test-value"));
 });

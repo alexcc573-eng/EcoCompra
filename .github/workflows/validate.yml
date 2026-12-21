@@ -34,6 +34,8 @@ jobs:
         run: npm run test:marketplace
       - name: Test broad web discovery without D1
         run: npm run test:web-search
+      - name: Test product search relevance and model matching
+        run: npm run test:search-ranking
       - name: Test service readiness without D1
         run: npm run test:status
       - name: Test web UI live-only behavior and no-cache API routing

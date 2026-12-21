@@ -28,8 +28,66 @@ test("searches the six approved Peruvian storefront APIs server-side without D1"
   assert.equal(payload.stores.every(store => store.products.length === 1), true);
   assert.equal(requested.length, 6);
   assert.equal(requested[0].url.searchParams.get("ft"), "POCO X8");
+  assert.equal(requested[0].url.searchParams.get("_to"), "23");
   assert.equal(requested[0].url.hostname, "www.promart.pe");
-  assert.equal(requested.every(item => item.options.redirect === "error"), true);
+  assert.equal(requested.every(item => item.options.redirect === "follow"), true);
+  assert.equal(requested.every(item => item.options.headers["Accept-Language"] === "es-PE,es;q=0.9,en;q=0.7"), true);
+  assert.equal(requested.every(item => item.options.headers["User-Agent"].includes("Chrome/131.0.0.0")), true);
+});
+
+test("expands natural-language queries and merges additional retailer matches", async () => {
+  const requested = [];
+  const response = await handleStoreSearch({
+    request: request("https://ecocompra.test/api/search-stores?q=quiero%20comprar%20audifonos%20Sony%20WH-1000XM4")
+  }, async url => {
+    const parsed = new URL(url);
+    const query = parsed.searchParams.get("ft");
+    requested.push({ host: parsed.hostname, query, to: parsed.searchParams.get("_to") });
+    const slug = query.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    return new Response(JSON.stringify([{
+      productId: parsed.hostname + "-" + slug,
+      productName: "Sony WH-1000XM4 " + slug,
+      productReference: slug,
+      link: "/" + slug + "/p",
+      items: []
+    }]), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.stores.length, 6);
+  assert.equal(payload.stores.every(store => store.products.length === 4), true);
+  assert.equal(payload.stores.every(store => store.queriesUsed.length === 4), true);
+  assert.equal(requested.length, 24);
+  assert.equal(requested.some(row => row.query === "audifonos Sony WH-1000XM4"), true);
+  assert.equal(requested.some(row => row.query === "auriculares Sony WH-1000XM4"), true);
+  assert.equal(requested.every(row => row.to === "23"), true);
+});
+
+test("searches model anchors when the exact POCO X8 Pro Max query is sparse", async () => {
+  const requested = [];
+  const response = await handleStoreSearch({
+    request: request("https://ecocompra.test/api/search-stores?q=POCO%20X8%20Pro%20Max")
+  }, async url => {
+    const parsed = new URL(url);
+    const query = parsed.searchParams.get("ft");
+    requested.push({ host: parsed.hostname, query });
+    const rows = query === "POCO X8"
+      ? [{ productName: "POCO X8 Pro Max 12GB 512GB", productReference: parsed.hostname + "-512", link: "/poco-x8-pro-max-512/p" }]
+      : query === "X8 Pro Max"
+        ? [{ productName: "POCO X8 Pro Max 12GB 256GB", productReference: parsed.hostname + "-256", link: "/poco-x8-pro-max-256/p" }]
+        : [];
+    return new Response(JSON.stringify(rows), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.stores.length, 6);
+  assert.equal(payload.stores.every(store => store.products.length >= 1), true);
+  assert.equal(payload.stores.every(store => store.queriesUsed.includes("POCO X8")), true);
+  assert.equal(payload.stores.every(store => store.queriesUsed.includes("X8 Pro Max")), true);
+  assert.equal(requested.length, 18);
+  assert.equal(requested.some(row => row.query === "POCO X8"), true);
+  assert.equal(requested.some(row => row.query === "X8 Pro Max"), true);
 });
 
 test("uses exact EAN lookup for numeric product codes", async () => {

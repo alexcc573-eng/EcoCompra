@@ -320,7 +320,7 @@ async function searchRetailStores(query, context = {}) {
   const marketplaceUrl = new URL("/api/search-marketplace", origin);
   storeUrl.searchParams.set("q", cleanQuery);
   marketplaceUrl.searchParams.set("q", cleanQuery);
-  const options = { method: "GET", headers: { Accept: "application/json" }, redirect: "error", cache: "no-store" };
+  const options = { method: "GET", headers: { Accept: "application/json" }, redirect: "follow", cache: "no-store" };
   const [storeResponse, marketplaceResponse] = await Promise.all([
     context.fetcher(storeUrl.href, options),
     context.fetcher(marketplaceUrl.href, options).catch(() => null)
@@ -372,7 +372,7 @@ async function searchWebProducts(query, context = {}) {
   const response = await context.fetcher(url.href, {
     method: "GET",
     headers: { Accept: "application/json" },
-    redirect: "error",
+    redirect: "follow",
     cache: "no-store"
   });
   const payload = await response.json().catch(() => ({}));

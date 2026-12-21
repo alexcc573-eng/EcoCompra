@@ -1444,6 +1444,7 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
 .web-discovery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin-top:1rem}
 .web-result-card{min-width:0;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:#fff}
 .web-result-source{margin:0 0 .45rem;color:var(--muted);font-size:.75rem;font-weight:700;overflow-wrap:anywhere}
+.web-result-image{display:block;width:100%;height:145px;object-fit:contain;margin:.5rem 0 .7rem;border-radius:.65rem;background:#f8fafc}
 .web-result-title{display:inline-block;color:var(--green-950);font-weight:750;line-height:1.4;text-decoration:none;overflow-wrap:anywhere}
 .web-result-title:hover{text-decoration:underline}
 .web-result-description{margin:.55rem 0;color:var(--muted);font-size:.85rem;line-height:1.45}
@@ -1455,6 +1456,19 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
 .web-discovery-empty{grid-column:1/-1;margin:.25rem 0;color:var(--muted);font-size:.9rem;line-height:1.5}
 @media(max-width:600px){.web-discovery{padding:1rem}.web-discovery-grid{grid-template-columns:1fr}}
 
+.brand-iso { margin: .65rem 0; padding: .65rem .85rem; border-radius: 12px; background: #ebf7ee; color: #144c36; font-size: .9rem; line-height: 1.45; overflow-wrap: anywhere; }
+.brand-iso summary { cursor:pointer; font-weight:750; }
+.brand-iso p { margin:.55rem 0; color:inherit; }
+.brand-iso a { color:inherit; text-decoration:underline; font-weight:700; }
+.brand-iso.unknown { background:#f3f5f4; color:#45534d; }
+.web-marketplaces:empty{display:none}
+.web-marketplaces{margin:0 0 1.25rem;align-items:center}
+.web-marketplaces .web-marketplace-link{min-height:42px;font-size:.92rem}
+.web-marketplaces .meli-search{background:#ffe600;color:#24234e;border-color:#ead200;font-weight:800}
+.web-marketplaces .meli-search:hover{background:#ffef65}
+.web-marketplaces summary{cursor:pointer;font-weight:700;padding:.6rem}
+.web-marketplaces details[open]{width:100%}
+.web-marketplaces details a{margin:.2rem}
 </style>
 </head>
 <body>
@@ -1531,6 +1545,7 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
           </div>
           <button class="secondary-button" id="shop-review-selection" type="button" data-view-link="shopCompare" hidden>Ver comparación <span class="selection-count shop-count" hidden>0</span></button>
         </div>
+        <div class="web-marketplaces" id="shop-web-marketplaces" aria-label="Buscar directamente en las tiendas"></div>
         <div class="buyer-filters">
     <label>Categoría<select id="buyer-category"></select></label>
     <label>Precio sin envío hasta (S/)<input type="number" min="0" step=".01" placeholder="Sin límite" id="buyer-cap"></label>
@@ -1545,11 +1560,11 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
     <div class="product-grid shop-grid" id="shop-grid"></div><button class="secondary-button buyer-more" id="buyer-more" type="button" hidden>Mostrar más productos</button>
         <section class="web-discovery" id="shop-web-results" aria-labelledby="shop-web-title" hidden>
           <div class="web-discovery-heading">
-            <div><p class="eyebrow">Búsqueda ampliada</p><h3 id="shop-web-title">También encontramos en otras tiendas y en la web</h3>
-            <p>Resultados externos para descubrir publicaciones fuera de las cinco tiendas conectadas.</p></div>
+            <div><p class="eyebrow">Búsqueda ampliada</p><h3 id="shop-web-title">Publicaciones en otras tiendas</h3>
+            <p>Abre cada publicación para confirmar la oferta.</p></div>
           </div>
           <div class="web-discovery-grid" id="shop-web-results-grid"></div>
-          <div class="web-marketplaces" id="shop-web-marketplaces" aria-label="Buscar también en otros comercios"></div>
+
           <p class="web-discovery-note">Los precios indexados pueden estar desactualizados. Confirma precio, vendedor, stock, envío e impuestos en la página de origen.</p>
         </section>
         <div id="shop-alternatives" class="model-alternatives" hidden></div>
@@ -2211,6 +2226,106 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
   <script>
 (() => {
 "use strict";
+// Public reports describe specific sites, never a product rating.
+const brandReports = [
+  {
+    "name": "Samsung",
+    "iso": [
+      14001,
+      50001
+    ],
+    "scope": "Centros de trabajo de Samsung Electronics.",
+    "url": "https://www.samsung.com/us/sustainability/environment/eco-conscious-worksites/"
+  },
+  {
+    "name": "Apple",
+    "iso": [
+      14001
+    ],
+    "scope": "Planta de Cork, Irlanda. Informe ambiental de 2026, anexo E.",
+    "url": "https://www.apple.com/environment/pdf/Apple_Environmental_Progress_Report_2026.pdf#page=110"
+  },
+  {
+    "name": "Xiaomi",
+    "iso": [
+      14001
+    ],
+    "scope": "Operaciones incluidas en el informe de Xiaomi de 2024.",
+    "url": "https://ir.mi.com/system/files-encrypted/nasdaq_kms/assets/2025/04/24/5-27-15/%E8%8B%B1%E6%96%87.pdf#page=160"
+  },
+  {
+    "name": "LG",
+    "iso": [
+      14001,
+      45001,
+      9001
+    ],
+    "scope": "Plantas de Monterrey y Reynosa, México. Informe 2023–2024.",
+    "url": "https://www.lg.com/content/dam/lge/global/sustainability/pdf/2023-2024_Sustainability_Report_English_.pdf#page=125"
+  },
+  {
+    "name": "Sony",
+    "iso": [
+      14001
+    ],
+    "scope": "Sedes incluidas en el registro ambiental del grupo Sony.",
+    "url": "https://www.sony.com/en/SonyInfo/csr_report/environment/data/iso/"
+  },
+  {
+    "name": "Logitech",
+    "iso": [
+      14001
+    ],
+    "scope": "Planta de fabricación de Suzhou, China.",
+    "url": "https://secure.logitech.com/en-us/sustainability/climate-action"
+  },
+  {
+    "name": "Motorola",
+    "iso": [
+      14001
+    ],
+    "scope": "Diseño y desarrollo en Motorola Mobility LLC, Chicago.",
+    "url": "https://www.lenovo.com/content/dam/lenovo/site-design/esg-document-library/global/corp-policies/iso-certs/iso14001/lenovo-iso-14001-certificate-dekra.pdf#page=3"
+  },
+  {
+    "name": "Indurama",
+    "iso": [
+      9001
+    ],
+    "scope": "Sistema de calidad de Indurama, según su balance de 2025.",
+    "url": "https://aldia.indurama.com/indurama-consolida-un-2025-de-excelencia-con-recertificaciones-claves-y-cumplimiento-total-del-plan-macro-de-auditorias/"
+  },
+  {
+    "name": "Google",
+    "iso": [
+      14001
+    ],
+    "scope": "Solo centros de datos incluidos en el certificado de Google. No cubre la fabricación de teléfonos.",
+    "url": "https://cloud.google.com/security/compliance/iso-14001"
+  },
+  {
+    "name": "JBL",
+    "iso": [
+      14001
+    ],
+    "scope": "Dato histórico de HARMAN, grupo de JBL. Su informe de 2018 incluye plantas certificadas.",
+    "url": "https://sustainability.harman.com/2018/assets/pdfs/Harman_Sustainability_Report_2018.pdf#page=40"
+  }
+];
+const isoTopics = {14001:"Gestión ambiental",50001:"Gestión de la energía",9001:"Gestión de la calidad",45001:"Seguridad y salud en el trabajo"};
+function brandISO(product, expanded=false) {
+  const key = String(product.brand || "").trim().toLowerCase();
+  const canonical = new Map([["samsung electronics","samsung"],["lg electronics","lg"],["motorola mobility","motorola"],["apple inc.","apple"],["sony corporation","sony"]]).get(key) || key;
+  const report = brandReports.find(r => r.name.toLowerCase() === canonical);
+  if (!report) return `<details class="brand-iso unknown"><summary>Certificaciones ISO · Sin confirmar</summary><p>Aún no tenemos una fuente para esta marca. Puedes consultar el registro con la razón social del fabricante.</p><a href="https://www.iafcertsearch.org/" target="_blank" rel="noopener noreferrer">Consultar IAF CertSearch ↗</a></details>`;
+  return `<details class="brand-iso" ${expanded?"open":""}>
+    <summary>Normas de ${report.name} · ${report.iso.map(code=>"ISO "+code).join(", ")}</summary>
+    ${report.iso.map(code=>`<p><strong>ISO ${code}</strong> · ${isoTopics[code]}</p>`).join("")}
+    <p><strong>Alcance</strong> · ${report.scope}</p>
+    <p>Estas normas se refieren a la gestión de la organización. No certifican este producto. EcoCompra no ha verificado la vigencia actual.</p>
+    <a href="${report.url}" target="_blank" rel="noopener noreferrer">Ver fuente oficial ↗</a>
+  </details>`;
+}
 const __ecoModules = Object.create(null);
 {
 
@@ -3111,7 +3226,7 @@ const PUBLIC_STORES = [
 
 const PUBLIC_STORE_ORIGINS = Object.freeze(PUBLIC_STORES.map(({ origin }) => origin));
 const STORE_SEARCH_PATH = "/api/catalog_system/pub/products/search";
-const STORE_PAGE_LIMIT = 8;
+const STORE_PAGE_LIMIT = 48;
 const STORE_TIMEOUT_MS = 8000;
 const STORE_BLOCKED_UNTIL = new Map();
 
@@ -3311,24 +3426,26 @@ function normalizeStoreResults(products, store, exactGtin, now) {
       const identifier = storeGtin(item.ean);
       if (exactGtin && exactGtin !== identifier) continue;
       const sku = storeStringId(item.itemId);
-      if (!sku || !Array.isArray(item.sellers)) continue;
+      if (!sku) continue;
       const itemName = storeText(item.name, 70);
-      const variant = storeText(item.nameComplete, 160) || (itemName && itemName !== name ? `${name} · ${itemName}` : name);
+      const variant = storeText(item.nameComplete, 160) || (itemName && itemName !== name ? name + " · " + itemName : name);
       const url = new URL(detailsUrl);
       url.searchParams.set("skuId", sku);
       const images = normalizeStoreProductImages(item.images, {
         origin: store.origin, source: store.name, sourceUrl: url.href, variant
       });
-      for (const seller of item.sellers.slice(0, 8)) {
-        if (!seller || !seller.commertialOffer) continue;
-        const sellerId = storeStringId(seller.sellerId);
-        const sellerName = storeText(seller.sellerName, 90);
-        const published = seller.commertialOffer;
+      const sellers = Array.isArray(item.sellers) ? item.sellers.slice(0, 8) : [];
+      let hasSellerRecord = false;
+      for (const [sellerIndex, seller] of sellers.entries()) {
+        if (!seller || typeof seller !== "object") continue;
+        const sellerId = storeStringId(seller.sellerId) || "seller-" + (sellerIndex + 1);
+        const sellerName = storeText(seller.sellerName, 90) || store.name;
+        const published = seller.commertialOffer && typeof seller.commertialOffer === "object"
+          ? seller.commertialOffer : {};
         const amount = storeAmount(published, now);
-        if (!sellerId || !sellerName || amount === null) continue;
         const availability = published.IsAvailable === true ? "available"
           : published.IsAvailable === false ? "out_of_stock" : "unknown";
-        const id = `vtex-${store.id}-${sku}-${sellerId}`;
+        const id = "vtex-" + store.id + "-" + sku + "-" + sellerId;
         result.set(id, {
           id, invalidBarcode:Boolean(item.ean && !identifier), manufacturerPart: storeText(item.manufacturerCode,80) || (product.items.length===1 ? specs.mpn?.value : null),
           storeSku: store.id + ":" + sku, singleSku: product.items.length === 1, name: variant, productName: name, model, reference, brand, category,
@@ -3337,11 +3454,21 @@ function normalizeStoreResults(products, store, exactGtin, now) {
           offer: {
             merchant: store.name, seller: sellerName, amount, currency: "PEN", url: url.href,
             availability, shipping: null, observedAt, source: "store_api",
-            ...(Number.isFinite(published.ListPrice) && published.ListPrice>amount ? {listPrice:published.ListPrice} : {}),
+            ...(amount !== null && Number.isFinite(published.ListPrice) && published.ListPrice>amount ? {listPrice:published.ListPrice} : {}),
             ...(specs.warranty ? {warranty:specs.warranty.value} : {})
           }
         });
-
+        hasSellerRecord = true;
+      }
+      if (!hasSellerRecord) {
+        const id = "vtex-" + store.id + "-" + sku + "-listing";
+        result.set(id, {
+          id, invalidBarcode:Boolean(item.ean && !identifier), manufacturerPart: storeText(item.manufacturerCode,80) || (product.items.length===1 ? specs.mpn?.value : null),
+          storeSku: store.id + ":" + sku, singleSku: product.items.length === 1, name: variant, productName: name, model, reference, brand, category,
+          source: store.name, detailsUrl, sourceUrl: detailsUrl, specs, materials, images, impact, identity: "model",
+          observedAt, identifiers: { gtin: identifier ? [identifier] : [], model: model ? [model] : [] },
+          offer: null
+        });
       }
     }
   }
@@ -3558,7 +3685,12 @@ const shoppingAliases = Object.fromEntries([
   ["refrigeradora","refrigeradoras","refrigerador","nevera","heladera"],
   ["lavadora","lavadoras","lavarropas"],["inalambrico","inalambrica","inalambricos","inalambricas","wireless","bluetooth"],
   ["negro","negra","black"],["gris","gray","grey"],["plata","plateado","silver"],
-  ["microfono","mic","microfonos"],["plus","+"]
+  ["microfono","mic","microfonos"],["plus","+"],
+  ["mouse","raton"],["teclado","keyboard"],["monitor","pantalla"],
+  ["impresora","printer"],["cafetera","coffee maker"],["colchon","colchones"],
+  ["zapatilla","zapatillas","sneaker","sneakers"],["mochila","backpack"],
+  ["perfume","fragancia","fragancias"],["champu","shampoo"],["panal","panales"],
+  ["juguete","juguetes"]
 ].flatMap(group=>group.map(word=>[word,group[0]])));
 
 function shoppingRequest(raw) {
@@ -3579,6 +3711,19 @@ function productOfferSignal(p,cap,exclusive) {
   const price=pool.length ? Math.min(...pool.map(o=>o.amount)) : Infinity;
   return {valid:cap===null || (exclusive?price<cap:price<=cap),price,depth:new Set(pool.map(o=>o.merchant)).size,live:timely.length>0};
 }
+const genericCategoryTerms = new Set([
+  "audifono", "audifonos", "auricular", "auriculares", "headset", "headphones",
+  "celular", "celulares", "telefono", "telefonos", "smartphone", "smartphones", "movil", "moviles",
+  "laptop", "laptops", "notebook", "notebooks", "computadora", "computadoras", "pc",
+  "tablet", "tablets", "refrigeradora", "refrigeradoras", "refrigerador", "nevera",
+  "lavadora", "lavadoras", "lavarropas", "televisor", "televisores", "television", "televisiones", "tv",
+  "parlante", "parlantes", "altavoz", "altavoces", "freidora", "licuadora", "microondas",
+  "zapatilla", "zapatillas", "monitor", "monitores", "mouse", "raton", "teclado", "teclados",
+  "impresora", "impresoras", "cafetera", "cafeteras", "colchon", "colchones", "silla", "sillas",
+  "escritorio", "escritorios", "mochila", "mochilas", "perfume", "perfumes", "crema", "cremas",
+  "shampoo", "champu", "pañal", "panales", "juguete", "juguetes", "cocina", "horno"
+]);
+
 function rankShoppingProducts(query, products, { requireMatch = false } = {}) {
   const {term,cap,exclusive}=shoppingRequest(query);
   const terms=searchTokens(term);
@@ -3600,7 +3745,7 @@ function rankShoppingProducts(query, products, { requireMatch = false } = {}) {
     const skuName=String(product.name||"");
     const ram=Array.isArray(product.specs)?product.specs.find(f=>f.key==="ram" && f.unit==="GB")?.value:null;
     if(requireMatch && requestedMemory.length && storage && requestedMemory.some(n=>n!==Number(storage) && n!==Number(ram)))continue;
-    if(requireMatch && requestedMemory.length && appleVariant) {
+    if(requireMatch && appleVariant) {
       const phone=skuName.toLowerCase().match(/iphone\s*(\d+)(?:\s*(pro\s*max|mini|plus|pro|e|air))?\b/);
       if(phone && (phone[1]!==appleVariant[1] || (phone[2]||"")!==(appleVariant[2]||"")))continue;
     }
@@ -3610,16 +3755,33 @@ function rankShoppingProducts(query, products, { requireMatch = false } = {}) {
     const featureTokens=new Set((Array.isArray(product.specs)?product.specs:[]).flatMap(f=>searchTokens([f.label,f.value,f.unit].join(" "))));
     const idFields=identity.map(words=>words.join(""));
     const idTokens=searchTokens([product.brand,product.name,product.model].join(" "));
-    // Model codes such as RI-469DI and WH-CH520 can also be typed without hyphens.
-    const joined=new Set(idTokens.flatMap((_,i)=>[idTokens.slice(i,i+2).join(""),idTokens.slice(i,i+3).join("")]));
-    const scoreTerm=t=>exact.has(t)?18:featureTokens.has(t)?8:/\d/.test(t)&&joined.has(t)?18:
-      !/\d/.test(t)&&t.length>=5&&[...exact].some(word=>word.length>=5&&distanceOne(t,word))?4:0;
+    const scoreTerm=t=>{
+      if(exact.has(t))return 18;
+      if(featureTokens.has(t))return 8;
+      if(/\d/.test(t) && [...idTokens,...featureTokens].some(word=>word===t || (word.includes(t) && word.length-t.length<=3)))return 18;
+      if(!/\d/.test(t) && t.length>=5 && [...exact].some(word=>word.length>=5&&distanceOne(t,word)))return 4;
+      return 0;
+    };
     const scores=terms.map(scoreTerm);
-    const hitAll=scores.every(Boolean);
     const modelQuery=terms.some(t=>/\d/.test(t));
     const isAccessory=accessory.test(searchTokens(product.name).join(" ")) && !accessory.test(terms.join(" "));
-    if(requireMatch && ((!terms.length && cap===null) || !hitAll || (modelQuery && isAccessory)))continue;
-    const score=scores.reduce((x,y)=>x+y,0)+(compact && idFields.includes(compact)?80:0)-(isAccessory?30:0);
+    const nonGeneric=terms.filter(t=>!genericCategoryTerms.has(t));
+    const matchedNonGeneric=nonGeneric.filter(t=>scoreTerm(t)>0).length;
+    const numericTerms=terms.filter(t=>/\d/.test(t));
+    const numericMatched=numericTerms.every(t=>scoreTerm(t)>0);
+    const brandTerms=searchTokens(product.brand||"");
+    const brandMatch=nonGeneric.some(t=>brandTerms.includes(t));
+    const genericOnly=terms.length>0 && nonGeneric.length===0;
+    const minimumMatches=Math.max(1,Math.ceil(nonGeneric.length*0.5));
+    if(requireMatch){
+      if(!terms.length && cap===null)continue;
+      if(numericTerms.length && !numericMatched)continue;
+      if(nonGeneric.length && matchedNonGeneric<minimumMatches && !brandMatch)continue;
+      if(terms.length===1 && !scores[0] && !genericOnly)continue;
+      if(modelQuery && isAccessory)continue;
+    }
+    const score=scores.reduce((x,y)=>x+y,0)+(compact && idFields.includes(compact)?80:0)+
+      (brandMatch?14:0)+(numericMatched&&numericTerms.length?24:0)-(isAccessory?30:0);
     ranked.push({product,score,signal,index});
   }
   return ranked.sort((a,b)=>b.score-a.score || Number(b.signal.live)-Number(a.signal.live) ||
@@ -3769,7 +3931,12 @@ function groupShoppingOffers(offers) {
   const byAmount = (first, second) => first.amount - second.amount;
   const current = offers.filter((offer) => price(offer) && offer.source === "store_api");
   const matching = current.filter((offer) => offer.availability === "available").sort(byAmount);
-  const stockUnknown = current.filter((offer) => offer.availability !== "available").sort(byAmount);
+  const external = offers.filter((offer) => price(offer) &&
+    ["web_product_page", "web_search_product"].includes(offer.source));
+  const stockUnknown = [
+    ...current.filter((offer) => offer.availability !== "available"),
+    ...external
+  ].sort(byAmount);
   const saved = offers.filter((offer) => price(offer) && offer.source === "public_snapshot").sort(byAmount);
   return { matching, stockUnknown, saved, lowest: matching[0] || null };
 }
@@ -5236,7 +5403,7 @@ function merchantSearchLinks(query, { defaultToStorefronts = false } = {}) {
   const search = merchantQuery(query);
   if (!search) return defaultToStorefronts ? MERCHANT_DIRECTORY.map((merchant) => ({ ...merchant, url: merchant.homeUrl })) : [];
 
-  return MERCHANT_DIRECTORY.map((merchant) => {
+  const links = MERCHANT_DIRECTORY.map((merchant) => {
     const url = new URL(merchant.searchBase);
     if (merchant.searchMode === "path") {
       const slug = encodeURIComponent(search.replace(/\s+/g, "-"));
@@ -5245,6 +5412,18 @@ function merchantSearchLinks(query, { defaultToStorefronts = false } = {}) {
     if (merchant.queryParam) url.searchParams.set(merchant.queryParam, search);
     return { ...merchant, url: url.href };
   });
+  if (/\b(poco|xiaomi|redmi|celular|celulares|smartphone|smartphones|telefono|telefonos)\b/i.test(search)) {
+    links.unshift({
+      id: "xiaomi-official",
+      name: "Xiaomi Oficial Perú",
+      region: "peru",
+      currency: "PEN",
+      homeUrl: "https://www.mi.com/pe/",
+      url: "https://www.mi.com/pe/product-list/phone/",
+      detail: "Catálogo oficial de celulares Xiaomi, Redmi y POCO. Confirma variante, precio y disponibilidad en la tienda."
+    });
+  }
+  return links;
 }
 
 function validMerchantSource(sourceUrl, storeId) {
@@ -7975,6 +8154,7 @@ function initRealCatalog({ packagedAndroid, devices, media }) {
           <div class="product-body">
             <p class="product-brand">${html(product.brand)}</p>
             <h3>${html(product.name)}</h3>
+          ${brandISO(product)}
             ${media.gallery(product, true)}
             <dl class="spec-snapshot">
               <div><dt>Autonomía declarada</dt><dd>${html(valueOf(product, "batteryHours"))}</dd></div>
@@ -8230,6 +8410,7 @@ function initLiveSearch({ packagedAndroid, devices, media }) {
         <div class="product-body">
           <p class="product-brand">${escaped(product.category || "Candidato de búsqueda")}</p>
           <h3>${escaped(product.name)}</h3>
+          ${brandISO(product)}
           ${product.identity === "reference" ? "" : media.gallery(product, true)}
           ${product.description ? `<p class="product-description">${escaped(product.description)}</p>` : ""}
           ${product.brand ? `<p class="live-fact"><strong>Marca o fabricante</strong> ${escaped(product.brand)}</p>` : ""}
@@ -9236,7 +9417,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
   const enrichedAt=new Map();
   const appCatalog = [];
   let results = new Map();
-  let visibleLimit=9;
+  let visibleLimit=18;
   let activeRequest;
   let generation = 0;
 
@@ -9322,9 +9503,10 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     }
   }
 
-  async function fetchWebDiscovery(query, signal) {
+  async function fetchWebDiscovery(query, signal, storefronts=false) {
     if (packagedAndroid) return { configured: false, direct: true, results: [] };
     const url = new URL("/api/search-web", ecoCompraApiBase());
+    if (storefronts) url.searchParams.set("source","stores");
     url.searchParams.set("q", query);
     const response = await globalThis.fetch(url.href, {
       method: "GET",
@@ -9345,11 +9527,9 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     const grid = node("shop-web-results-grid");
     const marketplaceList = node("shop-web-marketplaces");
     if (!panel || !grid || !marketplaceList) return;
-    const marketplaces = merchantSearchLinks(query);
-    marketplaceList.innerHTML = marketplaces.map(merchant =>
-      link(merchant.url, merchant.name, "web-marketplace-link")
-    ).join("");
     const items = (Array.isArray(payload?.results) ? [...payload.results] : []).sort((a, b) => {
+      const relevance = (b?.relevance || 0) - (a?.relevance || 0);
+      if (relevance) return relevance;
       const left = a?.currency === "PEN" && Number.isFinite(a?.price) && a.price > 0 ? a.price : Infinity;
       const right = b?.currency === "PEN" && Number.isFinite(b?.price) && b.price > 0 ? b.price : Infinity;
       return left - right;
@@ -9357,29 +9537,138 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     if (items.length) {
       grid.innerHTML = items.map(item => {
         const price = item.currency === "PEN" && Number.isFinite(item.price) && item.price > 0
-          ? '<strong class="web-result-price">' + esc(money.format(item.price)) + '</strong>'
+          ? '<strong class="web-result-price">' + esc(money.format(item.price)) + '</strong><small class="web-result-meta">Precio publicado en la página consultada; confirma antes de comprar.</small>'
           : '<span class="web-result-meta">Precio no disponible en datos estructurados</span>';
-        const type = item.productStructuredData ? "Ficha de producto detectada" : "Página de comercio encontrada";
+        const type = item.enrichedFromPage ? "Ficha de producto consultada"
+          : item.productStructuredData ? "Ficha de producto detectada"
+            : item.source ? "Resultado web de " + item.source : "Página de comercio encontrada";
         const availability = item.availability === "available" ? "Disponibilidad indicada en la página"
           : item.availability === "out_of_stock" ? "La página indica agotado" : "Stock por confirmar";
+        const image = item.image
+          ? '<img class="web-result-image" src="' + esc(item.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+          : "";
         return '<article class="web-result-card">' +
           '<p class="web-result-source">' + esc(item.host || "Web") + '</p>' +
+          image +
           link(item.url, item.title || "Abrir resultado", "web-result-title") +
           (item.description ? '<p class="web-result-description">' + esc(item.description) + '</p>' : '') +
           price +
           '<small class="web-result-meta">' + esc(type) + ' · ' + esc(availability) + '</small>' +
-          '<small class="web-result-meta">Encontrado ' + esc(displayDate(item.fetchedAt)) + ' · confirma en la tienda</small>' +
+          '<small class="web-result-meta">Consultado ' + esc(displayDate(item.pageCheckedAt || item.fetchedAt)) + ' · confirma en la tienda</small>' +
           '</article>';
       }).join("");
     } else {
       const message = payload?.pending ? "Buscando publicaciones fuera del catálogo local…"
         : payload?.rateLimited ? "La búsqueda ampliada alcanzó su límite temporal. Puedes seguir consultando las tiendas conectadas."
-        : payload?.direct ? "En Android, las tiendas sin catálogo público aparecen como accesos directos; abre cada comercio para confirmar su precio vigente."
-        : payload?.configured === false ? "La búsqueda web ampliada está preparada, pero falta activar Brave Search en el servidor. Mientras tanto, puedes abrir estos comercios."
+        : payload?.providerBlocked ? "Los buscadores limitaron temporalmente la consulta. Inténtalo de nuevo o abre los comercios disponibles."
+        : payload?.direct ? "En Android, las tiendas sin catálogo público aparecen como accesos directos; abre cada comercio para confirmar su precio."
+        : payload?.configured === false ? "La búsqueda web ampliada está desactivada en el servidor. Mientras tanto, puedes abrir estos comercios."
         : "No se encontraron páginas de producto adicionales en esta consulta. Prueba con la marca y el modelo exactos.";
       grid.innerHTML = '<p class="web-discovery-empty">' + esc(message) + '</p>';
     }
     panel.hidden = false;
+  }
+
+  function webDiscoveryProducts(payload, query) {
+    const inferred = inferShoppingCategory(query);
+    const genericTerms = new Set([
+      "celular","celulares","telefono","telefonos","smartphone","smartphones","movil","moviles",
+      "audifono","audifonos","auricular","auriculares","headset","headphones",
+      "laptop","laptops","notebook","notebooks","computadora","computadoras","pc","tablet","tablets",
+      "refrigeradora","refrigeradoras","refrigerador","nevera","lavadora","lavadoras","lavarropas",
+      "televisor","televisores","television","televisiones","tv","monitor","monitores",
+      "mouse","raton","teclado","teclados","impresora","impresoras","cafetera","cafeteras",
+      "licuadora","microondas","freidora","parlante","parlantes","zapatilla","zapatillas",
+      "colchon","colchones","silla","sillas","escritorio","escritorios","mochila","mochilas",
+      "perfume","perfumes","crema","cremas","shampoo","champu","pañal","panales","juguete","juguetes"
+    ]);
+    const intentTerms = new Set(["quiero","quisiera","busco","necesito","comprar","compra","precio","precios","oferta","ofertas","barato","barata","baratos","baratas","dame","muestra","mostrar","buscar","tienda","tiendas","peru"]);
+    const modifiers = new Set(["pro","max","ultra","plus","mini","air","lite","fe","neo","edge","note","fold","flip","se","gt","gaming","turbo"]);
+    const trustedRetailDomains = [
+      "mi.com","xiaomi.com","falabella.com.pe","mercadolibre.com.pe","ripley.com.pe","hiraoka.com.pe",
+      "promart.pe","plazavea.com.pe","oechsle.pe","coolbox.pe","metro.pe","wong.pe","sodimac.com.pe","tottus.com.pe"
+    ];
+    const tokensOf = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().match(/[a-z0-9]+/g) || [];
+    const requested = tokensOf(query).filter(token => !genericTerms.has(token) && !intentTerms.has(token));
+    const numeric = requested.filter(token => /\d/.test(token));
+    const modelModifiers = requested.filter(token => modifiers.has(token));
+    const brandTokens = requested.filter(token => !/\d/.test(token) && !modifiers.has(token));
+    const hasToken = (titleTokens, token) => titleTokens.some(word =>
+      word === token || /\d/.test(token) && word.includes(token) && word.length - token.length <= 3
+    );
+    const isExactRetailProduct = item => {
+      try {
+        const url = new URL(item.url);
+        const host = String(item.host || url.hostname).replace(/^www\./, "").toLowerCase();
+        const trusted = trustedRetailDomains.some(domain => host === domain || host.endsWith("." + domain));
+        const productPath = /\/product\/|\/p\/|\/MPE-?\d+|pmp\d+|\d{7,}p|\.html$/i.test(url.pathname);
+        if (!trusted || !productPath) return false;
+        const titleTokens = [...tokensOf(item.title || ""), ...tokensOf(item.url || "")];
+        const accessoryWords = new Set(["funda","fundas","carcasa","carcasas","protector","protectores","case","cover","mica","lamina","cargador","adaptador","repuesto","estuche","almohadilla"]);
+        const queryHasAccessory = requested.some(token => accessoryWords.has(token));
+        if (!queryHasAccessory && titleTokens.some(token => accessoryWords.has(token))) return false;
+        if (!requested.length) return (item.relevance || 0) >= 22;
+        if (numeric.length) {
+          return numeric.every(token => hasToken(titleTokens, token)) &&
+            modelModifiers.every(token => titleTokens.includes(token)) &&
+            (!brandTokens.length || brandTokens.some(token => titleTokens.includes(token)));
+        }
+        const matched = requested.filter(token => hasToken(titleTokens, token)).length;
+        return matched >= Math.max(1, Math.ceil(requested.length * 0.6)) ||
+          brandTokens.length > 0 && titleTokens.includes(brandTokens[0]) && (item.relevance || 0) >= 30;
+      } catch {
+        return false;
+      }
+    };
+    return (Array.isArray(payload?.results) ? payload.results : [])
+      .filter(item => item && (item.productStructuredData || item.enrichedFromPage || isExactRetailProduct(item)))
+      .map(item => {
+        const host = String(item.host || "Tienda en línea").replace(/^www\./, "");
+        const merchant = /falabella\.com\.pe$/i.test(host) ? "Falabella"
+          : /mi\.com$|xiaomi\.com$/i.test(host) ? "Xiaomi"
+            : /mercadolibre\.com\.pe$/i.test(host) ? "Mercado Libre"
+              : /ripley\.com\.pe$/i.test(host) ? "Ripley"
+                : /hiraoka\.com\.pe$/i.test(host) ? "Hiraoka" : host;
+        const offer = item.currency === "PEN" && Number.isFinite(item.price) && item.price > 0
+          ? {
+            merchant,
+            seller: item.seller || merchant,
+            amount: item.price,
+            currency: "PEN",
+            url: item.url,
+            availability: item.availability || "unknown",
+            shipping: null,
+            observedAt: item.pageCheckedAt || item.fetchedAt || new Date().toISOString(),
+            source: item.enrichedFromPage ? "web_product_page" : "web_search_product",
+            note: "Precio publicado en la página o ficha estructurada; stock, vendedor final y envío por confirmar."
+          }
+          : null;
+        const identity = (host + new URL(item.url).pathname).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 100);
+        const fallbackBrand = brandTokens[0] || "";
+        const fallbackModel = requested.filter(token => token !== fallbackBrand).join(" ");
+        const titleTokens = tokensOf(item.title || "");
+        const displayTitle = numeric.length && !numeric.every(token => hasToken(titleTokens, token))
+          ? (item.title || "Consultar modelo en " + merchant) : item.title || "Producto publicado en " + merchant;
+        return {
+          id: "web-" + identity,
+          name: displayTitle,
+          brand: item.brand || fallbackBrand.toUpperCase(),
+          model: item.model || fallbackModel,
+          category: item.category || inferred?.label || "Producto en línea",
+          source: "web_discovery",
+          detailsUrl: item.url,
+          sourceUrl: item.url,
+          identity: "model",
+          specs: [],
+          materials: [],
+          images: item.image ? [item.image] : [],
+          impact: null,
+          identifiers: { gtin: [], model: item.model ? [item.model] : fallbackModel ? [fallbackModel] : [] },
+          offers: [],
+          offer
+        };
+      });
   }
 
   function merchantLabel(offer) {
@@ -9438,7 +9727,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       <small>${esc(fact.note)}</small></p>`;
   }
 
-  const buyer = initBuyerTools({node,esc,link,money,search:searchShops,redraw:()=>renderProducts(),onManual:p=>{results=new Map([[p.id,p]]);activeRequest?.abort();generation++;node("shop-result-title").textContent="Mi ficha personal";node("shop-status").textContent="Datos guardados en este dispositivo.";renderProducts();},openCompare,choices,all:appCatalog,showView,liveOnly:true});
+  const buyer = initBuyerTools({node,esc,link,money,search:searchShops,redraw:()=>renderProducts(),onManual:p=>{results=new Map([[p.id,p]]);activeRequest?.abort();generation++;directStores("");node("shop-result-title").textContent="Mi ficha personal";node("shop-status").textContent="Datos guardados en este dispositivo.";renderProducts();},openCompare,choices,all:appCatalog,showView,liveOnly:true});
   function renderCounts() {
     buyer.updateTray();
     node("shop-review-selection").hidden = true;
@@ -9477,6 +9766,8 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         ${facts.length?'<p class="card-specs">'+facts.map(f=>esc(f.label||f.key)+" · "+specValue(f)).join("　")+'</p>':""}
         ${buyer.quote(product)!==null?`<p class="shop-price-preview"><strong>${money.format(buyer.quote(product))}</strong> · tu cotización</p>`:pricePreview(groupShoppingOffers(offers))}
         <p class="card-coverage">${shopCount ? shopCount+" "+(shopCount===1?"tienda":"tiendas")+" · "+priced.length+" "+(priced.length===1?"publicación":"publicaciones") : "Sin precio disponible"}</p>
+        ${product.source==="web_discovery" && product.detailsUrl ? link(product.detailsUrl,"Ver publicación ↗") : ""}
+        ${brandISO(product)}
         <p class="buyer-signal">${buyer.signal(product)}</p>
         <button class="primary-button sheet-open" type="button" data-shop-action="detail" data-value="${identifier}">Ver ofertas y características</button>
         <div class="shop-card-actions"><button type="button" class="secondary-button shop-select" data-shop-action="toggle" data-value="${identifier}" aria-pressed="${included}">${included?"En comparación":"Comparar"}</button>
@@ -9508,7 +9799,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     const otherShops=merchantSearchLinks(product.name).filter(m=>m.region==="peru");
     node("shop-detail-category").textContent=product.category||"Producto";
     node("shop-detail-name").textContent=product.name;
-    node("shop-detail-content").innerHTML=`<section><h3>Ofertas por tienda</h3>
+    node("shop-detail-content").innerHTML=`${brandISO(product,true)}<section><h3>Ofertas por tienda</h3>
       <p class="sheet-hint">De menor a mayor precio dentro de cada grupo. El envío depende de tu distrito.</p>
       <p class="sheet-status" role="status">${esc(status)}</p>${offerList(offers)}</section>
       <section><h3>Características</h3>${facts.length?`<dl class="spec-snapshot">${facts.map(f=>
@@ -9604,16 +9895,40 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
   function sortLivePrice(products) {
     const price = product => {
       const offers = groupShoppingOffers(datedOffers(product.offers));
-      return offers.lowest?.amount ?? Infinity;
+      return offers.lowest?.amount ??
+        offers.stockUnknown.find(offer => ["web_product_page", "web_search_product"].includes(offer.source))?.amount ??
+        offers.stockUnknown[0]?.amount ?? Infinity;
     };
     return [...products].sort((a, b) => price(a) - price(b));
   }
 
+  function directStores(term) {
+    const target=node("shop-web-marketplaces");
+    target.innerHTML="";
+    if (!term) return;
+    const encoded=encodeURIComponent(term);
+    const stores=merchantSearchLinks(term);
+    const main=stores.find(m=>m.id==="mercadolibre");
+    if (!main) return;
+    const local=[
+      ["Falabella",stores.find(m=>m.id==="falabella").url],
+      ["plazaVea","https://www.plazavea.com.pe/"+encoded+"?_q="+encoded+"&map=ft"],
+      ["Ripley","https://simple.ripley.com.pe/search/"+encoded],
+      ["Hiraoka","https://hiraoka.com.pe/catalogsearch/result/?q="+encoded],
+      ...PUBLIC_STORES.filter(s=>s.id!=="plazavea").map(s=>[s.name,s.origin+"/"+encoded+"?_q="+encoded+"&map=ft"]),
+      ...stores.filter(s=>s.region!=="peru").map(s=>[s.name,s.url])
+    ];
+    const draw=rows=>rows.map(([name,url])=>link(url,name+" ↗","web-marketplace-link")).join("");
+    target.innerHTML=link(main.url,"Buscar en Mercado Libre ↗","web-marketplace-link meli-search")+draw(local.slice(0,3))+
+      '<details><summary>Más tiendas</summary>'+draw(local.slice(3))+'</details>';
+  }
+
   async function searchShops(query) {
+    directStores("");
     if (activeRequest) activeRequest.abort();
     activeRequest = new AbortController();
     const turn = ++generation;
-    visibleLimit=9;
+    visibleLimit=18;
     buyer.resetFilters();
     activeTerm=query;
     const isLink = /^https?:\/\//i.test(query);
@@ -9631,6 +9946,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     const modelQuery = request.term;
     const inferred = inferShoppingCategory(modelQuery);
     const corrected = repairShoppingQuery(modelQuery, inferred);
+    directStores(modelQuery);
     const matches = [];
     commerce.setQuery(corrected);
     media.updateSearch(corrected, matches);
@@ -9652,12 +9968,45 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     status.textContent = packagedAndroid ? "Buscando en internet desde este teléfono: "+PUBLIC_STORES.map(store=>store.name).join(", ")+" y Mercado Libre…" : "Consultando "+PUBLIC_STORES.map(store=>store.name).join(", ")+"…";
     try {
       const partial=new Map();
+      let liveCommerceResults=[], earlyMarketplace=[];
+      let webProducts=[];
+      let catalogsDone=false, pendingWeb=2;
+      const publications=new Map();
+      const refreshLiveResults = (loading=false) => {
+        const combined = combineShoppingResults(matches, [...liveCommerceResults, ...webProducts]);
+        const ranked = sortLivePrice(rankShoppingProducts(corrected, combined, { requireMatch: true }));
+        results = new Map(ranked.map(product => [product.id, product]));
+        renderProducts({ loading });
+        return ranked;
+      };
       renderWebDiscovery({ pending: true, results: [] }, corrected);
-      fetchWebDiscovery(corrected, activeRequest.signal).then(payload => {
-        if (turn === generation) renderWebDiscovery(payload, corrected);
-      }).catch(() => {
-        if (turn === generation) renderWebDiscovery({ configured: true, results: [] }, corrected);
-      });
+      for (const mode of [true,false]) {
+        fetchWebDiscovery(corrected, activeRequest.signal,mode).catch(()=>({results:[]})).then(payload=>{
+          if (turn!==generation) return;
+          pendingWeb--;
+          for(const item of payload.results||[]) {
+            const old=publications.get(item.url);
+            if (!old || (!old.price && item.price)) publications.set(item.url,item);
+          }
+          const merged={...payload, pending:pendingWeb>0, results:[...publications.values()]};
+          renderWebDiscovery(merged,corrected);
+          webProducts=webDiscoveryProducts(merged,corrected);
+          const ranked=refreshLiveResults(!catalogsDone || pendingWeb>0);
+          if(catalogsDone){
+            media.updateSearch(corrected,ranked);
+            devices.updateCommercial(ranked);
+            if(!pendingWeb) buyer.track(ranked);
+            if(openedId && results.has(openedId))showDetails(results.get(openedId));
+            if(!pendingWeb) status.textContent=summary(ranked);
+          }
+        });
+      }
+      function summary(ranked) {
+        const shops=new Set(ranked.flatMap(p=>p.offers||[]).filter(o=>o.amount>0).map(o=>o.merchant));
+        return (shops.size ? "Tiendas con precios en soles: "+[...shops].join(", ")+". Confirma envío y stock." :
+          "Sin precios confirmados por ahora. Abre la búsqueda directamente en la tienda que prefieras.")+
+          (pendingWeb?" Buscando más publicaciones…":"");
+      }
       const fetcher = packagedAndroid ? (window.ECOCOMPRA_HTTP_FETCH || globalThis.fetch) : globalThis.fetch;
       const [response, marketplace] = await Promise.all([
         searchPublicStores(corrected, { fetcher, serverProxy: !packagedAndroid, signal: activeRequest.signal,
@@ -9665,26 +10014,31 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
           if(turn!==generation)return;
           partial.set(id,rows);
           if(rows.length){
-            const received=PUBLIC_STORES.flatMap(store=>partial.get(store.id)||[]);
-            const ranked=sortLivePrice(rankShoppingProducts(corrected,combineShoppingResults(matches,received),{requireMatch:true}));
-            results=new Map(ranked.map(p=>[p.id,p])); renderProducts({loading:true});
+            liveCommerceResults=[...earlyMarketplace,...PUBLIC_STORES.flatMap(store=>partial.get(store.id)||[])];
+            refreshLiveResults(true);
           }
           status.textContent=partial.size+" de "+PUBLIC_STORES.length+" tiendas respondieron. Buscando más ofertas…";
         }
-      }),
-        searchMercadoLibre(corrected, activeRequest.signal)
+      }).catch(()=>({results:[],issues:["Catálogos no disponibles"]})),
+        searchMercadoLibre(corrected, activeRequest.signal).then(data=>{
+          if(turn===generation && data.results.length){
+            earlyMarketplace=data.results;
+            liveCommerceResults=[...earlyMarketplace,...PUBLIC_STORES.flatMap(store=>partial.get(store.id)||[])];
+            refreshLiveResults(true);
+          }
+          return data;
+        })
       ]);
       if (turn !== generation) return;
-      const combined = combineShoppingResults(matches, [...response.results, ...marketplace.results]);
-      const ranked = sortLivePrice(rankShoppingProducts(corrected, combined,{requireMatch:true}));
-      results = new Map(ranked.map((product) => [product.id, product]));
+      liveCommerceResults = [...response.results, ...marketplace.results];
+      catalogsDone=true;
+      const ranked = refreshLiveResults(pendingWeb>0);
       media.updateSearch(corrected, ranked);
       devices.updateCommercial(ranked);
-      buyer.track(ranked);
-      renderProducts();
+      if (!pendingWeb) buyer.track(ranked);
+      renderProducts({loading:pendingWeb>0});
       if(openedId && results.has(openedId))showDetails(results.get(openedId));
-      const reporting = PUBLIC_STORES.length-response.issues.length;
-      status.textContent = reporting + " de " + PUBLIC_STORES.length + " catálogos respondieron en internet. " + (response.issues.length ? response.issues.join(" ") + " " : "") + (marketplace.results.length ? "Mercado Libre también respondió. " : marketplace.issues.length ? marketplace.issues.join(" ") + " " : "") + (ranked.length ? "Datos recopilados en este momento; confirma stock, variante y envío en cada tienda." : "No se encontraron publicaciones directas. No se muestran precios del catálogo local."); 
+      status.textContent=summary(ranked);
     } catch {
       if (turn === generation) {
         status.textContent = "No se pudo consultar Internet en este intento. Revisa tu conexión; no se mostrarán precios guardados como actuales.";
@@ -9754,7 +10108,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     node("shop-result-title").textContent="Buscar productos en internet";node("shop-status").textContent="Escribe un producto para consultar tiendas en línea en este momento. No se muestran precios guardados.";node("shop-feedback").textContent="";node("shop-web-results").hidden=true;node("shop-web-results-grid").innerHTML="";node("shop-web-marketplaces").innerHTML="";
     devices.updateQuery("",[]);media.updateSearch("",[]);node("construction-research").hidden=true;renderProducts();
   });
-  node("buyer-more").addEventListener("click",()=>{visibleLimit+=9;renderProducts();});
+  node("buyer-more").addEventListener("click",()=>{visibleLimit+=18;renderProducts();});
   buyer.track(appCatalog);
   node("shop-result-title").textContent = "Resultados de tiendas en línea";
   node("shop-status").textContent = "Cada búsqueda consulta tiendas en línea en este momento. No se usan precios guardados como actuales.";
@@ -9958,6 +10312,7 @@ function initDeviceInsights({ packagedAndroid, showView, media }) {
     if (assessment.evidence.level !== "unknown" || estimate || facts.length) {
       output.innerHTML = `<article class="research-card">
         <h3>${escaped(profile.name)}</h3>
+          ${brandISO(profile)}
         ${modelGallery}
         <h4>Impacto potencial al desechar</h4>${materialLevel(assessment)}
         ${estimate ? `<h4>Posibles componentes y riesgos</h4>${estimateScenarios(estimate)}`

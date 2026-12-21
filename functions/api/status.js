@@ -43,7 +43,8 @@ export async function onRequestGet({ request, env = {} }) {
     databaseRequired: false,
     services: {
       storeSearch: true,
-      broadWebSearch: env.WEB_SEARCH_ENABLED === "true" && Boolean(env.BRAVE_SEARCH_API_KEY),
+      broadWebSearch: env.WEB_SEARCH_ENABLED !== "false",
+      braveSearch: env.WEB_SEARCH_ENABLED === "true" && Boolean(env.BRAVE_SEARCH_API_KEY),
       photoRecognition: env.PHOTO_AI_ENABLED === "true" && Boolean(env.OPENAI_API_KEY),
       ecoAi: env.ECOAI_ENABLED === "true" && Boolean(env.OPENAI_API_KEY)
     }
