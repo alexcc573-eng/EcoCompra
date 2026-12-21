@@ -312,6 +312,8 @@ function productResult(result, fetchedAt) {
   const brand = typeof product?.brand === "string" ? product.brand
     : clean(product?.brand?.name, 90);
   const model = clean(product?.model || product?.mpn || product?.sku, 100);
+  const rawSeller = offerCandidates(product)[0]?.seller;
+  const seller = clean(typeof rawSeller === "string" ? rawSeller : rawSeller?.name, 90);
   return {
     title: clean(product?.name || result?.title, 180) || parsed.hostname,
     url,
@@ -320,6 +322,7 @@ function productResult(result, fetchedAt) {
     image: image || null,
     brand,
     model,
+    seller,
     category: clean(product?.category, 90),
     price: price.amount,
     currency: price.currency,
@@ -416,6 +419,8 @@ function parseRetailProductPage(html, url, query, fetchedAt) {
   const visibleText = textFromHtml(source, 12000);
   const titlePosition = title ? visibleText.toLowerCase().indexOf(title.toLowerCase()) : -1;
   const priceContext = visibleText.slice(titlePosition >= 0 ? titlePosition : 0, (titlePosition >= 0 ? titlePosition : 0) + 3200);
+  const sellerMatch = /Vendido por\s+(.{2,90}?)(?:\s+Seller Info|\s+Producto publicado|\s+XIAOMI RETAIL|\s+\d+\.\s*S\/|$)/i.exec(visibleText);
+  const seller = sellerMatch ? clean(sellerMatch[1], 90) : base.seller || "";
   const visiblePriceMatch = [...priceContext.matchAll(/(?:S\s*\/\s*\.?|PEN\s*)\s*([0-9][0-9.,]*)/gi)]
     .map(match => parsePagePrice(match[1])).find(value => value !== null) ?? null;
   const relevantPage = searchResultRelevance({
@@ -433,6 +438,7 @@ function parseRetailProductPage(html, url, query, fetchedAt) {
     title: base.title || title,
     description: base.description || description,
     image: base.image || image || null,
+    seller: seller || base.seller || "",
     ...(base.price == null && metadataPrice ? { price: amount, currency: "PEN", priceSource: "product_page_metadata" } : {}),
     ...(base.price == null && !metadataPrice && visibleProductPrice ? { price: visiblePriceMatch, currency: "PEN", priceSource: "visible_product_page" } : {}),
     availability,
