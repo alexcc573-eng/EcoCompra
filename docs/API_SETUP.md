@@ -36,15 +36,16 @@ Endpoint: `GET /api/search-web?q=producto`
 
 Implementación: `functions/api/search-web.js`.
 
-La web ahora reproduce el flujo de búsqueda general del APK 0.23.0:
-- Consulta DuckDuckGo HTML desde Cloudflare Pages Functions, sin clave de pago.
-- Si DuckDuckGo HTML no devuelve resultados, prueba DuckDuckGo Lite y después Bing.
-- Si se configura opcionalmente Brave Search, lo consulta primero y usa DuckDuckGo y Bing como respaldo.
-- Devuelve hasta 10 resultados web con título, dominio, descripción y enlace.
-- Mantiene separados los resultados web de las ofertas directas de tiendas.
-- No inventa precios: los resultados DuckDuckGo se muestran sin precio verificado. Brave solo aporta precio cuando la ficha declara explícitamente moneda PEN.
+La web reproduce y amplía el flujo de búsqueda general del APK 0.23.0:
+- Consulta DuckDuckGo HTML y DuckDuckGo Lite, y agrega resultados de Bing en vez de detenerse cuando el primer buscador devuelve algunos resultados.
+- Brave Search se agrega cuando se configura su clave; no es obligatorio.
+- Amplía la consulta con términos más concisos y sinónimos habituales (por ejemplo, audífonos/auriculares, celular/smartphone y laptop/notebook), sin perder marca ni modelo.
+- Ejecuta las variantes de forma escalonada para reducir bloqueos por exceso de consultas.
+- Devuelve hasta 24 resultados web, con título, dominio, descripción, enlace y proveedor de origen.
+- Mantiene los resultados web separados de las ofertas directas de tiendas.
+- No inventa precios: solo muestra un precio cuando Brave entrega datos estructurados que declaran explícitamente la moneda PEN; los resultados generales no tienen precio verificado.
 
-No requiere D1 ni una base de datos de productos. `WEB_SEARCH_ENABLED=false` permite desactivar la búsqueda ampliada; si la variable no existe, DuckDuckGo permanece disponible. `BRAVE_SEARCH_API_KEY` es opcional.
+No requiere D1 ni una base de datos de productos. `WEB_SEARCH_ENABLED=false` permite desactivar la búsqueda ampliada; si la variable no existe, DuckDuckGo y Bing permanecen disponibles. `BRAVE_SEARCH_API_KEY` es opcional.
 
 ## ECOAI — agente con herramientas reales
 
@@ -53,7 +54,7 @@ Endpoint: `POST /api/ecoai`.
 Implementación: `functions/api/ecoai.js`.
 
 ECOAI usa Responses API y puede:
-- Consultar en directo las cinco tiendas peruanas mediante `search_retail_stores`.
+- Consultar en directo los seis catálogos peruanos mediante `search_retail_stores`.
 - Consultar resultados web mediante `search_web_products`.
 - Abrir la búsqueda completa, el comparador y el escáner.
 - Orientar la evaluación ambiental sin inventar EcoScore.
