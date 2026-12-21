@@ -32,7 +32,8 @@ const storeResponded = stores.stores.some(store => !store.error);
 console.log("Preview store diagnostics:", JSON.stringify(stores.stores.map(store => ({
   id: store.id,
   products: Array.isArray(store.products) ? store.products.length : 0,
-  error: store.error || null
+  error: store.error || null,
+  errorCode: store.errorCode || null
 }))));
 console.log("Preview web discovery:", JSON.stringify({
   source: web.source,
