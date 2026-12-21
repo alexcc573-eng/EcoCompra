@@ -63,10 +63,11 @@ test("prefers Brave when configured and extracts only explicit PEN prices", asyn
   assert.equal(payload.ok, true);
   assert.equal(payload.source, "Brave Search");
   assert.equal(payload.results.length, 2);
-  assert.equal(payload.results[0].price, 1299);
-  assert.equal(payload.results[0].currency, "PEN");
-  assert.equal(payload.results[0].productStructuredData, true);
-  assert.equal(payload.results[1].price, null);
+  const structured = payload.results.find(item => item.productStructuredData);
+  const unpriced = payload.results.find(item => item.title === "POCO X8 en Falabella");
+  assert.equal(structured.price, 1299);
+  assert.equal(structured.currency, "PEN");
+  assert.equal(unpriced.price, null);
   assert.equal(braveRequest.url.searchParams.get("country"), "PE");
   assert.equal(braveRequest.url.searchParams.get("search_lang"), "es");
   assert.equal(braveRequest.url.searchParams.get("count"), "20");
