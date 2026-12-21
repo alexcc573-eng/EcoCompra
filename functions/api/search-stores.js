@@ -77,7 +77,7 @@ async function queryStore(store, query, fetcher) {
       "Cache-Control": "no-cache"
     },
     credentials: "omit",
-    redirect: "error",
+    redirect: "follow",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
   });
 
