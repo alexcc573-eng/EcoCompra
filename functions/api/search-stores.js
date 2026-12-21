@@ -80,7 +80,7 @@ const SEARCH_SYNONYMS = {
   licuadora: "blender", microondas: "horno microondas",
   mouse: "raton", raton: "mouse", teclado: "keyboard", keyboard: "teclado",
   monitor: "pantalla", impresora: "printer", printer: "impresora",
-  cafetera: "coffee maker", cafetera: "coffee maker", horno: "horno electrico",
+  cafetera: "coffee maker", horno: "horno electrico",
   cocina: "cocina", colchón: "colchon", colchon: "colchones",
   silla: "sillas", escritorio: "mesa de escritorio", mochila: "backpack",
   perfume: "fragancia", perfumes: "fragancias", crema: "cremas",
