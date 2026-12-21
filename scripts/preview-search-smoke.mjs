@@ -8,7 +8,7 @@ async function getJson(path) {
   const response = await fetch(new URL(path, base), {
     headers: { Accept: "application/json" },
     cache: "no-store",
-    signal: AbortSignal.timeout(18_000)
+    signal: AbortSignal.timeout(45_000)
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(path + " respondió HTTP " + response.status + ": " + JSON.stringify(payload).slice(0, 300));
