@@ -18,6 +18,8 @@ test("web product search only displays current online results", async () => {
 test("web product discovery enriches and integrates matching retailer pages into main results", async () => {
   const html = await read("../index.html");
   assert.match(html, /function webDiscoveryProducts\(payload, query\)/);
+  assert.match(html, /const isExactRetailProduct = item =>/);
+  assert.match(html, /isExactRetailProduct\(item\)/);
   assert.match(html, /web_product_page/);
   assert.match(html, /enrichedFromPage/);
   assert.match(html, /sortLivePrice\(rankShoppingProducts/);
