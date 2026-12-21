@@ -916,7 +916,6 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     queriesUsed.push(...targeted.queriesUsed);
   }
   let results = mergeDiscoveryResults([publicResults, braveResults], query);
-  const hasModelCode = webTokens(query).some(token => /\d/.test(token));
   results = hasModelCode
     ? results.filter(item => hasExactModelTitleMatch(item, query) && (isRetailHost(item.host || "") || item.productStructuredData))
     : results.filter(item => (item.relevance || 0) >= 12);
