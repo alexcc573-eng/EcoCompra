@@ -805,14 +805,18 @@ function targetedRetailDomains(query) {
 
 function hasExactModelTitleMatch(item, query) {
   const requested = webTokens(query).filter(token =>
-    !WEB_INTENT_WORDS.has(token) && !WEB_GENERIC_CATEGORIES.has(token)
+    !WEB_INTENT_WORDS.has(token) && !WEB_GENERIC_CATEGORIES.has(token) &&
+    !["gb","tb","kg","ml","l","cm","mm","hz","w"].includes(token) &&
+    !/^\d+(?:gb|tb|kg|ml|l|cm|mm|hz|w)$/.test(token)
   );
   const title = new Set(webTokens(item?.title));
   const numeric = requested.filter(token => /\d/.test(token));
   const modifiers = requested.filter(token => WEB_MODEL_MODIFIERS.has(token));
   const brand = requested.filter(token => !/\d/.test(token) && !WEB_MODEL_MODIFIERS.has(token));
+  const has = token => [...title].some(word => word === token ||
+    /\d/.test(token) && word.includes(token) && word.length - token.length <= 3);
   return numeric.length > 0 &&
-    numeric.every(token => [...title].some(word => word === token || word.includes(token) && word.length - token.length <= 3)) &&
+    numeric.every(has) &&
     modifiers.every(token => title.has(token)) &&
     (!brand.length || brand.some(token => title.has(token)));
 }
@@ -911,7 +915,11 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     publicResults = normalizeDuckDuckGoResults(publicRows, fetchedAt, query);
     queriesUsed.push(...targeted.queriesUsed);
   }
-  const results = mergeDiscoveryResults([publicResults, braveResults], query);
+  let results = mergeDiscoveryResults([publicResults, braveResults], query);
+  const hasModelCode = webTokens(query).some(token => /\d/.test(token));
+  results = hasModelCode
+    ? results.filter(item => hasExactModelTitleMatch(item, query) && (isRetailHost(item.host || "") || item.productStructuredData))
+    : results.filter(item => (item.relevance || 0) >= 12);
   const sources = [...new Set(results.flatMap(item => item.sources || [item.source]).filter(Boolean))];
   const enrichedResults = await enrichRetailProductPages(results, query, fetcher);
   const ranked = sortResults(enrichedResults).slice(0, MAX_RESULTS);
