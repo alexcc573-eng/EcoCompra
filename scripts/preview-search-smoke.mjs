@@ -36,7 +36,7 @@ console.log("Preview store diagnostics:", JSON.stringify(stores.stores.map(store
   errorCode: store.errorCode || null
 }))));
 const pocoResults = Array.isArray(pocoWeb.results) ? pocoWeb.results : [];
-const pocoMatches = pocoResults.filter(result => /poco\\s*x8\\s*pro\\s*max/i.test(result.title || ""));
+const pocoMatches = pocoResults.filter(result => /poco\s*x8\s*pro\s*max/i.test(result.title || ""));
 console.log("Preview POCO X8 Pro Max discovery:", JSON.stringify({
   source: pocoWeb.source,
   results: pocoResults.length,
