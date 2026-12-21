@@ -48,6 +48,7 @@ Se incorporaron pruebas automatizadas para:
 - Priorizar Brave solo cuando está configurado y conserva la regla de precios explícitos en PEN.
 - Consultar DuckDuckGo HTML sin clave cuando Brave no está configurado.
 - Usar DuckDuckGo Lite si HTML presenta un reto anti-bot.
+- Usar Bing cuando los dos endpoints de DuckDuckGo no devuelven resultados.
 - Devolver un estado vacío transparente si ambos endpoints limitan la consulta.
 - Validar CORS, consulta inválida y rate limiting.
 
