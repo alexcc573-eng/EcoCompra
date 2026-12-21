@@ -9395,7 +9395,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         const price = item.currency === "PEN" && Number.isFinite(item.price) && item.price > 0
           ? '<strong class="web-result-price">' + esc(money.format(item.price)) + '</strong>'
           : '<span class="web-result-meta">Precio no disponible en datos estructurados</span>';
-        const type = item.productStructuredData ? "Ficha de producto detectada" : ["DuckDuckGo", "Bing"].includes(payload?.source) ? "Resultado web de " + payload.source : "Página de comercio encontrada";
+        const type = item.productStructuredData ? "Ficha de producto detectada" : item.source ? "Resultado web de " + item.source : "Página de comercio encontrada";
         const availability = item.availability === "available" ? "Disponibilidad indicada en la página"
           : item.availability === "out_of_stock" ? "La página indica agotado" : "Stock por confirmar";
         return '<article class="web-result-card">' +
