@@ -29,6 +29,16 @@ if (stores.ok !== true || !Array.isArray(stores.stores)) {
 }
 const rawStoreProducts = stores.stores.reduce((sum, store) => sum + (Array.isArray(store.products) ? store.products.length : 0), 0);
 const storeResponded = stores.stores.some(store => !store.error);
+console.log("Preview store diagnostics:", JSON.stringify(stores.stores.map(store => ({
+  id: store.id,
+  products: Array.isArray(store.products) ? store.products.length : 0,
+  error: store.error || null
+}))));
+console.log("Preview web discovery:", JSON.stringify({
+  source: web.source,
+  results: Array.isArray(web.results) ? web.results.length : 0,
+  providerBlocked: web.providerBlocked || false
+}));
 if (!storeResponded || rawStoreProducts === 0) {
   throw new Error("La búsqueda en tiendas no devolvió productos desde el preview.");
 }
