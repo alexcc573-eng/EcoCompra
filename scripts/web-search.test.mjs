@@ -22,14 +22,15 @@ const ddgHtml = `
 </div>`;
 
 test("prefers Brave when configured and extracts only explicit PEN prices", async () => {
-  let requested;
+  let braveRequest;
   const response = await handleWebProductSearch({
     request: request("https://ecocompra.test/api/search-web?q=POCO%20X8", {
       origin: "https://ecocompra.test"
     }),
     env: enabledEnv()
   }, async (url, options) => {
-    requested = { url: new URL(url), options };
+    if (url.startsWith("https://api.search.brave.com/")) braveRequest = { url: new URL(url), options };
+    if (!url.startsWith("https://api.search.brave.com/")) return new Response("<html><body>Sin resultados</body></html>", { status: 200 });
     return new Response(JSON.stringify({
       web: { results: [
         {
@@ -66,18 +67,20 @@ test("prefers Brave when configured and extracts only explicit PEN prices", asyn
   assert.equal(payload.results[0].currency, "PEN");
   assert.equal(payload.results[0].productStructuredData, true);
   assert.equal(payload.results[1].price, null);
-  assert.equal(requested.url.searchParams.get("country"), "PE");
-  assert.equal(requested.url.searchParams.get("search_lang"), "es");
-  assert.equal(requested.options.headers["X-Subscription-Token"], "test-brave-key");
-  assert.equal(requested.options.redirect, "follow");
+  assert.equal(braveRequest.url.searchParams.get("country"), "PE");
+  assert.equal(braveRequest.url.searchParams.get("search_lang"), "es");
+  assert.equal(braveRequest.url.searchParams.get("count"), "20");
+  assert.equal(braveRequest.options.headers["X-Subscription-Token"], "test-brave-key");
+  assert.equal(braveRequest.options.redirect, "follow");
 });
 
 test("uses DuckDuckGo automatically when Brave is not configured", async () => {
-  let requested;
+  let ddgRequest;
   const response = await handleWebProductSearch({
     request: request("https://ecocompra.test/api/search-web?q=POCO%20X8")
   }, async (url, options) => {
-    requested = { url, options };
+    if (url.startsWith("https://html.duckduckgo.com/html/")) ddgRequest = { url, options };
+    if (url.startsWith("https://www.bing.com/search")) return new Response("<html><body>Sin resultados</body></html>", { status: 200 });
     return new Response(ddgHtml, { status: 200, headers: { "content-type": "text/html" } });
   });
 
@@ -93,12 +96,12 @@ test("uses DuckDuckGo automatically when Brave is not configured", async () => {
   assert.equal(payload.results[0].description, "Encuentra el celular y revisa precio, vendedor y disponibilidad.");
   assert.equal(payload.results[0].price, null);
   assert.equal(payload.results[0].currency, null);
-  const requestedUrl = new URL(requested.url);
+  const requestedUrl = new URL(ddgRequest.url);
   assert.equal(requestedUrl.origin, "https://html.duckduckgo.com");
   assert.equal(requestedUrl.pathname, "/html/");
   assert.equal(requestedUrl.searchParams.get("q"), "POCO X8 comprar precio Perú");
-  assert.equal(requested.options.method, "GET");
-  assert.equal(requested.options.headers["Accept-Language"], "es-PE,es;q=0.9,en;q=0.7");
+  assert.equal(ddgRequest.options.method, "GET");
+  assert.equal(ddgRequest.options.headers["Accept-Language"], "es-PE,es;q=0.9,en;q=0.7");
 });
 
 test("falls back to DuckDuckGo Lite when the HTML endpoint presents a bot challenge", async () => {
@@ -149,6 +152,40 @@ test("falls back to Bing when DuckDuckGo returns no parseable results", async ()
   assert.equal(payload.results[0].price, null);
 });
 
+test("aggregates partial results from DuckDuckGo and Bing instead of stopping at the first engine", async () => {
+  const bingHtml = "<ol id=\"b_results\"><li class=\"b_algo\"><h2><a href=\"https://www.oechsle.pe/poco-x8\">POCO X8 en Oechsle</a></h2><div><p>Consulta la publicación en la tienda.</p></div></li></ol>";
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=POCO%20X8")
+  }, async url => {
+    if (url.startsWith("https://html.duckduckgo.com/html/")) return new Response(ddgHtml, { status: 200, headers: { "content-type": "text/html" } });
+    if (url.startsWith("https://www.bing.com/search")) return new Response(bingHtml, { status: 200, headers: { "content-type": "text/html" } });
+    return new Response("Forbidden", { status: 403 });
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.results.length, 3);
+  assert.equal(payload.sources.includes("DuckDuckGo"), true);
+  assert.equal(payload.sources.includes("Bing"), true);
+  assert.equal(payload.results.some(item => item.source === "Bing"), true);
+});
+
+test("expands natural-language product queries into concise and synonymous searches", async () => {
+  const queries = [];
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=quiero%20comprar%20laptop%20Lenovo%20ThinkPad%20E14")
+  }, async url => {
+    if (url.startsWith("https://html.duckduckgo.com/html/")) {
+      queries.push(new URL(url).searchParams.get("q"));
+      return new Response(ddgHtml, { status: 200, headers: { "content-type": "text/html" } });
+    }
+    return new Response("<html><body>Sin resultados</body></html>", { status: 200 });
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.queriesUsed.length, 3);
+  assert.equal(queries.some(value => value.includes("laptop Lenovo ThinkPad E14")), true);
+  assert.equal(queries.some(value => value.includes("notebook Lenovo ThinkPad E14")), true);
+});
 test("returns a transparent empty result when DuckDuckGo blocks both public endpoints", async () => {
   const response = await handleWebProductSearch({
     request: request("https://ecocompra.test/api/search-web?q=audifonos")
