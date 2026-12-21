@@ -70,16 +70,21 @@ async function queryStore(store, query, fetcher) {
 
   const upstream = await fetcher(url.href, {
     method: "GET",
-    headers: { Accept: "application/json" },
+    headers: {
+      Accept: "application/json",
+      "Accept-Language": "es-PE,es;q=0.9,en;q=0.7",
+      "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "Cache-Control": "no-cache"
+    },
     credentials: "omit",
     redirect: "error",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
   });
 
   if (upstream.status === 429 || upstream.status === 503) {
-    throw new Error("La tienda limitó temporalmente las consultas.");
+    throw new Error("La tienda limitó temporalmente las consultas (HTTP " + upstream.status + ").");
   }
-  if (!upstream.ok) throw new Error("La tienda no respondió correctamente.");
+  if (!upstream.ok) throw new Error("La tienda respondió HTTP " + upstream.status + ".");
 
   const length = Number(upstream.headers.get("content-length") || 0);
   if (length > MAX_RESPONSE_CHARS) throw new Error("La respuesta de la tienda es demasiado grande.");
@@ -142,7 +147,7 @@ export async function handleStoreSearch(context, fetcher = fetch) {
     queried_at: new Date().toISOString(),
     source: "public_store_catalog_apis",
     stores,
-    issues: []
+    issues: stores.filter(store => store.error).map(store => store.name + ": " + store.error)
   }, 200, access.origin);
 }
 
