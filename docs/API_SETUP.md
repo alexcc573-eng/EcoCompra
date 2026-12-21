@@ -129,3 +129,8 @@ Devuelve qué servicios están activados sin consultar una base de datos. Compru
 - El precio web indexado puede estar desactualizado; confirmar en la tienda.
 - No inventar costo de envío, stock, garantía, materiales, ISO ni EcoScore.
 - No colocar secretos en HTML, JavaScript público, commits, APK ni mensajes de chat.
+
+
+## Compatibilidad de fetch en Cloudflare Workers
+
+Los proxies de tiendas, marketplace, búsqueda web y ECOAI usan `redirect: "follow"`. No deben usar `redirect: "error"` con la configuración de compatibilidad actual: Cloudflare documenta que esa modalidad requiere habilitar `fetch_redirect_error` antes del 22 de diciembre de 2026 y puede rechazar la solicitud antes de enviarla. Seguir redirecciones permite que las tiendas completen sus redirecciones públicas normales.
