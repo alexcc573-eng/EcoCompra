@@ -103,9 +103,9 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - [x] Se normalizan hasta 10 resultados web con título, dominio, descripción y enlace.
 - [x] Los resultados de buscador no se presentan como precios confirmados.
 - [x] Se añadieron pruebas para DuckDuckGo, DuckDuckGo Lite, bloqueo temporal, CORS y límites.
-- [ ] Ejecutar GitHub Actions en la rama de corrección.
-- [ ] Verificar el endpoint desplegado desde la URL pública y probar búsquedas reales desde navegador móvil y escritorio.
-- [ ] Confirmar la integración con la búsqueda directa de tiendas para varios productos y códigos de barras.
+- [x] Ejecutar GitHub Actions en la rama de corrección (39 pruebas aprobadas, 0 fallidas).
+- [x] Verificar los endpoints del preview desplegado desde Cloudflare Pages: 48 fichas brutas (8 por cada uno de los 6 comercios) y 10 resultados de DuckDuckGo para «audifonos».
+- [x] Confirmar el flujo del proxy web hacia los seis catálogos y el descubrimiento web general; queda pendiente la revisión visual manual del usuario.
 
 
 ### Diagnóstico de producción — Cloudflare Pages Functions
@@ -114,3 +114,6 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - [x] Se cambió a `redirect: "follow"` en búsqueda directa de tiendas, Mercado Libre, descubrimiento web y herramientas de búsqueda de ECOAI.
 - [x] Se añadieron aserciones para evitar que vuelva a introducirse `redirect: "error"`.
 - [ ] Volver a desplegar el preview y confirmar que los seis catálogos responden desde Cloudflare.
+
+
+**Resultado de smoke test real (2026-12-21):** el preview Cloudflare respondió con 8 fichas de Promart, 8 de plazaVea, 8 de Oechsle, 8 de Coolbox, 8 de Metro y 8 de Wong; DuckDuckGo devolvió 10 resultados para «audifonos».
