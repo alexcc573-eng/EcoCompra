@@ -416,7 +416,7 @@ function parseRetailProductPage(html, url, query, fetchedAt) {
   const visibleText = textFromHtml(source, 12000);
   const titlePosition = title ? visibleText.toLowerCase().indexOf(title.toLowerCase()) : -1;
   const priceContext = visibleText.slice(titlePosition >= 0 ? titlePosition : 0, (titlePosition >= 0 ? titlePosition : 0) + 3200);
-  const visiblePriceMatch = [...priceContext.matchAll(/(?:S\\s*\\/\\s*\\.?|PEN\\s*)\\s*([0-9][0-9.,]*)/gi)]
+  const visiblePriceMatch = [...priceContext.matchAll(/(?:S\s*\/\s*\.?|PEN\s*)\s*([0-9][0-9.,]*)/gi)]
     .map(match => parsePagePrice(match[1])).find(value => value !== null) ?? null;
   const relevantPage = searchResultRelevance({
     title: base.title || title,
