@@ -413,16 +413,32 @@ function parseRetailProductPage(html, url, query, fetchedAt) {
   const availability = base.availability !== "unknown" ? base.availability
     : /outofstock|out of stock/.test(pageAvailability) ? "out_of_stock"
       : /instock|in stock/.test(pageAvailability) ? "available" : "unknown";
+  const visibleText = textFromHtml(source, 12000);
+  const titlePosition = title ? visibleText.toLowerCase().indexOf(title.toLowerCase()) : -1;
+  const priceContext = visibleText.slice(titlePosition >= 0 ? titlePosition : 0, (titlePosition >= 0 ? titlePosition : 0) + 3200);
+  const visiblePriceMatch = [...priceContext.matchAll(/(?:S\\s*\\/\\s*\\.?|PEN\\s*)\\s*([0-9][0-9.,]*)/gi)]
+    .map(match => parsePagePrice(match[1])).find(value => value !== null) ?? null;
+  const relevantPage = searchResultRelevance({
+    title: base.title || title,
+    description: base.description || description,
+    host: new URL(url).hostname,
+    url
+  }, query) >= 12;
+  const structuredPrice = base.price !== null && base.currency === "PEN";
+  const metadataPrice = currency === "PEN" && amount !== null;
+  const visibleProductPrice = !structuredPrice && !metadataPrice && visiblePriceMatch !== null &&
+    relevantPage && isRetailHost(new URL(url).hostname);
   return {
     ...base,
     title: base.title || title,
     description: base.description || description,
     image: base.image || image || null,
-    ...(base.price == null && currency === "PEN" && amount !== null ? { price: amount, currency: "PEN", priceSource: "product_page_metadata" } : {}),
+    ...(base.price == null && metadataPrice ? { price: amount, currency: "PEN", priceSource: "product_page_metadata" } : {}),
+    ...(base.price == null && !metadataPrice && visibleProductPrice ? { price: visiblePriceMatch, currency: "PEN", priceSource: "visible_product_page" } : {}),
     availability,
     fetchedAt,
     pageCheckedAt: fetchedAt,
-    enrichedFromPage: Boolean(product || title || (currency === "PEN" && amount !== null))
+    enrichedFromPage: Boolean(product || title || metadataPrice || visibleProductPrice)
   };
 }
 
@@ -431,7 +447,10 @@ async function enrichRetailProductPages(results, query, fetcher) {
     try {
       return isRetailHost(new URL(item.url).hostname) && (item.relevance || 0) >= 22;
     } catch { return false; }
-  }).slice(0, 5);
+  }).sort((a, b) => {
+    const productPath = item => /\/product\/|\/p\//i.test(new URL(item.url).pathname) ? 1 : 0;
+    return productPath(b) - productPath(a) || (b.relevance || 0) - (a.relevance || 0);
+  }).slice(0, 8);
   const enriched = await Promise.all(candidates.map(async item => {
     try {
       const response = await fetcher(item.url, {
