@@ -48,6 +48,22 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_PAGES_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
         run: |
-          npx --yes wrangler@4 pages deploy . \
-            --project-name "$CLOUDFLARE_PAGES_PROJECT" \
-            --branch "$GITHUB_REF_NAME"
+          set -euo pipefail
+          if ! DEPLOY_OUTPUT="$(npx --yes wrangler@4 pages deploy . --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch "$GITHUB_REF_NAME" 2>&1)"; then
+            printf '%s\\n' "$DEPLOY_OUTPUT"
+            exit 1
+          fi
+          printf '%s\\n' "$DEPLOY_OUTPUT"
+          if [[ "$GITHUB_REF_NAME" != "main" ]]; then
+            PLAIN_OUTPUT="$(printf '%s\\n' "$DEPLOY_OUTPUT" | sed -E 's/\\x1B\\[[0-9;]*[[:alpha:]]//g')"
+            PREVIEW_URL="$(printf '%s\\n' "$PLAIN_OUTPUT" | sed -n 's/.*Deployment alias URL: \\(https:\\/\\/[^[:space:]]*\\).*/\\1/p' | tail -n 1)"
+            if [[ -z "$PREVIEW_URL" ]]; then
+              echo "::error::Cloudflare did not return a preview alias URL."
+              exit 1
+            fi
+            echo "ECOCOMPRA_PREVIEW_URL=$PREVIEW_URL" >> "$GITHUB_ENV"
+          fi
+
+      - name: Verify live product search on preview
+        if: github.ref_name != 'main'
+        run: node scripts/preview-search-smoke.mjs "$ECOCOMPRA_PREVIEW_URL"
