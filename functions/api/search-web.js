@@ -163,9 +163,9 @@ function webQueryVariants(raw) {
   };
   add(original);
   if (concise && concise.toLowerCase() !== original.toLowerCase()) add(concise);
-  const synonymIndex = words.findIndex(word => WEB_SYNONYMS[normalizeWord(word)]);
+  const synonymIndex = conciseWords.findIndex(word => WEB_SYNONYMS[normalizeWord(word)]);
   if (synonymIndex >= 0) {
-    const replaced = [...words];
+    const replaced = [...conciseWords];
     replaced[synonymIndex] = WEB_SYNONYMS[normalizeWord(replaced[synonymIndex])];
     add(replaced.join(" "));
   }
