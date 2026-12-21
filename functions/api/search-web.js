@@ -1,34 +1,48 @@
 const BRAVE_ENDPOINT = "https://api.search.brave.com/res/v1/web/search";
-const MODEL_LABEL = "brave-web-search";
-const REQUEST_TIMEOUT_MS = 7000;
+const REQUEST_TIMEOUT_MS = 8000;
 const MAX_RESPONSE_CHARS = 1_000_000;
-const COST_PER_REQUEST_USD = 0.005;
 const RETAIL_HOSTS = [
   "mercadolibre.com.pe", "falabella.com.pe", "simple.ripley.com.pe", "ripley.com.pe",
   "amazon.com", "ebay.com", "aliexpress.com", "temu.com", "sodimac.com.pe",
   "tottus.com.pe", "hiraoka.com.pe", "promart.pe", "plazavea.com.pe",
   "oechsle.pe", "coolbox.pe", "metro.pe"
 ];
+const DEFAULT_ALLOWED_ORIGINS = new Set(["https://appassets.androidplatform.net"]);
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "private, no-store, max-age=0",
-      "x-content-type-options": "nosniff"
-    }
-  });
+function allowedOrigin(request, env = {}) {
+  const origin = request.headers.get("Origin");
+  if (!origin) return { ok: true, origin: null };
+  let normalized;
+  let ownOrigin;
+  try {
+    normalized = new URL(origin).origin;
+    ownOrigin = new URL(request.url).origin;
+  } catch {
+    return { ok: false, origin: null };
+  }
+  const configured = typeof env.APP_ALLOWED_ORIGINS === "string"
+    ? env.APP_ALLOWED_ORIGINS.split(",").map(value => value.trim()).filter(Boolean)
+    : [];
+  return {
+    ok: normalized === ownOrigin || DEFAULT_ALLOWED_ORIGINS.has(normalized) || configured.includes(normalized),
+    origin: normalized
+  };
 }
 
-function sameOrigin(request) {
-  const origin = request.headers.get("Origin");
-  if (!origin) return true;
-  try {
-    return new URL(origin).origin === new URL(request.url).origin;
-  } catch {
-    return false;
+function json(data, status = 200, origin = null) {
+  const headers = new Headers({
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "private, no-store, max-age=0",
+    "x-content-type-options": "nosniff"
+  });
+  if (origin) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+    headers.set("Access-Control-Allow-Headers", "Accept, Content-Type");
+    headers.set("Access-Control-Max-Age", "86400");
+    headers.append("Vary", "Origin");
   }
+  return new Response(JSON.stringify(data), { status, headers });
 }
 
 function clean(value, maximum = 220) {
@@ -126,67 +140,41 @@ function productResult(result, fetchedAt) {
   };
 }
 
-async function hashClientAddress(request) {
-  const address = request.headers.get("CF-Connecting-IP") || "local-development";
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(address));
-  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function positiveLimit(value, fallback, maximum) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
-  return Math.min(maximum, Math.floor(parsed));
-}
-
-async function updateUsage(db, id, status, errorCode = null) {
-  await db.prepare(
-    "UPDATE ai_usage SET status = ?, estimated_cost_usd = ?, error_code = ? WHERE id = ?"
-  ).bind(status, status === "success" ? COST_PER_REQUEST_USD : 0, errorCode, id).run();
+async function applyRateLimit(request, env) {
+  const limiter = env.WEB_SEARCH_LIMITER;
+  if (!limiter || typeof limiter.limit !== "function") return { ok: true };
+  const key = request.headers.get("CF-Connecting-IP") || "anonymous";
+  try {
+    const result = await limiter.limit({ key });
+    return { ok: result?.success !== false };
+  } catch {
+    return { ok: false, unavailable: true };
+  }
 }
 
 export async function handleWebProductSearch(context, fetcher = fetch) {
   const { request, env = {} } = context;
-  if (!sameOrigin(request)) return json({ ok: false, code: "ORIGIN_NOT_ALLOWED", error: "Origen no permitido." }, 403);
-  if (request.method !== "GET") return json({ ok: false, code: "METHOD_NOT_ALLOWED", error: "Método no permitido." }, 405);
+  const access = allowedOrigin(request, env);
+  if (!access.ok) return json({ ok: false, code: "ORIGIN_NOT_ALLOWED", error: "Origen no permitido.", results: [] }, 403);
 
-  const raw = new URL(request.url).searchParams.get("q");
-  const query = clean(raw, 120);
+  if (request.method !== "GET") return json({ ok: false, code: "METHOD_NOT_ALLOWED", results: [] }, 405, access.origin);
+
+  const query = clean(new URL(request.url).searchParams.get("q"), 120);
   if (query.length < 2 || /^https?:\/\//i.test(query) || /[<>]/.test(query)) {
-    return json({ ok: false, code: "INVALID_QUERY", error: "Escribe un nombre, marca o modelo para buscar." }, 400);
-  }
-  if (env.WEB_SEARCH_ENABLED !== "true" || !env.BRAVE_SEARCH_API_KEY) {
-    return json({ ok: false, configured: false, code: "WEB_SEARCH_NOT_CONFIGURED", results: [] }, 503);
-  }
-  const db = env.ECOCOMPRA_DB;
-  if (!db) {
-    return json({ ok: false, configured: false, code: "USAGE_DATABASE_NOT_CONFIGURED", results: [] }, 503);
+    return json({ ok: false, code: "INVALID_QUERY", error: "Escribe un nombre, marca o modelo para buscar.", results: [] }, 400, access.origin);
   }
 
-  let usageId;
-  try {
-    const ipHash = await hashClientAddress(request);
-    const hourlyLimit = positiveLimit(env.WEB_SEARCH_HOURLY_LIMIT, 8, 100);
-    const dailyLimit = positiveLimit(env.WEB_SEARCH_DAILY_LIMIT, 30, 1000);
-    const hourly = await db.prepare(
-      "SELECT COUNT(*) AS total FROM ai_usage WHERE ip_hash = ? AND feature = 'web_search' AND created_at >= datetime('now', '-1 hour')"
-    ).bind(ipHash).first();
-    if (Number(hourly?.total || 0) >= hourlyLimit) {
-      return json({ ok: false, code: "WEB_SEARCH_HOURLY_LIMIT", results: [] }, 429);
-    }
-    const daily = await db.prepare(
-      "SELECT COUNT(*) AS total FROM ai_usage WHERE feature = 'web_search' AND created_at >= datetime('now', 'start of day')"
-    ).first();
-    if (Number(daily?.total || 0) >= dailyLimit) {
-      return json({ ok: false, code: "WEB_SEARCH_DAILY_LIMIT", results: [] }, 429);
-    }
-    const inserted = await db.prepare(
-      "INSERT INTO ai_usage (ip_hash, feature, model, status) VALUES (?, 'web_search', ?, 'pending')"
-    ).bind(ipHash, MODEL_LABEL).run();
-    usageId = inserted?.meta?.last_row_id;
-    if (!usageId) throw new Error("USAGE_ROW_NOT_CREATED");
-  } catch (error) {
-    console.error("EcoCompra web search: usage database unavailable", error?.message || "unknown");
-    return json({ ok: false, code: "USAGE_DATABASE_NOT_READY", results: [] }, 503);
+  if (env.WEB_SEARCH_ENABLED !== "true" || !env.BRAVE_SEARCH_API_KEY) {
+    return json({ ok: false, configured: false, code: "WEB_SEARCH_NOT_CONFIGURED", results: [] }, 503, access.origin);
+  }
+
+  const rate = await applyRateLimit(request, env);
+  if (!rate.ok) {
+    return json({
+      ok: false,
+      code: rate.unavailable ? "WEB_SEARCH_LIMITER_UNAVAILABLE" : "WEB_SEARCH_RATE_LIMITED",
+      results: []
+    }, rate.unavailable ? 503 : 429, access.origin);
   }
 
   const url = new URL(BRAVE_ENDPOINT);
@@ -205,17 +193,15 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
       redirect: "error",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
-  } catch (error) {
-    try { await updateUsage(db, usageId, "failed", "SEARCH_PROVIDER_UNAVAILABLE"); } catch {}
-    return json({ ok: false, code: "SEARCH_PROVIDER_UNAVAILABLE", results: [] }, 502);
+  } catch {
+    return json({ ok: false, code: "SEARCH_PROVIDER_UNAVAILABLE", results: [] }, 502, access.origin);
   }
 
   if (!upstream.ok) {
     const code = upstream.status === 429 ? "SEARCH_PROVIDER_RATE_LIMITED"
       : upstream.status === 401 || upstream.status === 403 ? "SEARCH_PROVIDER_AUTH"
       : "SEARCH_PROVIDER_ERROR";
-    try { await updateUsage(db, usageId, "failed", code); } catch {}
-    return json({ ok: false, code, results: [] }, upstream.status === 429 ? 429 : 502);
+    return json({ ok: false, code, results: [] }, upstream.status === 429 ? 429 : 502, access.origin);
   }
 
   let payload;
@@ -224,8 +210,7 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     if (text.length > MAX_RESPONSE_CHARS) throw new Error("RESPONSE_TOO_LARGE");
     payload = JSON.parse(text);
   } catch {
-    try { await updateUsage(db, usageId, "failed", "INVALID_SEARCH_RESPONSE"); } catch {}
-    return json({ ok: false, code: "INVALID_SEARCH_RESPONSE", results: [] }, 502);
+    return json({ ok: false, code: "INVALID_SEARCH_RESPONSE", results: [] }, 502, access.origin);
   }
 
   const fetchedAt = new Date().toISOString();
@@ -239,9 +224,11 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     if (results.length >= 10) break;
   }
 
-  try { await updateUsage(db, usageId, "success"); } catch (error) {
-    console.error("EcoCompra web search: usage update failed", error?.message || "unknown");
-  }
+  results.sort((a, b) => {
+    const left = a.price != null && a.currency === "PEN" ? a.price : Infinity;
+    const right = b.price != null && b.currency === "PEN" ? b.price : Infinity;
+    return left - right;
+  });
 
   return json({
     ok: true,
@@ -249,10 +236,26 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     query,
     fetchedAt,
     results,
-    usage: { provider: "Brave Search", estimated_cost_usd: COST_PER_REQUEST_USD }
-  });
+    source: "Brave Search",
+    note: "Los precios indexados pueden estar desactualizados; confirma el importe, vendedor, stock y envío en la tienda."
+  }, 200, access.origin);
 }
 
 export async function onRequestGet(context) {
   return handleWebProductSearch(context);
+}
+
+export async function onRequestOptions(context) {
+  const access = allowedOrigin(context.request, context.env || {});
+  if (!access.ok) return json({ ok: false, code: "ORIGIN_NOT_ALLOWED", results: [] }, 403);
+  return new Response(null, {
+    status: 204,
+    headers: access.origin ? {
+      "Access-Control-Allow-Origin": access.origin,
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Accept, Content-Type",
+      "Access-Control-Max-Age": "86400",
+      "Vary": "Origin"
+    } : {}
+  });
 }

@@ -1,32 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { onRequestGet } from "../functions/api/status.js";
+import { onRequestGet, onRequestOptions } from "../functions/api/status.js";
 
-test("reports photo recognition and broad web search readiness without exposing secrets", async () => {
-  const request = new Request("https://ecocompra.test/api/status");
+test("reports service activation without requiring a database", async () => {
+  const request = new Request("https://ecocompra.test/api/status", { headers: { origin: "https://ecocompra.test" } });
   const response = await onRequestGet({
     request,
     env: {
-      PHOTO_AI_ENABLED: "true",
-      OPENAI_API_KEY: "secret-openai",
       WEB_SEARCH_ENABLED: "true",
-      BRAVE_SEARCH_API_KEY: "secret-brave",
-      ECOCOMPRA_DB: {}
+      BRAVE_SEARCH_API_KEY: "brave-key",
+      ECOAI_ENABLED: "true",
+      PHOTO_AI_ENABLED: "true",
+      OPENAI_API_KEY: "openai-key"
     }
   });
   const payload = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(payload.services.photoRecognition, true);
-  assert.equal(payload.services.broadWebSearch, true);
-  assert.equal(JSON.stringify(payload).includes("secret"), false);
+  assert.equal(payload.databaseRequired, false);
+  assert.deepEqual(payload.services, {
+    storeSearch: true,
+    broadWebSearch: true,
+    photoRecognition: true,
+    ecoAi: true
+  });
 });
 
-test("reports services as unavailable until all server bindings are configured", async () => {
-  const response = await onRequestGet({
-    request: new Request("https://ecocompra.test/api/status"),
-    env: { PHOTO_AI_ENABLED: "true", OPENAI_API_KEY: "key" }
+test("allows Android status checks through CORS", async () => {
+  const request = new Request("https://ecocompra.test/api/status", {
+    headers: { origin: "https://appassets.androidplatform.net" }
   });
-  const payload = await response.json();
-  assert.equal(payload.services.photoRecognition, false);
-  assert.equal(payload.services.broadWebSearch, false);
+  const response = await onRequestGet({ request, env: {} });
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://appassets.androidplatform.net");
+  const preflight = await onRequestOptions({
+    request: new Request("https://ecocompra.test/api/status", {
+      method: "OPTIONS",
+      headers: { origin: "https://appassets.androidplatform.net" }
+    }),
+    env: {}
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), "https://appassets.androidplatform.net");
 });

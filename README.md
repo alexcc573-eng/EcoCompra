@@ -1,48 +1,37 @@
 # EcoCompra
 
-Aplicación web progresiva para explorar productos, comparar alternativas, revisar ofertas y evaluar evidencia de precio, calidad e impacto ambiental.
+Aplicación web progresiva para consultar catálogos comerciales en línea, comparar ofertas actuales y revisar evidencia de producto e impacto ambiental.
 
-## Versión base
+## Búsqueda comercial en vivo
+Cada búsqueda consulta en ese momento Promart, plazaVea, Oechsle, Coolbox, Metro y Wong mediante sus catálogos públicos, y Mercado Libre Perú mediante su API pública. La búsqueda web ampliada usa Brave Search cuando se configura `BRAVE_SEARCH_API_KEY`.
 
-La interfaz y lógica de esta entrega proceden del archivo recuperado `EcoCompra-Web-v0.16.html` (7 de diciembre de 2026), conservado como `index.html`. Se añade estructura de proyecto y soporte PWA. Los datos de ofertas, disponibilidad, certificaciones e impacto deben interpretarse según la evidencia y las fuentes que la aplicación pueda consultar; no se deben presentar estimaciones como certificaciones verificadas.
+Las ofertas no se leen de una base de datos de EcoCompra: se reciben en memoria, se ordenan por precio en soles y se acompañan de la hora de consulta. Favoritos, historial y referencias locales no se presentan como ofertas actuales.
 
-## Ejecutar localmente
+## Arquitectura web
+El navegador llama a Cloudflare Pages Functions en el mismo dominio. Estas funciones consultan APIs públicas de comercios para evitar CORS. Es una capa serverless, no un servidor dedicado ni una base de datos de productos; no conserva las ofertas consultadas.
 
-No requiere compilación. Sirve esta carpeta con cualquier servidor estático, por ejemplo:
+- `GET /api/search-stores`: seis catálogos VTEX, sin clave y sin D1.
+- `GET /api/search-marketplace`: Mercado Libre, sin clave y sin D1.
+- `GET /api/search-web`: descubrimiento web con Brave, requiere clave privada.
+- `POST /api/ecoai`: agente inteligente, requiere `OPENAI_API_KEY` y `ECOAI_ENABLED=true`.
+- `POST /api/recognize-product`: reconocimiento fotográfico, requiere `OPENAI_API_KEY` y `PHOTO_AI_ENABLED=true`.
+- `GET /api/status`: diagnóstico de servicios.
 
-```bash
-npx serve .
-```
+Las respuestas comerciales usan `Cache-Control: no-store`. El service worker nunca almacena respuestas `/api/`.
 
-Abre la URL local que indique el servidor. Para probar la PWA, usa localhost o HTTPS.
-
-## Estructura
-
-- `index.html`: aplicación principal.
-- `manifest.webmanifest`: metadatos PWA.
-- `sw.js`: caché básica de recursos.
-- `assets/icon.svg`: icono vectorial.
-- `docs/PRODUCT-ROADMAP.md`: hoja de ruta.
-- `scripts/validate.mjs`: comprobación básica de sintaxis.
-
-## Búsqueda fuera del catálogo
-
-EcoCompra consulta cinco catálogos de tiendas en tiempo real y puede añadir descubrimiento web con Brave Search cuando se configura su clave en Cloudflare. También ofrece accesos de búsqueda a Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu. Los resultados externos pueden no incluir precio estructurado y deben verificarse en la página original.
-
-## Consideraciones
-
-Las consultas a tiendas y fuentes externas dependen de la disponibilidad, políticas, límites y cambios de sus APIs. No se incluyen claves privadas ni se garantiza que cada tienda exponga un catálogo consultable directamente desde el navegador. Las certificaciones ISO y otras declaraciones ambientales deben mostrarse como verificadas solo cuando exista documentación trazable del fabricante o certificador.
-
-## Publicación de vista previa
-
-El workflow de Cloudflare Pages puede publicar la rama `feature/ecoai-prototype` como preview cuando existan los secretos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_PAGES_PROJECT` en GitHub Actions. Consulta `docs/API_SETUP.md` para configurar los servicios y bindings de EcoVision y la búsqueda web.
-
-## Validación
-
+## Ejecutar y validar
 ```bash
 npm run validate
+npm test
+npm run smoke:live
 ```
 
-## Licencia
+El smoke test consulta fuentes públicas reales desde el runner de CI. Las tiendas pueden bloquear tráfico automatizado o cambiar sus APIs; cuando una fuente no responde, EcoCompra lo informa y no inventa ofertas.
 
+## Publicación en Cloudflare Pages
+El directorio de publicación es la raíz del repositorio e incluye `index.html` y `functions/`. El workflow de GitHub Actions requiere `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_PAGES_PROJECT`. Las búsquedas de tiendas y Mercado Libre no requieren claves ni D1; IA y reconocimiento necesitan sus secretos de proveedor.
+
+Consulta `docs/API_SETUP.md`. No publiques claves API en HTML, JavaScript público ni commits.
+
+## Licencia
 MIT. Consulta `LICENSE`.
