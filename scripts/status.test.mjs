@@ -20,6 +20,7 @@ test("reports service activation without requiring a database", async () => {
   assert.deepEqual(payload.services, {
     storeSearch: true,
     broadWebSearch: true,
+    braveSearch: true,
     photoRecognition: true,
     ecoAi: true
   });
