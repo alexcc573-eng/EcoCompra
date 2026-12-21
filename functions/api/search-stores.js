@@ -137,7 +137,9 @@ export async function handleStoreSearch(context, fetcher = fetch) {
         : error?.message === "La tienda limitó temporalmente las consultas."
           ? error.message
           : "No se pudo consultar esta tienda en este momento.";
-      return { id: store.id, name: store.name, origin: store.origin, products: [], error: message };
+      const errorCode = error?.name === "TimeoutError" ? "TIMEOUT"
+        : error?.name === "TypeError" ? "NETWORK_ERROR" : "UPSTREAM_ERROR";
+      return { id: store.id, name: store.name, origin: store.origin, products: [], error: message, errorCode };
     }
   }));
 
