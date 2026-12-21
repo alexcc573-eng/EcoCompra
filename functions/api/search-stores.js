@@ -125,6 +125,12 @@ function searchQueryVariants(raw) {
   add(original);
   if (concise && concise.toLowerCase() !== original.toLowerCase()) add(concise);
 
+  const synonymIndex = words.findIndex(word => SEARCH_SYNONYMS[normalizeWord(word)]);
+  if (synonymIndex >= 0) {
+    const replaced = [...words];
+    replaced[synonymIndex] = SEARCH_SYNONYMS[normalizeWord(replaced[synonymIndex])];
+    add(replaced.join(" "));
+  }
   const coreWords = conciseWords.filter(word => !GENERIC_SEARCH_CATEGORIES.has(normalizeWord(word)));
   const numericIndex = coreWords.findIndex(word => /\d/.test(normalizeWord(word)));
   if (numericIndex >= 0) {
@@ -134,13 +140,6 @@ function searchQueryVariants(raw) {
     const brandModel = [...beforeNumber.slice(0, 1), coreWords[numericIndex]];
     if (brandModel.length > 1) add(brandModel.join(" "));
     if (modelSuffix.length > 1) add(modelSuffix.join(" "));
-  } else {
-    const synonymIndex = conciseWords.findIndex(word => SEARCH_SYNONYMS[normalizeWord(word)]);
-    if (synonymIndex >= 0) {
-      const replaced = [...conciseWords];
-      replaced[synonymIndex] = SEARCH_SYNONYMS[normalizeWord(replaced[synonymIndex])];
-      add(replaced.join(" "));
-    }
   }
   return variants.slice(0, 4);
 }
