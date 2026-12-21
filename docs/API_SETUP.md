@@ -38,8 +38,8 @@ Implementación: `functions/api/search-web.js`.
 
 La web ahora reproduce el flujo de búsqueda general del APK 0.23.0:
 - Consulta DuckDuckGo HTML desde Cloudflare Pages Functions, sin clave de pago.
-- Si DuckDuckGo HTML no devuelve resultados o presenta un bloqueo, prueba DuckDuckGo Lite.
-- Si se configura opcionalmente Brave Search, lo consulta primero y usa DuckDuckGo como respaldo.
+- Si DuckDuckGo HTML no devuelve resultados, prueba DuckDuckGo Lite y después Bing.
+- Si se configura opcionalmente Brave Search, lo consulta primero y usa DuckDuckGo y Bing como respaldo.
 - Devuelve hasta 10 resultados web con título, dominio, descripción y enlace.
 - Mantiene separados los resultados web de las ofertas directas de tiendas.
 - No inventa precios: los resultados DuckDuckGo se muestran sin precio verificado. Brave solo aporta precio cuando la ficha declara explícitamente moneda PEN.
