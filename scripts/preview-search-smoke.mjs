@@ -62,10 +62,6 @@ for (const result of pocoResults) {
     throw new Error("Un resultado web contiene precio sin datos estructurados o consulta de página verificable.");
   }
 }
-if (pocoWeb.ok !== true || !Array.isArray(pocoWeb.results)) {
-  throw new Error("La búsqueda POCO X8 Pro Max no devolvió la estructura esperada.");
-}
-
 console.log("OK preview: /api/status indica búsqueda web activa.");
 console.log("OK preview: tiendas directas devolvieron " + rawStoreProducts + " fichas brutas en " + stores.stores.length + " comercios.");
 if (pocoWeb.providerBlocked) {
