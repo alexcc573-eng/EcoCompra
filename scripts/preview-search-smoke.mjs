@@ -44,7 +44,16 @@ console.log("Preview POCO X8 Pro Max discovery:", JSON.stringify({
   enrichedPages: pocoMatches.filter(result => result.enrichedFromPage).length,
   pricedPages: pocoMatches.filter(result => result.currency === "PEN" && Number.isFinite(result.price) && result.price > 0).length,
   providerBlocked: pocoWeb.providerBlocked || false,
-  sources: [...new Set(pocoResults.map(result => result.host).filter(Boolean))].slice(0, 8)
+  sources: [...new Set(pocoResults.map(result => result.host).filter(Boolean))].slice(0, 8),
+  matches: pocoMatches.slice(0, 5).map(result => ({
+    host: result.host,
+    title: result.title,
+    price: result.price,
+    currency: result.currency,
+    priceSource: result.priceSource || null,
+    enrichedFromPage: result.enrichedFromPage || false,
+    url: result.url
+  }))
 }));
 if (!storeResponded || rawStoreProducts === 0) {
   throw new Error("La búsqueda en tiendas no devolvió productos desde el preview.");
