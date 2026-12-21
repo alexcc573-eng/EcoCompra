@@ -5289,7 +5289,7 @@ function merchantSearchLinks(query, { defaultToStorefronts = false } = {}) {
   const search = merchantQuery(query);
   if (!search) return defaultToStorefronts ? MERCHANT_DIRECTORY.map((merchant) => ({ ...merchant, url: merchant.homeUrl })) : [];
 
-  return MERCHANT_DIRECTORY.map((merchant) => {
+  const links = MERCHANT_DIRECTORY.map((merchant) => {
     const url = new URL(merchant.searchBase);
     if (merchant.searchMode === "path") {
       const slug = encodeURIComponent(search.replace(/\s+/g, "-"));
@@ -5298,6 +5298,18 @@ function merchantSearchLinks(query, { defaultToStorefronts = false } = {}) {
     if (merchant.queryParam) url.searchParams.set(merchant.queryParam, search);
     return { ...merchant, url: url.href };
   });
+  if (/\b(poco|xiaomi|redmi|celular|celulares|smartphone|smartphones|telefono|telefonos)\b/i.test(search)) {
+    links.unshift({
+      id: "xiaomi-official",
+      name: "Xiaomi Oficial Perú",
+      region: "peru",
+      currency: "PEN",
+      homeUrl: "https://www.mi.com/pe/",
+      url: "https://www.mi.com/pe/product-list/phone/",
+      detail: "Catálogo oficial de celulares Xiaomi, Redmi y POCO. Confirma variante, precio y disponibilidad en la tienda."
+    });
+  }
+  return links;
 }
 
 function validMerchantSource(sourceUrl, storeId) {
