@@ -224,12 +224,12 @@ function anchorsWithClass(html, wantedClass) {
 function snippetsWithClass(html, wantedClass) {
   const source = String(html || "");
   const output = [];
-  const opening = /<([a-z0-9]+)\\b([^>]*)>/gi;
+  const opening = /<([a-z0-9]+)\b([^>]*)>/gi;
   let match;
   while ((match = opening.exec(source)) !== null) {
-    const classes = attribute(match[2], "class").split(/\\s+/);
+    const classes = attribute(match[2], "class").split(/\s+/);
     if (!classes.includes(wantedClass)) continue;
-    const closing = new RegExp("<\\\\/" + match[1] + "\\\\s*>", "ig");
+    const closing = new RegExp("</" + match[1] + "\\s*>", "ig");
     closing.lastIndex = opening.lastIndex;
     const finish = closing.exec(source);
     if (finish) output.push(textFromHtml(source.slice(opening.lastIndex, finish.index), 420));
