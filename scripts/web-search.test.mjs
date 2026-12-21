@@ -237,6 +237,47 @@ test("keeps the original search title when a retailer page has no readable produ
   assert.equal(payload.results[0].title, "POCO X8 Pro Max en Falabella");
   assert.equal(payload.results[0].price, null);
 });
+test("targets Xiaomi and Falabella when general search misses the exact POCO X8 Pro Max model", async () => {
+  const xiaomiUrl = "https://www.mi.com/pe/product/poco-x8-pro-max/";
+  const falabellaUrl = "https://www.falabella.com.pe/falabella-pe/product/153550184/poco-x8-pro-max-negro-12-gb-512-gb/153550185";
+  const xiaomiPage = '<html><head><title>POCO X8 Pro Max | Xiaomi Perú</title><script type="application/ld+json">' +
+    '{"@type":"Product","name":"POCO X8 Pro Max","brand":{"name":"POCO"},"model":"POCO X8 Pro Max","image":"https://i02.appmifile.com/poco-x8.jpg","offers":{"price":"2099","priceCurrency":"PEN","availability":"https://schema.org/InStock"}}' +
+    '</script></head><body>POCO X8 Pro Max</body></html>';
+  const falabellaPage = '<html><head><title>POCO X8 Pro Max Negro 12 GB + 512 GB | Falabella</title><script type="application/ld+json">' +
+    '{"@type":"Product","name":"POCO X8 Pro Max Negro 12 GB + 512 GB","brand":{"name":"Xiaomi"},"model":"POCO X8 Pro Max","image":"https://media.falabella.com.pe/poco-x8.jpg","offers":{"price":"2199","priceCurrency":"PEN"}}' +
+    '</script></head><body>POCO X8 Pro Max</body></html>';
+  const targetedQueries = [];
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=POCO%20X8%20Pro%20Max")
+  }, async url => {
+    if (url.startsWith("https://html.duckduckgo.com/") || url.startsWith("https://lite.duckduckgo.com/")) return new Response("<html></html>", { status: 200 });
+    if (url.startsWith("https://www.bing.com/search")) {
+      const q = new URL(url).searchParams.get("q") || "";
+      if (q.includes("site:mi.com/pe")) {
+        targetedQueries.push(q);
+        return new Response('<ol><li class="b_algo"><h2><a href="' + xiaomiUrl + '">POCO X8 Pro Max | Xiaomi Perú</a></h2><div><p>Ficha oficial del producto.</p></div></li></ol>', { status: 200 });
+      }
+      if (q.includes("site:falabella.com.pe")) {
+        targetedQueries.push(q);
+        return new Response('<ol><li class="b_algo"><h2><a href="' + falabellaUrl + '">POCO X8 Pro Max Negro 12 GB 512 GB en Falabella</a></h2><div><p>Vendido por Xiaomi tienda oficial.</p></div></li></ol>', { status: 200 });
+      }
+      if (q.includes("site:mercadolibre.com.pe")) targetedQueries.push(q);
+      return new Response("<html></html>", { status: 200 });
+    }
+    if (url.startsWith(xiaomiUrl)) return new Response(xiaomiPage, { status: 200 });
+    if (url.startsWith(falabellaUrl)) return new Response(falabellaPage, { status: 200 });
+    return new Response("<html></html>", { status: 200 });
+  });
+  const payload = await response.json();
+  const exact = payload.results.filter(item => /poco\\s*x8\\s*pro\\s*max/i.test(item.title || ""));
+  assert.equal(response.status, 200);
+  assert.equal(targetedQueries.some(value => value.includes("site:mi.com/pe")), true);
+  assert.equal(targetedQueries.some(value => value.includes("site:falabella.com.pe")), true);
+  assert.equal(exact.length, 2);
+  assert.equal(exact.some(item => item.host === "www.mi.com" && item.price === 2099 && item.currency === "PEN"), true);
+  assert.equal(exact.some(item => item.host === "www.falabella.com.pe" && item.price === 2199 && item.currency === "PEN"), true);
+  assert.equal(exact.every(item => item.enrichedFromPage && item.productStructuredData), true);
+});
 test("returns a transparent empty result when DuckDuckGo blocks both public endpoints", async () => {
   const response = await handleWebProductSearch({
     request: request("https://ecocompra.test/api/search-web?q=audifonos")
