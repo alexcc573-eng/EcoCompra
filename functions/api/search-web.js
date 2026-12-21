@@ -429,7 +429,7 @@ function parseRetailProductPage(html, url, query, fetchedAt) {
     availability,
     fetchedAt,
     pageCheckedAt: fetchedAt,
-    enrichedFromPage: true
+    enrichedFromPage: Boolean(product || title || (currency === "PEN" && amount !== null))
   };
 }
 
@@ -461,7 +461,15 @@ async function enrichRetailProductPages(results, query, fetcher) {
       const page = parseRetailProductPage(html, finalUrl, query, new Date().toISOString());
       const score = searchResultRelevance(page, query);
       if (score < 12) return item;
-      return { ...item, ...page, source: item.source, relevance: Math.max(item.relevance || 0, score) };
+      return {
+        ...item,
+        ...page,
+        title: page.enrichedFromPage && page.title && page.title !== page.host ? page.title : item.title,
+        description: page.description || item.description,
+        image: page.image || item.image || null,
+        source: item.source,
+        relevance: Math.max(item.relevance || 0, score)
+      };
     } catch {
       return item;
     }
