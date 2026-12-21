@@ -121,6 +121,31 @@ test("falls back to DuckDuckGo Lite when the HTML endpoint presents a bot challe
   assert.equal(payload.results[0].description, "Revisa modelos y precios en la tienda.");
 });
 
+test("falls back to Bing when DuckDuckGo returns no parseable results", async () => {
+  const bingHtml = `
+    <ol id="b_results">
+      <li class="b_algo">
+        <h2><a href="https://www.oechsle.pe/producto/poco-x8">POCO X8 Pro Max en Oechsle</a></h2>
+        <div class="b_caption"><p>Consulta el producto y confirma el precio en la tienda.</p></div>
+      </li>
+    </ol>`;
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=POCO%20X8")
+  }, async url => {
+    if (url.startsWith("https://www.bing.com/search")) {
+      return new Response(bingHtml, { status: 200, headers: { "content-type": "text/html" } });
+    }
+    return new Response("<html><body>Sin resultados</body></html>", { status: 200 });
+  });
+
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.source, "Bing");
+  assert.equal(payload.results.length, 1);
+  assert.equal(payload.results[0].title, "POCO X8 Pro Max en Oechsle");
+  assert.equal(payload.results[0].price, null);
+});
+
 test("returns a transparent empty result when DuckDuckGo blocks both public endpoints", async () => {
   const response = await handleWebProductSearch({
     request: request("https://ecocompra.test/api/search-web?q=audifonos")
