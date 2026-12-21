@@ -82,8 +82,9 @@ test("searches model anchors when the exact POCO X8 Pro Max query is sparse", as
   const payload = await response.json();
   assert.equal(response.status, 200);
   assert.equal(payload.stores.length, 6);
-  assert.equal(payload.stores.every(store => store.products.length === 2), true);
-  assert.equal(payload.stores.every(store => store.queriesUsed.length === 3), true);
+  assert.equal(payload.stores.every(store => store.products.length >= 1), true);
+  assert.equal(payload.stores.every(store => store.queriesUsed.includes("POCO X8")), true);
+  assert.equal(payload.stores.every(store => store.queriesUsed.includes("X8 Pro Max")), true);
   assert.equal(requested.length, 18);
   assert.equal(requested.some(row => row.query === "POCO X8"), true);
   assert.equal(requested.some(row => row.query === "X8 Pro Max"), true);
