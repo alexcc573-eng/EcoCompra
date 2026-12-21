@@ -745,6 +745,30 @@ async function searchBrave(query, env, fetcher) {
   return results;
 }
 
+function targetedRetailDomains(query) {
+  const tokens = webTokens(query);
+  const xiaomiFamily = tokens.some(token => ["poco", "xiaomi", "redmi"].includes(token));
+  return xiaomiFamily
+    ? ["mi.com/pe", "falabella.com.pe", "mercadolibre.com.pe"]
+    : ["falabella.com.pe", "mercadolibre.com.pe", "ripley.com.pe", "hiraoka.com.pe"];
+}
+
+async function searchTargetedRetailers(query, fetcher) {
+  const results = [];
+  let blocked = false;
+  for (const domain of targetedRetailDomains(query)) {
+    const targetedQuery = query + " site:" + domain;
+    const response = await searchBing(targetedQuery, fetcher);
+    blocked = blocked || response.blocked;
+    results.push(...response.results);
+    const normalized = normalizeDuckDuckGoResults(results, new Date().toISOString(), query);
+    const strong = normalized.filter(item => (item.relevance || 0) >= Math.max(28, webTokens(query)
+      .filter(token => !WEB_INTENT_WORDS.has(token) && !WEB_GENERIC_CATEGORIES.has(token)).length * 7)).length;
+    if (strong >= 2) break;
+  }
+  return { results, blocked };
+}
+
 function sortResults(results) {
   return [...results].sort((a, b) => {
     const relevance = (b.relevance || 0) - (a.relevance || 0);
@@ -813,7 +837,17 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
   }
 
   const fetchedAt = new Date().toISOString();
-  const publicResults = normalizeDuckDuckGoResults(publicRows, fetchedAt, query);
+  let publicResults = normalizeDuckDuckGoResults(publicRows, fetchedAt, query);
+  const strongGeneralMatches = publicResults.filter(item => (item.relevance || 0) >= Math.max(28, webTokens(query)
+    .filter(token => !WEB_INTENT_WORDS.has(token) && !WEB_GENERIC_CATEGORIES.has(token)).length * 7)).length;
+  const hasModelCode = webTokens(query).some(token => /\d/.test(token));
+  if (hasModelCode && strongGeneralMatches < 2) {
+    const targeted = await searchTargetedRetailers(query, fetcher);
+    publicRows.push(...targeted.results);
+    anyProviderBlocked = anyProviderBlocked || targeted.blocked;
+    publicResults = normalizeDuckDuckGoResults(publicRows, fetchedAt, query);
+    queriesUsed.push(...targetedRetailDomains(query).map(domain => query + " site:" + domain));
+  }
   const results = mergeDiscoveryResults([publicResults, braveResults], query);
   const sources = [...new Set(results.flatMap(item => item.sources || [item.source]).filter(Boolean))];
   const enrichedResults = await enrichRetailProductPages(results, query, fetcher);
