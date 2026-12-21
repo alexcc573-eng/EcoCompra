@@ -39,11 +39,13 @@ Implementación: `functions/api/search-web.js`.
 La web reproduce y amplía el flujo de búsqueda general del APK 0.23.0:
 - Consulta DuckDuckGo HTML y DuckDuckGo Lite, y agrega resultados de Bing en vez de detenerse cuando el primer buscador devuelve algunos resultados.
 - Brave Search se agrega cuando se configura su clave; no es obligatorio.
-- Amplía la consulta con términos más concisos y sinónimos habituales (por ejemplo, audífonos/auriculares, celular/smartphone y laptop/notebook), sin perder marca ni modelo.
-- Ejecuta las variantes de forma escalonada para reducir bloqueos por exceso de consultas.
-- Devuelve hasta 24 resultados web, con título, dominio, descripción, enlace y proveedor de origen.
-- Mantiene los resultados web separados de las ofertas directas de tiendas.
-- No inventa precios: solo muestra un precio cuando Brave entrega datos estructurados que declaran explícitamente la moneda PEN; los resultados generales no tienen precio verificado.
+- Amplía la consulta con términos concisos, sinónimos y anclas de modelo: para «POCO X8 Pro Max» también consulta «POCO X8» y «X8 Pro Max».
+- Ejecuta variantes de forma escalonada y continúa si los primeros resultados no coinciden suficientemente con la marca/modelo.
+- Devuelve hasta 24 resultados web, con título, dominio, descripción, imagen, enlace y proveedor de origen cuando están disponibles.
+- Consulta páginas de producto de comercios reconocidos y extrae JSON-LD y metadatos Open Graph para recuperar marca, modelo, imagen y descripción.
+- Solo muestra precios web cuando los datos estructurados o metadatos de la página consultada declaran explícitamente PEN; nunca usa fragmentos del buscador como precio.
+- Los productos web con ficha estructurada o página enriquecida pueden incorporarse a la cuadrícula principal; stock, vendedor final y envío permanecen por confirmar.
+- Si DuckDuckGo/Bing limitan temporalmente la consulta, se conserva la búsqueda directa en tiendas y se informa que el descubrimiento web está limitado.
 
 No requiere D1 ni una base de datos de productos. `WEB_SEARCH_ENABLED=false` permite desactivar la búsqueda ampliada; si la variable no existe, DuckDuckGo y Bing permanecen disponibles. `BRAVE_SEARCH_API_KEY` es opcional.
 
