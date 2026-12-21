@@ -11,8 +11,8 @@
 - Service worker en `sw.js`.
 - Recursos vectoriales en `assets/`.
 - Consultas a fuentes públicas de conocimiento desde el navegador.
-- Búsqueda comercial web mediante `GET /api/search-stores`, que consulta desde Pages Functions las APIs públicas de cinco tiendas peruanas.
-- Descubrimiento web opcional mediante `GET /api/search-web`, que consulta Brave Search y detecta páginas de producto fuera del catálogo local.
+- Búsqueda comercial web mediante `GET /api/search-stores`, que consulta desde Pages Functions las APIs públicas de seis tiendas peruanas.
+- Descubrimiento web mediante `GET /api/search-web`, que agrega DuckDuckGo, Bing y, si está configurado, Brave Search para encontrar páginas fuera de los catálogos directos.
 - Estado de servicios mediante `GET /api/status`; no revela secretos y permite mostrar el estado real de activación en la pantalla de escaneo.
 - La app Android empaquetada conserva su adaptador nativo para los conectores de tiendas.
 
@@ -52,14 +52,14 @@ La aplicación todavía no dispone de un backend general, autenticación de usua
 1. El usuario escribe un nombre, marca, modelo o código.
 2. La aplicación conserva el catálogo local como referencia y realiza la búsqueda comercial en paralelo.
 3. En web, el navegador consulta el endpoint del mismo origen `GET /api/search-stores?q=...`.
-4. Pages Functions consulta las APIs públicas de catálogo VTEX de Promart, plazaVea, Oechsle, Coolbox y Metro desde el servidor, evitando depender de las políticas CORS del navegador.
-5. En paralelo, el endpoint `GET /api/search-web` consulta DuckDuckGo HTML, DuckDuckGo Lite y Bing como respaldo. Brave Search puede usarse como proveedor opcional cuando se configure su clave.
-6. Los resultados web se muestran en un panel separado. DuckDuckGo y Bing aportan título, dominio, descripción y enlace, sin precio verificado. Solo se presenta un precio de referencia cuando Brave entrega datos estructurados con moneda PEN; no se mezcla con las cotizaciones directas ni se declara precio vigente.
+4. Pages Functions consulta las APIs públicas de catálogo VTEX de Promart, plazaVea, Oechsle, Coolbox, Metro y Wong desde el servidor, evitando depender de las políticas CORS del navegador. Cada tienda devuelve hasta 24 productos por consulta; cuando la búsqueda inicial es escasa, el servidor prueba consultas concisas o sinónimos y combina hasta 48 fichas sin duplicar páginas.
+5. En paralelo, el endpoint `GET /api/search-web` agrega resultados de DuckDuckGo HTML/Lite y Bing; Brave Search se agrega cuando su clave opcional está configurada. La consulta se expande de forma escalonada con términos concisos y sinónimos, y el endpoint puede devolver hasta 24 resultados.
+6. Los resultados web se muestran en un panel separado y conservan el proveedor de cada enlace. DuckDuckGo y Bing aportan título, dominio, descripción y enlace, sin precio verificado. Solo se presenta un precio de referencia cuando Brave entrega datos estructurados con moneda PEN; no se mezcla con las cotizaciones directas ni se declara precio vigente.
 7. La interfaz añade accesos externos para Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu.
 8. Si una fuente falla o la clave de Brave no está configurada, se conservan los resultados directos y los enlaces de búsqueda externa.
 9. La app Android empaquetada mantiene el adaptador nativo/directo existente.
 
-El endpoint de tiendas no depende de D1 ni almacena un catálogo cerrado. El descubrimiento web utiliza D1 para aplicar límites de consumo y depende de la clave de Brave. Ninguno de los dos crea una base de datos cerrada de productos.
+El endpoint de tiendas y el descubrimiento web no dependen de D1 ni almacenan un catálogo cerrado. Los límites de uso pueden aplicarse mediante bindings opcionales de Cloudflare Rate Limiting. Brave es opcional; la búsqueda general funciona con DuckDuckGo y Bing.
 
 ## 4. EcoVision — flujo implementado
 
