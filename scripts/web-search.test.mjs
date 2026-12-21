@@ -269,7 +269,7 @@ test("targets Xiaomi and Falabella when general search misses the exact POCO X8 
     return new Response("<html></html>", { status: 200 });
   });
   const payload = await response.json();
-  const exact = payload.results.filter(item => /poco\\s*x8\\s*pro\\s*max/i.test(item.title || ""));
+  const exact = payload.results.filter(item => /poco\s*x8\s*pro\s*max/i.test(item.title || ""));
   assert.equal(response.status, 200);
   assert.equal(targetedQueries.some(value => value.includes("site:mi.com/pe")), true);
   assert.equal(targetedQueries.some(value => value.includes("site:falabella.com.pe")), true);
