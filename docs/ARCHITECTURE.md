@@ -53,11 +53,13 @@ La aplicación todavía no dispone de un backend general, autenticación de usua
 2. La aplicación conserva el catálogo local como referencia y realiza la búsqueda comercial en paralelo.
 3. En web, el navegador consulta el endpoint del mismo origen `GET /api/search-stores?q=...`.
 4. Pages Functions consulta las APIs públicas de catálogo VTEX de Promart, plazaVea, Oechsle, Coolbox, Metro y Wong desde el servidor, evitando depender de las políticas CORS del navegador. Cada tienda devuelve hasta 24 productos por consulta; cuando la búsqueda inicial es escasa, el servidor prueba consultas concisas o sinónimos y combina hasta 48 fichas sin duplicar páginas.
-5. En paralelo, el endpoint `GET /api/search-web` agrega resultados de DuckDuckGo HTML/Lite y Bing; Brave Search se agrega cuando su clave opcional está configurada. La consulta se expande de forma escalonada con términos concisos y sinónimos, y el endpoint puede devolver hasta 24 resultados.
-6. Los resultados web se muestran en un panel separado y conservan el proveedor de cada enlace. DuckDuckGo y Bing aportan título, dominio, descripción y enlace, sin precio verificado. Solo se presenta un precio de referencia cuando Brave entrega datos estructurados con moneda PEN; no se mezcla con las cotizaciones directas ni se declara precio vigente.
-7. La interfaz añade accesos externos para Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu.
-8. Si una fuente falla o la clave de Brave no está configurada, se conservan los resultados directos y los enlaces de búsqueda externa.
-9. La app Android empaquetada mantiene el adaptador nativo/directo existente.
+5. En paralelo, el endpoint `GET /api/search-web` agrega resultados de DuckDuckGo HTML/Lite y Bing; Brave Search se agrega cuando su clave opcional está configurada. La consulta se expande de forma escalonada con sinónimos y anclas de modelo (marca + código, o modelo sin marca), y puede devolver hasta 24 resultados.
+6. Para los resultados de comercios reconocidos, el servidor consulta la página de producto y extrae JSON-LD/Open Graph. Los precios solo se aceptan cuando la página o la ficha estructurada declara explícitamente moneda PEN; los fragmentos de buscador no se convierten en precios.
+7. Los resultados web se muestran en un panel separado; las fichas de producto estructuradas o enriquecidas también se integran en la cuadrícula principal para que el usuario pueda compararlas con los catálogos directos. La disponibilidad, el vendedor final y el envío web quedan por confirmar.
+
+8. La interfaz añade accesos externos para Mercado Libre, Falabella, Ripley, Sodimac, Tottus, Hiraoka, Amazon, eBay, AliExpress y Temu.
+9. Si una fuente falla o los buscadores limitan la consulta, se conservan los resultados directos y los enlaces de búsqueda externa.
+10. La app Android empaquetada mantiene el adaptador nativo/directo existente.
 
 El endpoint de tiendas y el descubrimiento web no dependen de D1 ni almacenan un catálogo cerrado. Los límites de uso pueden aplicarse mediante bindings opcionales de Cloudflare Rate Limiting. Brave es opcional; la búsqueda general funciona con DuckDuckGo y Bing.
 
