@@ -9458,8 +9458,56 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
 
   function webDiscoveryProducts(payload, query) {
     const inferred = inferShoppingCategory(query);
+    const genericTerms = new Set([
+      "celular","celulares","telefono","telefonos","smartphone","smartphones","movil","moviles",
+      "audifono","audifonos","auricular","auriculares","headset","headphones",
+      "laptop","laptops","notebook","notebooks","computadora","computadoras","pc","tablet","tablets",
+      "refrigeradora","refrigeradoras","refrigerador","nevera","lavadora","lavadoras","lavarropas",
+      "televisor","televisores","television","televisiones","tv","monitor","monitores",
+      "mouse","raton","teclado","teclados","impresora","impresoras","cafetera","cafeteras",
+      "licuadora","microondas","freidora","parlante","parlantes","zapatilla","zapatillas",
+      "colchon","colchones","silla","sillas","escritorio","escritorios","mochila","mochilas",
+      "perfume","perfumes","crema","cremas","shampoo","champu","pañal","panales","juguete","juguetes"
+    ]);
+    const intentTerms = new Set(["quiero","quisiera","busco","necesito","comprar","compra","precio","precios","oferta","ofertas","barato","barata","baratos","baratas","dame","muestra","mostrar","buscar","tienda","tiendas","peru"]);
+    const modifiers = new Set(["pro","max","ultra","plus","mini","air","lite","fe","neo","edge","note","fold","flip","se","gt","gaming","turbo"]);
+    const trustedRetailDomains = [
+      "mi.com","xiaomi.com","falabella.com.pe","mercadolibre.com.pe","ripley.com.pe","hiraoka.com.pe",
+      "promart.pe","plazavea.com.pe","oechsle.pe","coolbox.pe","metro.pe","wong.pe","sodimac.com.pe","tottus.com.pe"
+    ];
+    const requested = searchTokens(query).filter(token => !genericTerms.has(token) && !intentTerms.has(token));
+    const numeric = requested.filter(token => /\d/.test(token));
+    const modelModifiers = requested.filter(token => modifiers.has(token));
+    const brandTokens = requested.filter(token => !/\d/.test(token) && !modifiers.has(token));
+    const hasToken = (titleTokens, token) => titleTokens.some(word =>
+      word === token || /\d/.test(token) && word.includes(token) && word.length - token.length <= 3
+    );
+    const isExactRetailProduct = item => {
+      try {
+        const url = new URL(item.url);
+        const host = String(item.host || url.hostname).replace(/^www\./, "").toLowerCase();
+        const trusted = trustedRetailDomains.some(domain => host === domain || host.endsWith("." + domain));
+        const productPath = /\/product\/|\/p\/|pmp\d+/i.test(url.pathname);
+        if (!trusted || !productPath) return false;
+        const titleTokens = searchTokens(item.title || "");
+        const accessoryWords = new Set(["funda","fundas","carcasa","carcasas","protector","protectores","case","cover","mica","lamina","cargador","adaptador","repuesto","estuche","almohadilla"]);
+        const queryHasAccessory = requested.some(token => accessoryWords.has(token));
+        if (!queryHasAccessory && titleTokens.some(token => accessoryWords.has(token))) return false;
+        if (!requested.length) return (item.relevance || 0) >= 22;
+        if (numeric.length) {
+          return numeric.every(token => hasToken(titleTokens, token)) &&
+            modelModifiers.every(token => titleTokens.includes(token)) &&
+            (!brandTokens.length || brandTokens.some(token => titleTokens.includes(token)));
+        }
+        const matched = requested.filter(token => hasToken(titleTokens, token)).length;
+        return matched >= Math.max(1, Math.ceil(requested.length * 0.6)) ||
+          brandTokens.length > 0 && titleTokens.includes(brandTokens[0]) && (item.relevance || 0) >= 30;
+      } catch {
+        return false;
+      }
+    };
     return (Array.isArray(payload?.results) ? payload.results : [])
-      .filter(item => item && (item.productStructuredData || item.enrichedFromPage))
+      .filter(item => item && (item.productStructuredData || item.enrichedFromPage || isExactRetailProduct(item)))
       .map(item => {
         const host = String(item.host || "Tienda en línea").replace(/^www\./, "");
         const merchant = /falabella\.com\.pe$/i.test(host) ? "Falabella"
@@ -9470,7 +9518,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         const offer = item.currency === "PEN" && Number.isFinite(item.price) && item.price > 0
           ? {
             merchant,
-            seller: merchant,
+            seller: item.seller || merchant,
             amount: item.price,
             currency: "PEN",
             url: item.url,
@@ -9478,15 +9526,17 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
             shipping: null,
             observedAt: item.pageCheckedAt || item.fetchedAt || new Date().toISOString(),
             source: item.enrichedFromPage ? "web_product_page" : "web_search_product",
-            note: "Precio extraído de datos estructurados o metadatos de la página; stock, vendedor final y envío por confirmar."
+            note: "Precio publicado en la página o ficha estructurada; stock, vendedor final y envío por confirmar."
           }
           : null;
         const identity = (host + new URL(item.url).pathname).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 100);
+        const fallbackBrand = brandTokens[0] || "";
+        const fallbackModel = requested.filter(token => token !== fallbackBrand).join(" ");
         return {
           id: "web-" + identity,
           name: item.title || "Producto publicado en " + merchant,
-          brand: item.brand || "",
-          model: item.model || "",
+          brand: item.brand || fallbackBrand.toUpperCase(),
+          model: item.model || fallbackModel,
           category: item.category || inferred?.label || "Producto en línea",
           source: "web_discovery",
           detailsUrl: item.url,
@@ -9496,7 +9546,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
           materials: [],
           images: item.image ? [item.image] : [],
           impact: null,
-          identifiers: { gtin: [], model: item.model ? [item.model] : [] },
+          identifiers: { gtin: [], model: item.model ? [item.model] : fallbackModel ? [fallbackModel] : [] },
           offers: [],
           offer
         };
