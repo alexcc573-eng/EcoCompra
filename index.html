@@ -9376,7 +9376,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         : payload?.rateLimited ? "La búsqueda ampliada alcanzó su límite temporal. Puedes seguir consultando las tiendas conectadas."
         : payload?.providerBlocked ? "DuckDuckGo limitó temporalmente la consulta. Inténtalo de nuevo o abre los comercios disponibles."
         : payload?.direct ? "En Android, las tiendas sin catálogo público aparecen como accesos directos; abre cada comercio para confirmar su precio vigente."
-        : payload?.configured === false ? "La búsqueda web ampliada está preparada, pero falta activar Brave Search en el servidor. Mientras tanto, puedes abrir estos comercios."
+        : payload?.configured === false ? "La búsqueda web ampliada está desactivada en el servidor. Mientras tanto, puedes abrir estos comercios."
         : "No se encontraron páginas de producto adicionales en esta consulta. Prueba con la marca y el modelo exactos.";
       grid.innerHTML = '<p class="web-discovery-empty">' + esc(message) + '</p>';
     }
