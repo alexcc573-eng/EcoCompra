@@ -29,3 +29,9 @@ test("store search adapter is live-only, no-store and has no D1 dependency", asy
   assert.match(stores, /Promise\.all\(STORES\.map/);
   assert.doesNotMatch(stores, /ECOCOMPRA_DB|D1Database/);
 });
+
+test("legacy /apps/web route forwards to the current web application", async () => {
+  const route = await read("../apps/web/index.html");
+  assert.match(route, /location\.replace/);
+  assert.match(route, /\.\.\/\.\.\/index\.html/);
+});
