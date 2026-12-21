@@ -245,6 +245,25 @@ test("extracts an explicitly displayed PEN price from a live retailer product pa
   assert.equal(product.seller, "Xiaomi tienda oficial");
   assert.equal(product.enrichedFromPage, true);
 });
+test("keeps an exact model result when the retailer URL contains the model but the search title is generic", async () => {
+  const productUrl = "https://www.mi.com/pe/product/poco-x8-pro-max/buy/";
+  const searchHtml = '<div class="result"><h2><a class="result__a" href="' + productUrl + '">Xiaomi Perú</a></h2><a class="result__snippet">Tienda oficial de smartphones.</a></div>';
+  const productPage = '<html><head><title>POCO X8 Pro Max | Xiaomi Perú</title><meta property="og:title" content="POCO X8 Pro Max | Xiaomi Perú"></head><body>Ficha oficial POCO X8 Pro Max</body></html>';
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=POCO%20X8%20Pro%20Max")
+  }, async url => {
+    if (url.startsWith("https://html.duckduckgo.com/html/")) return new Response(searchHtml, { status: 200 });
+    if (url.startsWith("https://www.bing.com/search")) return new Response("<html></html>", { status: 200 });
+    if (url.startsWith(productUrl)) return new Response(productPage, { status: 200 });
+    return new Response("<html></html>", { status: 200 });
+  });
+  const payload = await response.json();
+  const product = payload.results.find(item => item.url === productUrl);
+  assert.equal(Boolean(product), true);
+  assert.equal(product.title, "POCO X8 Pro Max | Xiaomi Perú");
+  assert.equal(product.enrichedFromPage, true);
+  assert.equal(product.price, null);
+});
 test("keeps the original search title when a retailer page has no readable product metadata", async () => {
   const productUrl = "https://www.falabella.com.pe/falabella-pe/product/153550184/poco-x8-pro-max";
   const searchHtml = '<div class="result"><h2><a class="result__a" href="' + productUrl + '">POCO X8 Pro Max en Falabella</a></h2><a class="result__snippet">Publicación disponible.</a></div>';
