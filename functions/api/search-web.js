@@ -222,12 +222,17 @@ function anchorsWithClass(html, wantedClass) {
 }
 
 function snippetsWithClass(html, wantedClass) {
+  const source = String(html || "");
   const output = [];
-  const pattern = /<([a-z0-9]+)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
+  const opening = /<([a-z0-9]+)\\b([^>]*)>/gi;
   let match;
-  while ((match = pattern.exec(String(html || ""))) !== null) {
-    const classes = attribute(match[2], "class").split(/\s+/);
-    if (classes.includes(wantedClass)) output.push(textFromHtml(match[3], 420));
+  while ((match = opening.exec(source)) !== null) {
+    const classes = attribute(match[2], "class").split(/\\s+/);
+    if (!classes.includes(wantedClass)) continue;
+    const closing = new RegExp("<\\\\/" + match[1] + "\\\\s*>", "ig");
+    closing.lastIndex = opening.lastIndex;
+    const finish = closing.exec(source);
+    if (finish) output.push(textFromHtml(source.slice(opening.lastIndex, finish.index), 420));
   }
   return output;
 }
