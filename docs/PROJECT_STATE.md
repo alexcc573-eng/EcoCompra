@@ -157,6 +157,6 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - [x] Se extraen precios explícitos S/ desde la página consultada y vendedor cuando el comercio los publica; no se toman precios de snippets.
 - [x] Validación automatizada más reciente: 55 pruebas aprobadas, 0 fallidas.
 - [x] Preview: seis catálogos devolvieron 121 fichas brutas para «audifonos».
-- [x] Último smoke del preview: 7 coincidencias exactas para POCO X8 Pro Max en Xiaomi, Ripley, Falabella y Mercado Libre; una página pudo enriquecerse y ninguna expuso un precio extraíble en esa ejecución. Las fichas sin precio se muestran sin cotización.
+- [x] Último smoke del preview: 6 coincidencias exactas para POCO X8 Pro Max en Xiaomi, Ripley, Falabella y Mercado Libre; una página pudo enriquecerse y ninguna expuso un precio extraíble en esa ejecución. Las fichas sin precio se muestran sin cotización.
 - [ ] El descubrimiento web puede ser limitado temporalmente por motores externos; una ejecución anterior devolvió cero resultados por bloqueo. No se debe presentar como cobertura garantizada.
 - [ ] El usuario debe revisar el preview y comprobar POCO X8 Pro Max, además de productos de categorías distintas, antes de fusionar a `main`.
