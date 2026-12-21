@@ -98,7 +98,7 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 ## 2026-12-21 — Búsqueda web alineada al APK 0.23.0
 
 - [x] Se identificó la diferencia funcional: la versión web dependía de Brave Search, que no funcionaba sin una clave configurada, mientras que el flujo móvil incluía descubrimiento general mediante DuckDuckGo.
-- [x] Se añadió búsqueda server-side con DuckDuckGo HTML y respaldo DuckDuckGo Lite.
+- [x] Se añadió búsqueda server-side con DuckDuckGo HTML, respaldo DuckDuckGo Lite y segundo respaldo Bing.
 - [x] Brave queda como proveedor opcional; no se requiere una clave para el descubrimiento básico.
 - [x] Se normalizan hasta 10 resultados web con título, dominio, descripción y enlace.
 - [x] Los resultados de buscador no se presentan como precios confirmados.
