@@ -40,3 +40,15 @@ Las pruebas del proveedor usan una respuesta simulada. No representan una llamad
 ## Alcance de la validación
 
 La aprobación de GitHub Actions confirma las comprobaciones automatizadas del repositorio. No demuestra que el servicio esté desplegado en Cloudflare ni que el secreto, D1 o el proveedor de IA estén configurados. No se declara producción activa hasta completar esas comprobaciones.
+
+
+## 2026-12-21 — Búsqueda web DuckDuckGo
+
+Se incorporaron pruebas automatizadas para:
+- Priorizar Brave solo cuando está configurado y conserva la regla de precios explícitos en PEN.
+- Consultar DuckDuckGo HTML sin clave cuando Brave no está configurado.
+- Usar DuckDuckGo Lite si HTML presenta un reto anti-bot.
+- Devolver un estado vacío transparente si ambos endpoints limitan la consulta.
+- Validar CORS, consulta inválida y rate limiting.
+
+Las pruebas con respuestas simuladas verifican el parser y los estados. No garantizan que DuckDuckGo permita todas las consultas en producción; el endpoint público debe comprobarse después del despliegue.
