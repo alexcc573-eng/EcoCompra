@@ -47,10 +47,11 @@
 5. Añadir autenticación y controles de privacidad antes de guardar datos personales en servidor.
 
 
-## Búsqueda comercial — validación de paridad web/APK 0.23.0
+## Búsqueda comercial — siguiente validación de cobertura
 
-1. Probar nombres genéricos y modelos exactos (por ejemplo, audífonos, celulares y electrodomésticos).
-2. Confirmar que el buscador muestra primero ofertas directas de las tiendas conectadas y, por separado, resultados web de DuckDuckGo.
-3. Confirmar que DuckDuckGo Lite y Bing se usan cuando DuckDuckGo HTML no devuelve resultados.
-4. Comprobar que no se inventan precios, stock, envío ni certificaciones a partir de fragmentos web.
-5. Verificar el endpoint desplegado en Cloudflare Pages antes de declarar la búsqueda en producción como operativa.
+1. Probar desde móvil y escritorio búsquedas genéricas, marcas y modelos exactos de varias categorías: celulares, computadoras, audio, electrodomésticos, alimentos y cuidado personal.
+2. Comprobar que se muestran hasta 18 fichas al inicio y que «Mostrar más» carga las siguientes.
+3. Revisar que las fichas sin precio se identifiquen como tales y nunca aparezcan como una cotización.
+4. Cuando una consulta no encuentre el producto, registrar el texto exacto y la tienda donde se esperaba encontrarlo; usarlo para añadir sinónimos o un adaptador autorizado, no para inventar coincidencias.
+5. La cobertura de búsqueda web depende de indexación y límites de DuckDuckGo/Bing/Brave; no se garantiza que todos los productos o tiendas estén indexados.
+6. Mantener el cambio en preview hasta que el usuario revise los resultados; no fusionar en `main` ni modificar producción sin aprobación explícita.
