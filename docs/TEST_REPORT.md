@@ -110,3 +110,21 @@ La prueba valida una consulta real representativa y los contratos de los endpoin
 
 ### Limitaciones
 Los datos estructurados pueden faltar o estar desactualizados. Solo se muestra un precio web con moneda PEN explícita; disponibilidad, vendedor final, envío y vigencia deben verificarse en el comercio.
+
+
+## 2026-12-21 — Filtro de modelos exactos e integración de fichas sin metadatos
+
+### Cobertura automatizada
+- Consultas dirigidas por dominio para Xiaomi, Falabella, Mercado Libre, Ripley y Hiraoka.
+- Coincidencia de modelo por título o URL, con validación de números y modificadores.
+- Integración de fichas exactas de comercios en la cuadrícula aunque no publiquen JSON-LD/precio.
+- Extracción de precio visible en soles y vendedor cuando están publicados en la página.
+- Filtro de páginas irrelevantes para modelos exactos y soporte de sinónimos de categorías.
+
+### Resultado
+- GitHub Actions: **55 pruebas aprobadas, 0 fallidas**.
+- Preview de catálogos: 121 fichas brutas para «audifonos» en seis tiendas.
+- Descubrimiento web de POCO: una ejecución obtuvo 7 coincidencias exactas; otra ejecución posterior fue limitada temporalmente por los buscadores y devolvió cero. El smoke test permite esta variación y no inventa resultados/precios.
+
+### Limitación
+La cobertura externa depende de la indexación, las páginas públicas y los límites de los buscadores. El precio solo se acepta desde datos estructurados, metadatos o texto visible de una página de comercio consultada.
