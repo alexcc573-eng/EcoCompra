@@ -69,6 +69,7 @@ test("prefers Brave when configured and extracts only explicit PEN prices", asyn
   assert.equal(requested.url.searchParams.get("country"), "PE");
   assert.equal(requested.url.searchParams.get("search_lang"), "es");
   assert.equal(requested.options.headers["X-Subscription-Token"], "test-brave-key");
+  assert.equal(requested.options.redirect, "follow");
 });
 
 test("uses DuckDuckGo automatically when Brave is not configured", async () => {
