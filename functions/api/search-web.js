@@ -4,6 +4,8 @@ const DDG_ENDPOINTS = [
   { url: "https://lite.duckduckgo.com/lite/", kind: "lite" }
 ];
 const REQUEST_TIMEOUT_MS = 8000;
+const DDG_TIMEOUT_MS = 4500;
+const BING_TIMEOUT_MS = 5000;
 const MAX_RESPONSE_CHARS = 1_000_000;
 const MAX_RESULTS = 10;
 const RETAIL_HOSTS = [
@@ -291,18 +293,19 @@ async function searchDuckDuckGo(query, fetcher) {
   let blocked = false;
   for (const endpoint of DDG_ENDPOINTS) {
     try {
-      const response = await fetcher(endpoint.url, {
-        method: "POST",
+      const url = new URL(endpoint.url);
+      url.searchParams.set("q", query + " comprar precio Perú");
+      url.searchParams.set("kl", "wt-wt");
+      const response = await fetcher(url.href, {
+        method: "GET",
         headers: {
           Accept: "text/html,application/xhtml+xml",
           "Accept-Language": "es-PE,es;q=0.9,en;q=0.7",
-          "Content-Type": "application/x-www-form-urlencoded",
           "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
           Referer: "https://duckduckgo.com/"
         },
-        body: new URLSearchParams({ q: query + " comprar precio Perú", kl: "wt-wt" }).toString(),
         redirect: "follow",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+        signal: AbortSignal.timeout(DDG_TIMEOUT_MS)
       });
       if (!response.ok) {
         if (response.status === 403 || response.status === 429 || response.status === 503) blocked = true;
@@ -323,6 +326,54 @@ async function searchDuckDuckGo(query, fetcher) {
     }
   }
   return { results: [], blocked };
+}
+
+function parseBingHtml(html) {
+  const source = String(html || "");
+  const lower = source.toLowerCase();
+  if (lower.includes("captcha") || lower.includes("verify you are human") || lower.includes("unusual traffic")) return [];
+  const blocks = source.split(/<li\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bb_algo\b)[^>]*>/i).slice(1);
+  const results = [];
+  for (const block of blocks) {
+    const heading = /<h2\b[^>]*>([\s\S]*?)<\/h2>/i.exec(block);
+    if (!heading) continue;
+    const anchor = /<a\b([^>]*)>([\s\S]*?)<\/a>/i.exec(heading[1]);
+    if (!anchor) continue;
+    const url = safeHttpsUrl(attribute(anchor[1], "href"));
+    const title = textFromHtml(anchor[2], 180);
+    if (!url || !title || isSearchEngineUrl(url)) continue;
+    const paragraph = /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(block);
+    results.push({ title, url, description: paragraph ? textFromHtml(paragraph[1], 420) : "", source: "Bing" });
+    if (results.length >= MAX_RESULTS) break;
+  }
+  return results;
+}
+
+async function searchBing(query, fetcher) {
+  try {
+    const url = new URL("https://www.bing.com/search");
+    url.searchParams.set("q", query + " comprar precio Perú");
+    url.searchParams.set("setlang", "es");
+    url.searchParams.set("cc", "PE");
+    const response = await fetcher(url.href, {
+      method: "GET",
+      headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "Accept-Language": "es-PE,es;q=0.9,en;q=0.7",
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(BING_TIMEOUT_MS)
+    });
+    if (!response.ok) return { results: [], blocked: response.status === 403 || response.status === 429 || response.status === 503 };
+    const length = Number(response.headers.get("content-length") || 0);
+    if (length > MAX_RESPONSE_CHARS) return { results: [], blocked: false };
+    const html = await response.text();
+    if (html.length > MAX_RESPONSE_CHARS) return { results: [], blocked: false };
+    return { results: parseBingHtml(html), blocked: false };
+  } catch {
+    return { results: [], blocked: false };
+  }
 }
 
 async function applyRateLimit(request, env) {
@@ -417,16 +468,25 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
   }
 
   if (!results.length) {
-    const fallback = await searchDuckDuckGo(query, fetcher);
-    results = normalizeDuckDuckGoResults(fallback.results, new Date().toISOString());
+    const ddg = await searchDuckDuckGo(query, fetcher);
+    let fallbackSource = "DuckDuckGo";
+    let fallbackRows = ddg.results;
+    let providerBlocked = ddg.blocked;
+    if (!fallbackRows.length) {
+      const bing = await searchBing(query, fetcher);
+      fallbackSource = "Bing";
+      fallbackRows = bing.results;
+      providerBlocked = providerBlocked || bing.blocked || fallbackRows.length === 0;
+    }
+    results = normalizeDuckDuckGoResults(fallbackRows, new Date().toISOString());
     return json({
       ok: true,
       configured: true,
       query,
       fetchedAt: new Date().toISOString(),
       results: sortResults(results),
-      source: "DuckDuckGo",
-      providerBlocked: fallback.blocked,
+      source: fallbackSource,
+      providerBlocked: providerBlocked && results.length === 0,
       fallbackUsed: true,
       note: "Los resultados web son enlaces de descubrimiento. No se consideran precios verificados; confirma el importe, vendedor, stock y envío en la tienda."
     }, 200, access.origin);
