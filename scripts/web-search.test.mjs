@@ -242,6 +242,7 @@ test("extracts an explicitly displayed PEN price from a live retailer product pa
   assert.equal(product.price, 2199);
   assert.equal(product.currency, "PEN");
   assert.equal(product.priceSource, "visible_product_page");
+  assert.equal(product.seller, "Xiaomi tienda oficial");
   assert.equal(product.enrichedFromPage, true);
 });
 test("keeps the original search title when a retailer page has no readable product metadata", async () => {
