@@ -12,7 +12,8 @@ const RETAIL_HOSTS = [
   "mercadolibre.com.pe", "falabella.com.pe", "simple.ripley.com.pe", "ripley.com.pe",
   "amazon.com", "ebay.com", "aliexpress.com", "temu.com", "sodimac.com.pe",
   "tottus.com.pe", "hiraoka.com.pe", "promart.pe", "plazavea.com.pe",
-  "oechsle.pe", "coolbox.pe", "metro.pe"
+  "oechsle.pe", "coolbox.pe", "metro.pe", "wong.pe", "hiraoka.com.pe",
+  "ripley.com.pe", "mi.com", "xiaomi.com", "linio.com.pe"
 ];
 const DEFAULT_ALLOWED_ORIGINS = new Set(["https://appassets.androidplatform.net"]);
 
@@ -107,7 +108,14 @@ const WEB_INTENT_WORDS = new Set([
   "oferta", "ofertas", "barato", "baratos", "barata", "baratas", "economico", "economica",
   "economicos", "economicas", "mejor", "mejores", "dame", "muestra", "mostrar", "buscar",
   "en", "de", "del", "la", "el", "los", "las", "un", "una", "unos", "unas", "para", "por",
-  "con", "peru", "peruano", "peruana", "disponible", "disponibles", "tienda", "tiendas"
+  "con", "peru", "peruano", "peruana", "disponible", "disponibles", "tienda", "tiendas",
+  "celular", "celulares", "telefono", "telefonos", "smartphone", "smartphones", "movil", "moviles",
+  "audifono", "audifonos", "auricular", "auriculares", "headset", "headphones",
+  "laptop", "laptops", "notebook", "notebooks", "computadora", "computadoras", "pc",
+  "refrigeradora", "refrigeradoras", "refrigerador", "nevera", "lavadora", "lavadoras",
+  "televisor", "televisores", "television", "televisiones", "tv", "tablet", "tablets",
+  "monitor", "monitores", "mouse", "raton", "teclado", "impresora", "cafetera",
+  "licuadora", "microondas", "freidora", "parlante", "parlantes", "zapatilla", "zapatillas"
 ]);
 const WEB_SYNONYMS = {
   audifonos: "auriculares", auricular: "audifono", auriculares: "audifonos",
@@ -118,7 +126,13 @@ const WEB_SYNONYMS = {
   televisor: "television", televisores: "televisiones", television: "televisor", tv: "televisor",
   parlante: "altavoz", parlantes: "altavoces", altavoz: "parlante", altavoces: "parlantes",
   zapatillas: "sneakers", zapatilla: "sneaker", freidora: "freidora de aire",
-  licuadora: "blender", microondas: "horno microondas"
+  licuadora: "blender", microondas: "horno microondas",
+  mouse: "raton", raton: "mouse", teclado: "keyboard", keyboard: "teclado",
+  monitor: "pantalla", impresora: "printer", printer: "impresora",
+  cafetera: "coffee maker", colchón: "colchon", colchon: "colchones",
+  silla: "sillas", escritorio: "mesa de escritorio", mochila: "backpack",
+  perfume: "fragancia", perfumes: "fragancias", shampoo: "champu", champu: "shampoo",
+  pañal: "panales", panales: "pañales", juguete: "juguetes", juguetes: "juguete"
 };
 
 function webTokens(value) {
@@ -126,11 +140,29 @@ function webTokens(value) {
     .toLowerCase().match(/[a-z0-9]+/g) || []);
 }
 
+const WEB_MODEL_MODIFIERS = new Set([
+  "pro", "max", "ultra", "plus", "mini", "air", "lite", "fe", "neo", "edge",
+  "note", "fold", "flip", "se", "gt", "gaming", "turbo"
+]);
+const WEB_GENERIC_CATEGORIES = new Set([
+  "celular", "celulares", "telefono", "telefonos", "smartphone", "smartphones", "movil", "moviles",
+  "audifono", "audifonos", "auricular", "auriculares", "headset", "headphones",
+  "laptop", "laptops", "notebook", "notebooks", "computadora", "computadoras", "pc",
+  "tablet", "tablets", "refrigeradora", "refrigeradoras", "refrigerador", "nevera",
+  "lavadora", "lavadoras", "televisor", "televisores", "television", "televisiones", "tv",
+  "monitor", "monitores", "mouse", "raton", "teclado", "impresora", "cafetera",
+  "licuadora", "microondas", "freidora", "parlante", "parlantes", "zapatilla", "zapatillas"
+]);
+
 function webQueryVariants(raw) {
   const original = clean(raw, 120);
   const normalizeWord = word => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const words = original.split(/\s+/);
-  const concise = words.filter(word => !WEB_INTENT_WORDS.has(normalizeWord(word))).join(" ").trim();
+  const conciseWords = words.filter(word => {
+    const token = normalizeWord(word);
+    return !WEB_INTENT_WORDS.has(token) && !/^\d+(?:gb|tb|kg|ml|l|cm|mm|hz|w)$/i.test(token);
+  });
+  const concise = conciseWords.join(" ").trim();
   const variants = [];
   const add = value => {
     const candidate = clean(value, 120);
@@ -138,29 +170,50 @@ function webQueryVariants(raw) {
   };
   add(original);
   if (concise && concise.toLowerCase() !== original.toLowerCase()) add(concise);
-  const synonymWords = (concise || original).split(/\s+/);
-  const synonymIndex = synonymWords.findIndex(word => WEB_SYNONYMS[normalizeWord(word)]);
+  const synonymIndex = words.findIndex(word => WEB_SYNONYMS[normalizeWord(word)]);
   if (synonymIndex >= 0) {
-    const replaced = [...synonymWords];
+    const replaced = [...words];
     replaced[synonymIndex] = WEB_SYNONYMS[normalizeWord(replaced[synonymIndex])];
     add(replaced.join(" "));
   }
-  return variants.slice(0, 3);
+  const coreWords = conciseWords.filter(word => !WEB_GENERIC_CATEGORIES.has(normalizeWord(word)));
+  const numericIndex = coreWords.findIndex(word => /\d/.test(normalizeWord(word)));
+  if (numericIndex >= 0) {
+    const beforeNumber = coreWords.slice(0, numericIndex);
+    const modelSuffix = coreWords.slice(Math.max(0, numericIndex - 1));
+    const brandModel = [...beforeNumber.slice(0, 1), coreWords[numericIndex]];
+    if (brandModel.length > 1) add(brandModel.join(" "));
+    if (modelSuffix.length > 1) add(modelSuffix.join(" "));
+  }
+  return variants.slice(0, 4);
 }
 
 function searchResultRelevance(item, query) {
-  const queryTokens = webTokens(query).filter(token => !WEB_INTENT_WORDS.has(token));
-  const content = webTokens([item?.title, item?.description, item?.host, item?.url].join(" "));
-  const matched = queryTokens.filter(token => content.some(word =>
+  const queryTokens = webTokens(query).filter(token =>
+    !WEB_INTENT_WORDS.has(token) && !WEB_GENERIC_CATEGORIES.has(token) &&
+    !/^\d+(?:gb|tb|kg|ml|l|cm|mm|hz|w)$/.test(token)
+  );
+  const titleTokens = webTokens(item?.title);
+  const descriptionTokens = webTokens([item?.description, item?.host, item?.url].join(" "));
+  const allTokens = [...titleTokens, ...descriptionTokens];
+  const matches = token => allTokens.some(word =>
     word === token || (token.length >= 5 && word.includes(token)) ||
     (/\d/.test(token) && word.includes(token) && word.length - token.length <= 3)
+  );
+  const titleMatches = queryTokens.filter(token => titleTokens.some(word =>
+    word === token || (/\d/.test(token) && word.includes(token) && word.length - token.length <= 3)
   ));
+  const matched = queryTokens.filter(matches);
   const numeric = queryTokens.filter(token => /\d/.test(token));
-  const numericMatched = numeric.every(token => content.some(word => word.includes(token) && word.length - token.length <= 3));
-  let score = matched.length * 8;
+  const modifiers = queryTokens.filter(token => WEB_MODEL_MODIFIERS.has(token));
+  const numericMatched = numeric.every(matches);
+  const modifiersMatched = modifiers.every(matches);
+  let score = matched.length * 8 + titleMatches.length * 5;
   if (isRetailHost(String(item?.host || ""))) score += 10;
   if (numeric.length && numericMatched) score += 18;
-  if (numeric.length && !numericMatched) score -= 16;
+  if (numeric.length && !numericMatched) score -= 24;
+  if (modifiers.length && modifiersMatched) score += 12;
+  if (modifiers.some(token => !matches(token))) score -= 12;
   return score;
 }
 
@@ -255,13 +308,26 @@ function productResult(result, fetchedAt) {
   const availabilityRaw = String(offerCandidates(product)[0]?.availability || "").toLowerCase();
   const availability = /outofstock/.test(availabilityRaw) ? "out_of_stock"
     : /instock|limitedavailability/.test(availabilityRaw) ? "available" : "unknown";
-  const thumbnail = safeHttpsUrl(result?.thumbnail?.original || result?.thumbnail?.src || product?.image);
+  const rawImage = Array.isArray(product?.image) ? product.image[0]
+    : product?.image && typeof product.image === "object" ? product.image.url || product.image.contentUrl
+      : product?.image;
+  const imageCandidate = result?.thumbnail?.original || result?.thumbnail?.src || rawImage;
+  let image = safeHttpsUrl(imageCandidate);
+  if (!image && typeof imageCandidate === "string") {
+    try { image = safeHttpsUrl(new URL(imageCandidate, url).href); } catch {}
+  }
+  const brand = typeof product?.brand === "string" ? product.brand
+    : clean(product?.brand?.name, 90);
+  const model = clean(product?.model || product?.mpn || product?.sku, 100);
   return {
     title: clean(product?.name || result?.title, 180) || parsed.hostname,
     url,
     host: parsed.hostname.replace(/^www\./, ""),
     description: clean(result?.description, 420),
-    image: thumbnail || null,
+    image: image || null,
+    brand,
+    model,
+    category: clean(product?.category, 90),
     price: price.amount,
     currency: price.currency,
     availability,
@@ -269,6 +335,139 @@ function productResult(result, fetchedAt) {
     fetchedAt,
     productStructuredData: Boolean(product)
   };
+}
+
+function metaValues(html) {
+  const values = {};
+  for (const match of String(html || "").matchAll(/<meta\b([^>]*)>/gi)) {
+    const attrs = match[1];
+    const key = (attribute(attrs, "property") || attribute(attrs, "name") || attribute(attrs, "itemprop")).toLowerCase();
+    const value = clean(attribute(attrs, "content"), 600);
+    if (key && value && !values[key]) values[key] = value;
+  }
+  return values;
+}
+
+function parsePagePrice(raw) {
+  if (typeof raw !== "string" && typeof raw !== "number") return null;
+  let value = String(raw).replace(/[^\d.,]/g, "").trim();
+  if (!value) return null;
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(value)) value = value.replace(/,/g, "");
+  else if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(value)) value = value.replace(/\./g, "").replace(",", ".");
+  else value = value.replace(",", ".");
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount > 0 && amount <= 100_000_000 ? amount : null;
+}
+
+function parseRetailProductPage(html, url, query, fetchedAt) {
+  const source = String(html || "");
+  const meta = metaValues(source);
+  const scripts = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  const products = [];
+  for (const script of scripts) {
+    if (!/application\/ld\+json/i.test(attribute(script[1], "type"))) continue;
+    const raw = script[2].trim();
+    if (!raw || raw.length > 250_000) continue;
+    try {
+      const parsed = JSON.parse(raw.replace(/^\uFEFF/, ""));
+      products.push(...productSchemas(parsed));
+    } catch {
+      // Invalid JSON-LD is ignored; Open Graph metadata may still be useful.
+    }
+  }
+  const scoredProducts = products.map(product => ({
+    product,
+    score: searchResultRelevance({ title: product?.name, description: product?.description, host: new URL(url).hostname }, query)
+  })).sort((a, b) => b.score - a.score);
+  const product = scoredProducts[0]?.product || null;
+  const pageTitle = meta["og:title"] || /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(source)?.[1] || "";
+  const title = clean(product?.name || textFromHtml(pageTitle, 180), 180);
+  const description = clean(product?.description || meta["og:description"] || meta.description, 420);
+  const imageValue = Array.isArray(product?.image) ? product.image[0]
+    : product?.image && typeof product.image === "object" ? product.image.url || product.image.contentUrl
+      : product?.image || meta["og:image"];
+  let image = safeHttpsUrl(imageValue);
+  if (!image && typeof imageValue === "string") {
+    try { image = safeHttpsUrl(new URL(imageValue, url).href); } catch {}
+  }
+  const base = productResult({
+    url,
+    title,
+    description,
+    product,
+    thumbnail: image ? { original: image } : null
+  }, fetchedAt) || {
+    title: title || new URL(url).hostname,
+    url,
+    host: new URL(url).hostname.replace(/^www\./, ""),
+    description,
+    image: image || null,
+    price: null,
+    currency: null,
+    availability: "unknown",
+    fetchedAt,
+    productStructuredData: false
+  };
+  const currency = clean(
+    meta["product:price:currency"] || meta["og:price:currency"] ||
+    meta["pricecurrency"] || meta["price:currency"], 8
+  ).toUpperCase();
+  const amount = parsePagePrice(
+    meta["product:price:amount"] || meta["og:price:amount"] ||
+    meta["product:price"] || meta["price"] || ""
+  );
+  const pageAvailability = (meta["product:availability"] || meta["og:availability"] || "").toLowerCase();
+  const availability = base.availability !== "unknown" ? base.availability
+    : /outofstock|out of stock/.test(pageAvailability) ? "out_of_stock"
+      : /instock|in stock/.test(pageAvailability) ? "available" : "unknown";
+  return {
+    ...base,
+    title: base.title || title,
+    description: base.description || description,
+    image: base.image || image || null,
+    ...(base.price == null && currency === "PEN" && amount !== null ? { price: amount, currency: "PEN", priceSource: "product_page_metadata" } : {}),
+    availability,
+    fetchedAt,
+    pageCheckedAt: fetchedAt,
+    enrichedFromPage: true
+  };
+}
+
+async function enrichRetailProductPages(results, query, fetcher) {
+  const candidates = sortResults(results).filter(item => {
+    try {
+      return isRetailHost(new URL(item.url).hostname) && (item.relevance || 0) >= 22;
+    } catch { return false; }
+  }).slice(0, 5);
+  const enriched = await Promise.all(candidates.map(async item => {
+    try {
+      const response = await fetcher(item.url, {
+        method: "GET",
+        headers: {
+          Accept: "text/html,application/xhtml+xml",
+          "Accept-Language": "es-PE,es;q=0.9,en;q=0.7",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+        },
+        redirect: "follow",
+        signal: AbortSignal.timeout(4500)
+      });
+      if (!response.ok) return item;
+      const finalUrl = safeHttpsUrl(response.url) || item.url;
+      if (!isRetailHost(new URL(finalUrl).hostname)) return item;
+      const length = Number(response.headers.get("content-length") || 0);
+      if (length > MAX_RESPONSE_CHARS) return item;
+      const html = await response.text();
+      if (html.length > MAX_RESPONSE_CHARS) return item;
+      const page = parseRetailProductPage(html, finalUrl, query, new Date().toISOString());
+      const score = searchResultRelevance(page, query);
+      if (score < 12) return item;
+      return { ...item, ...page, source: item.source, relevance: Math.max(item.relevance || 0, score) };
+    } catch {
+      return item;
+    }
+  }));
+  const byUrl = new Map(enriched.map(item => [canonicalDiscoveryUrl(item.url), item]));
+  return results.map(item => byUrl.get(canonicalDiscoveryUrl(item.url)) || item);
 }
 
 function isDuckDuckGoBotCheck(html) {
@@ -593,7 +792,9 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
     queriesUsed.push(variant);
     anyProviderBlocked = anyProviderBlocked || ddg.blocked || bing.blocked;
     const current = normalizeDuckDuckGoResults(publicRows, new Date().toISOString(), query);
-    if (mergeDiscoveryResults([current], query).length >= 8) break;
+    const mergedCurrent = mergeDiscoveryResults([current], query);
+    const strongMatches = mergedCurrent.filter(item => (item.relevance || 0) >= Math.max(28, webTokens(query).filter(token => !WEB_INTENT_WORDS.has(token) && !WEB_GENERIC_CATEGORIES.has(token)).length * 7)).length;
+    if (strongMatches >= 2) break;
   }
 
   let braveResults = [];
@@ -614,7 +815,8 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
   const publicResults = normalizeDuckDuckGoResults(publicRows, fetchedAt, query);
   const results = mergeDiscoveryResults([publicResults, braveResults], query);
   const sources = [...new Set(results.flatMap(item => item.sources || [item.source]).filter(Boolean))];
-  const ranked = sortResults(results).slice(0, MAX_RESULTS);
+  const enrichedResults = await enrichRetailProductPages(results, query, fetcher);
+  const ranked = sortResults(enrichedResults).slice(0, MAX_RESULTS);
 
   return json({
     ok: true,
