@@ -45,3 +45,12 @@
 3. Diseñar endpoints Workers con validación y autorización.
 4. Implementar primero fuentes de datos legales y verificables.
 5. Añadir autenticación y controles de privacidad antes de guardar datos personales en servidor.
+
+
+## Búsqueda comercial — validación de paridad web/APK 0.23.0
+
+1. Probar nombres genéricos y modelos exactos (por ejemplo, audífonos, celulares y electrodomésticos).
+2. Confirmar que el buscador muestra primero ofertas directas de las tiendas conectadas y, por separado, resultados web de DuckDuckGo.
+3. Confirmar que DuckDuckGo Lite se usa cuando el endpoint HTML no responde.
+4. Comprobar que no se inventan precios, stock, envío ni certificaciones a partir de fragmentos web.
+5. Verificar el endpoint desplegado en Cloudflare Pages antes de declarar la búsqueda en producción como operativa.
