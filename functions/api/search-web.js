@@ -579,29 +579,21 @@ export async function handleWebProductSearch(context, fetcher = fetch) {
   }
 
   const variants = webQueryVariants(query);
-  const publicSearches = await Promise.allSettled(variants.map(async variant => {
-    const [ddg, bing] = await Promise.all([
-      searchDuckDuckGo(variant, fetcher),
-      searchBing(variant, fetcher)
-    ]);
-    return {
-      rows: [...ddg.results, ...bing.results],
-      blocked: ddg.blocked || bing.blocked,
-      variant
-    };
-  }));
-
   const publicRows = [];
   const queriesUsed = [];
   let anyProviderBlocked = false;
-  for (const response of publicSearches) {
-    if (response.status !== "fulfilled") {
-      anyProviderBlocked = true;
-      continue;
-    }
-    publicRows.push(...response.value.rows);
-    queriesUsed.push(response.value.variant);
-    anyProviderBlocked = anyProviderBlocked || response.value.blocked;
+  for (const variant of variants) {
+    const responses = await Promise.allSettled([
+      searchDuckDuckGo(variant, fetcher),
+      searchBing(variant, fetcher)
+    ]);
+    const ddg = responses[0].status === "fulfilled" ? responses[0].value : { results: [], blocked: true };
+    const bing = responses[1].status === "fulfilled" ? responses[1].value : { results: [], blocked: true };
+    publicRows.push(...ddg.results, ...bing.results);
+    queriesUsed.push(variant);
+    anyProviderBlocked = anyProviderBlocked || ddg.blocked || bing.blocked;
+    const current = normalizeDuckDuckGoResults(publicRows, new Date().toISOString(), query);
+    if (mergeDiscoveryResults([current], query).length >= 8) break;
   }
 
   let braveResults = [];
