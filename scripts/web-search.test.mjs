@@ -183,9 +183,59 @@ test("expands natural-language product queries into concise and synonymous searc
   });
   const payload = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(payload.queriesUsed.length, 3);
+  assert.equal(payload.queriesUsed.length, 4);
   assert.equal(queries.some(value => value.includes("laptop Lenovo ThinkPad E14")), true);
   assert.equal(queries.some(value => value.includes("notebook Lenovo ThinkPad E14")), true);
+  assert.equal(queries.some(value => value.includes("Lenovo E14")), true);
+});
+test("enriches a matching Falabella product page with its published PEN price and image", async () => {
+  const productUrl = "https://www.falabella.com.pe/falabella-pe/product/153550184/poco-x8-pro-max-negro-12-gb-512-gb/153550185";
+  const productPage = '<html><head><title>POCO X8 Pro Max Negro 12 GB + 512 GB | Falabella</title>' +
+    '<meta property="og:title" content="POCO X8 Pro Max Negro 12 GB + 512 GB">' +
+    '<meta property="og:description" content="Vendido por Xiaomi tienda oficial.">' +
+    '<meta property="og:image" content="https://media.falabella.com.pe/poco-x8.jpg">' +
+    '<script type="application/ld+json">' +
+    '{"@context":"https://schema.org","@type":"Product","name":"POCO X8 Pro Max Negro 12 GB + 512 GB","brand":{"@type":"Brand","name":"Xiaomi"},"model":"POCO X8 Pro Max","image":"https://media.falabella.com.pe/poco-x8.jpg","offers":{"@type":"Offer","price":"2199","priceCurrency":"PEN","availability":"https://schema.org/InStock"}}' +
+    '</script></head><body>Producto POCO X8 Pro Max</body></html>';
+  const searchHtml = '<div class="result results_links results_links_deep web-result">' +
+    '<h2 class="result__title"><a class="result__a" href="' + productUrl + '">POCO X8 Pro Max 12 GB 512 GB en Falabella</a></h2>' +
+    '<a class="result__snippet">Vendido por Xiaomi tienda oficial.</a></div>';
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=POCO%20X8%20Pro%20Max")
+  }, async url => {
+    if (url.startsWith("https://html.duckduckgo.com/html/")) return new Response(searchHtml, { status: 200, headers: { "content-type": "text/html" } });
+    if (url.startsWith("https://www.bing.com/search")) return new Response("<html><body>Sin resultados</body></html>", { status: 200 });
+    if (url.startsWith(productUrl)) return new Response(productPage, { status: 200, headers: { "content-type": "text/html" } });
+    return new Response("<html><body>Sin resultados</body></html>", { status: 200 });
+  });
+  const payload = await response.json();
+  const product = payload.results.find(item => item.url.startsWith(productUrl));
+  assert.equal(response.status, 200);
+  assert.equal(Boolean(product), true);
+  assert.equal(product.title, "POCO X8 Pro Max Negro 12 GB + 512 GB");
+  assert.equal(product.brand, "Xiaomi");
+  assert.equal(product.model, "POCO X8 Pro Max");
+  assert.equal(product.price, 2199);
+  assert.equal(product.currency, "PEN");
+  assert.equal(product.productStructuredData, true);
+  assert.equal(product.enrichedFromPage, true);
+  assert.equal(product.image, "https://media.falabella.com.pe/poco-x8.jpg");
+});
+
+test("keeps the original search title when a retailer page has no readable product metadata", async () => {
+  const productUrl = "https://www.falabella.com.pe/falabella-pe/product/153550184/poco-x8-pro-max";
+  const searchHtml = '<div class="result"><h2><a class="result__a" href="' + productUrl + '">POCO X8 Pro Max en Falabella</a></h2><a class="result__snippet">Publicación disponible.</a></div>';
+  const response = await handleWebProductSearch({
+    request: request("https://ecocompra.test/api/search-web?q=POCO%20X8%20Pro%20Max")
+  }, async url => {
+    if (url.startsWith("https://html.duckduckgo.com/html/")) return new Response(searchHtml, { status: 200 });
+    if (url.startsWith("https://www.bing.com/search")) return new Response("<html></html>", { status: 200 });
+    if (url.startsWith(productUrl)) return new Response("<html><body>Contenido no estructurado</body></html>", { status: 200 });
+    return new Response("<html></html>", { status: 200 });
+  });
+  const payload = await response.json();
+  assert.equal(payload.results[0].title, "POCO X8 Pro Max en Falabella");
+  assert.equal(payload.results[0].price, null);
 });
 test("returns a transparent empty result when DuckDuckGo blocks both public endpoints", async () => {
   const response = await handleWebProductSearch({
