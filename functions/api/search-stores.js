@@ -66,12 +66,7 @@ const SEARCH_INTENT_WORDS = new Set([
   "oferta", "ofertas", "barato", "baratos", "barata", "baratas", "economico", "economica",
   "economicos", "economicas", "mejor", "mejores", "dame", "muestra", "mostrar", "buscar",
   "en", "de", "del", "la", "el", "los", "las", "un", "una", "unos", "unas", "para", "por",
-  "con", "peru", "peruano", "peruana", "disponible", "disponibles", "tienda", "tiendas",
-  "celular", "celulares", "telefono", "telefonos", "smartphone", "smartphones", "movil", "moviles",
-  "audifono", "audifonos", "auricular", "auriculares", "headset", "headphones",
-  "laptop", "laptops", "notebook", "notebooks", "computadora", "computadoras", "pc",
-  "refrigeradora", "refrigeradoras", "refrigerador", "nevera", "lavadora", "lavadoras",
-  "televisor", "televisores", "television", "televisiones", "tv", "tablet", "tablets"
+  "con", "peru", "peruano", "peruana", "disponible", "disponibles", "tienda", "tiendas"
 ]);
 const SEARCH_SYNONYMS = {
   audifonos: "auriculares", auricular: "audifono", auriculares: "audifonos",
