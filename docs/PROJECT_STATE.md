@@ -93,3 +93,16 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - No declarar despliegue exitoso sin consultar el estado real.
 - No afirmar que las pruebas pasan hasta verificar el workflow.
 - No inventar precios, certificaciones, datos ambientales ni resultados de búsqueda.
+
+
+## 2026-12-21 — Búsqueda web alineada al APK 0.23.0
+
+- [x] Se identificó la diferencia funcional: la versión web dependía de Brave Search, que no funcionaba sin una clave configurada, mientras que el flujo móvil incluía descubrimiento general mediante DuckDuckGo.
+- [x] Se añadió búsqueda server-side con DuckDuckGo HTML y respaldo DuckDuckGo Lite.
+- [x] Brave queda como proveedor opcional; no se requiere una clave para el descubrimiento básico.
+- [x] Se normalizan hasta 10 resultados web con título, dominio, descripción y enlace.
+- [x] Los resultados de buscador no se presentan como precios confirmados.
+- [x] Se añadieron pruebas para DuckDuckGo, DuckDuckGo Lite, bloqueo temporal, CORS y límites.
+- [ ] Ejecutar GitHub Actions en la rama de corrección.
+- [ ] Verificar el endpoint desplegado desde la URL pública y probar búsquedas reales desde navegador móvil y escritorio.
+- [ ] Confirmar la integración con la búsqueda directa de tiendas para varios productos y códigos de barras.
