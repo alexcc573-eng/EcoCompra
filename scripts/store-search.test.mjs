@@ -29,7 +29,7 @@ test("searches the six approved Peruvian storefront APIs server-side without D1"
   assert.equal(requested.length, 6);
   assert.equal(requested[0].url.searchParams.get("ft"), "POCO X8");
   assert.equal(requested[0].url.hostname, "www.promart.pe");
-  assert.equal(requested.every(item => item.options.redirect === "error"), true);
+  assert.equal(requested.every(item => item.options.redirect === "follow"), true);
   assert.equal(requested.every(item => item.options.headers["Accept-Language"] === "es-PE,es;q=0.9,en;q=0.7"), true);
   assert.equal(requested.every(item => item.options.headers["User-Agent"].includes("Chrome/131.0.0.0")), true);
 });
