@@ -66,7 +66,12 @@ const SEARCH_INTENT_WORDS = new Set([
   "oferta", "ofertas", "barato", "baratos", "barata", "baratas", "economico", "economica",
   "economicos", "economicas", "mejor", "mejores", "dame", "muestra", "mostrar", "buscar",
   "en", "de", "del", "la", "el", "los", "las", "un", "una", "unos", "unas", "para", "por",
-  "con", "peru", "peruano", "peruana", "disponible", "disponibles", "tienda", "tiendas"
+  "con", "peru", "peruano", "peruana", "disponible", "disponibles", "tienda", "tiendas",
+  "celular", "celulares", "telefono", "telefonos", "smartphone", "smartphones", "movil", "moviles",
+  "audifono", "audifonos", "auricular", "auriculares", "headset", "headphones",
+  "laptop", "laptops", "notebook", "notebooks", "computadora", "computadoras", "pc",
+  "refrigeradora", "refrigeradoras", "refrigerador", "nevera", "lavadora", "lavadoras",
+  "televisor", "televisores", "television", "televisiones", "tv", "tablet", "tablets"
 ]);
 const SEARCH_SYNONYMS = {
   audifonos: "auriculares", auricular: "audifono", auriculares: "audifonos",
@@ -77,15 +82,41 @@ const SEARCH_SYNONYMS = {
   televisor: "television", televisores: "televisiones", television: "televisor", tv: "televisor",
   parlante: "altavoz", parlantes: "altavoces", altavoz: "parlante", altavoces: "parlantes",
   zapatillas: "sneakers", zapatilla: "sneaker", freidora: "freidora de aire",
-  licuadora: "blender", microondas: "horno microondas"
+  licuadora: "blender", microondas: "horno microondas",
+  mouse: "raton", raton: "mouse", teclado: "keyboard", keyboard: "teclado",
+  monitor: "pantalla", impresora: "printer", printer: "impresora",
+  cafetera: "coffee maker", cafetera: "coffee maker", horno: "horno electrico",
+  cocina: "cocina", colchón: "colchon", colchon: "colchones",
+  silla: "sillas", escritorio: "mesa de escritorio", mochila: "backpack",
+  perfume: "fragancia", perfumes: "fragancias", crema: "cremas",
+  shampoo: "champu", champu: "shampoo", pañal: "panales", panales: "pañales",
+  alimento: "alimentos", comida: "alimentos", juguete: "juguetes"
 };
+
+const MODEL_MODIFIERS = new Set([
+  "pro", "max", "ultra", "plus", "mini", "air", "lite", "fe", "neo", "edge",
+  "note", "fold", "flip", "se", "gt", "gaming", "turbo"
+]);
+const GENERIC_SEARCH_CATEGORIES = new Set([
+  "celular", "celulares", "telefono", "telefonos", "smartphone", "smartphones", "movil", "moviles",
+  "audifono", "audifonos", "auricular", "auriculares", "headset", "headphones",
+  "laptop", "laptops", "notebook", "notebooks", "computadora", "computadoras", "pc",
+  "tablet", "tablets", "refrigeradora", "refrigeradoras", "refrigerador", "nevera",
+  "lavadora", "lavadoras", "televisor", "televisores", "television", "televisiones", "tv",
+  "monitor", "monitores", "mouse", "raton", "teclado", "impresora", "cafetera",
+  "licuadora", "microondas", "freidora", "parlante", "parlantes", "zapatilla", "zapatillas"
+]);
 
 function searchQueryVariants(raw) {
   const original = normalizeQuery(raw);
   if (!original || isBarcode(original)) return [original];
-  const words = original.split(/\s+/);
   const normalizeWord = word => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const concise = words.filter(word => !SEARCH_INTENT_WORDS.has(normalizeWord(word))).join(" ").trim();
+  const words = original.split(/\s+/);
+  const conciseWords = words.filter(word => {
+    const token = normalizeWord(word);
+    return !SEARCH_INTENT_WORDS.has(token) && !/^\d+(?:gb|tb|kg|ml|l|cm|mm|hz|w)$/i.test(token);
+  });
+  const concise = conciseWords.join(" ").trim();
   const variants = [];
   const add = value => {
     const clean = normalizeQuery(value);
@@ -93,14 +124,52 @@ function searchQueryVariants(raw) {
   };
   add(original);
   if (concise && concise.toLowerCase() !== original.toLowerCase()) add(concise);
-  const synonymWords = (concise || original).split(/\s+/);
-  const synonymIndex = synonymWords.findIndex(word => SEARCH_SYNONYMS[normalizeWord(word)]);
-  if (synonymIndex >= 0) {
-    const replaced = [...synonymWords];
-    replaced[synonymIndex] = SEARCH_SYNONYMS[normalizeWord(replaced[synonymIndex])];
-    add(replaced.join(" "));
+
+  const coreWords = conciseWords.filter(word => !GENERIC_SEARCH_CATEGORIES.has(normalizeWord(word)));
+  const numericIndex = coreWords.findIndex(word => /\d/.test(normalizeWord(word)));
+  if (numericIndex >= 0) {
+    const beforeNumber = coreWords.slice(0, numericIndex);
+    const modelStart = Math.max(0, numericIndex - 1);
+    const modelSuffix = coreWords.slice(modelStart);
+    const brandModel = [...beforeNumber.slice(0, 1), coreWords[numericIndex]];
+    if (brandModel.length > 1) add(brandModel.join(" "));
+    if (modelSuffix.length > 1) add(modelSuffix.join(" "));
+  } else {
+    const synonymIndex = conciseWords.findIndex(word => SEARCH_SYNONYMS[normalizeWord(word)]);
+    if (synonymIndex >= 0) {
+      const replaced = [...conciseWords];
+      replaced[synonymIndex] = SEARCH_SYNONYMS[normalizeWord(replaced[synonymIndex])];
+      add(replaced.join(" "));
+    }
   }
-  return variants.slice(0, 3);
+  return variants.slice(0, 4);
+}
+
+function storeProductTokens(product) {
+  const text = [
+    product?.productName, product?.productTitle, product?.brand, product?.brandName,
+    product?.model, product?.productReference, product?.category, product?.categoryName
+  ].filter(Boolean).join(" ");
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) || [];
+}
+
+function storeQueryStrength(product, query) {
+  const normalizeWord = word => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const requested = query.split(/\s+/).map(normalizeWord).filter(token =>
+    token.length > 1 && !SEARCH_INTENT_WORDS.has(token) &&
+    !GENERIC_SEARCH_CATEGORIES.has(token) &&
+    !/^\d+(?:gb|tb|kg|ml|l|cm|mm|hz|w)$/.test(token)
+  );
+  if (!requested.length) return true;
+  const available = storeProductTokens(product);
+  const has = token => available.some(word => word === token ||
+    (/\d/.test(token) && word.includes(token) && word.length - token.length <= 3));
+  const numeric = requested.filter(token => /\d/.test(token));
+  const modifiers = requested.filter(token => MODEL_MODIFIERS.has(token));
+  if (numeric.some(token => !has(token)) || modifiers.some(token => !has(token))) return false;
+  const matches = requested.filter(has).length;
+  const brand = requested.length > 1 && has(requested[0]);
+  return matches >= Math.max(1, Math.ceil(requested.length * 0.7)) || brand && numeric.length > 0;
 }
 
 function productDedupeKey(product, store) {
@@ -159,7 +228,8 @@ async function queryStoreExpanded(store, query, fetcher) {
   const merged = new Map();
   for (const product of primary) merged.set(productDedupeKey(product, store), product);
   const queriesUsed = [variants[0] || query];
-  if (merged.size < QUERY_EXPANSION_THRESHOLD) {
+  const strongMatches = () => [...merged.values()].filter(product => storeQueryStrength(product, query)).length;
+  if (strongMatches() < QUERY_EXPANSION_THRESHOLD) {
     for (const variant of variants.slice(1)) {
       queriesUsed.push(variant);
       try {
@@ -172,7 +242,7 @@ async function queryStoreExpanded(store, query, fetcher) {
       } catch {
         // Keep results from the primary query and continue with the next safe variant.
       }
-      if (merged.size >= QUERY_EXPANSION_THRESHOLD || merged.size >= MAX_PRODUCTS_PER_STORE) break;
+      if (strongMatches() >= QUERY_EXPANSION_THRESHOLD || merged.size >= MAX_PRODUCTS_PER_STORE) break;
     }
   }
   return { products: [...merged.values()].slice(0, MAX_PRODUCTS_PER_STORE), queriesUsed };
