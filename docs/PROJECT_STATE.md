@@ -145,3 +145,17 @@ Estas funciones se han identificado en el código; no se certifica aquí que tod
 - [x] Preview anterior: seis catálogos devolvieron 121 fichas brutas para «audifonos».
 - [ ] El descubrimiento web puede recibir bloqueos temporales de DuckDuckGo/Bing. El smoke test del preview ahora registra la consulta «POCO X8 Pro Max» y permite advertir del bloqueo sin declarar una búsqueda vacía como fallo del despliegue.
 - [ ] Revisión manual pendiente de «POCO X8 Pro Max» y de categorías variadas en el preview; no se fusiona a `main` hasta aprobación.
+
+
+## 2026-12-21 — Ajuste final de cobertura y presentación de modelos exactos
+
+- [x] Las búsquedas de modelos consultan también dominios específicos de Xiaomi, Falabella, Mercado Libre y Ripley.
+- [x] La coincidencia exacta puede reconocer el modelo tanto en el título como en el URL de la ficha comercial.
+- [x] Las fichas de modelo exacto pueden aparecer en la cuadrícula principal aunque la tienda no publique JSON-LD o precio; se muestran sin cotización.
+- [x] Las búsquedas genéricas puntúan sinónimos de categoría (por ejemplo, audífonos/auriculares) y filtran páginas de poca relevancia.
+- [x] Se añadió acceso directo al catálogo oficial Xiaomi Perú en búsquedas POCO/Xiaomi/Redmi/celulares.
+- [x] Se extraen precios explícitos S/ desde la página consultada y vendedor cuando el comercio los publica; no se toman precios de snippets.
+- [x] Validación automatizada más reciente: 55 pruebas aprobadas, 0 fallidas.
+- [x] Preview: seis catálogos devolvieron 121 fichas brutas para «audifonos».
+- [ ] El descubrimiento web es variable: una ejecución obtuvo 7 coincidencias exactas para POCO X8 Pro Max; la ejecución más reciente fue limitada por los motores y no devolvió resultados. No se debe presentar como cobertura garantizada.
+- [ ] El usuario debe revisar el preview y comprobar POCO X8 Pro Max, además de productos de categorías distintas, antes de fusionar a `main`.
