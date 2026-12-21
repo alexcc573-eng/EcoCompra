@@ -1456,6 +1456,11 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
 .web-discovery-empty{grid-column:1/-1;margin:.25rem 0;color:var(--muted);font-size:.9rem;line-height:1.5}
 @media(max-width:600px){.web-discovery{padding:1rem}.web-discovery-grid{grid-template-columns:1fr}}
 
+.brand-iso { margin: .65rem 0; padding: .65rem .85rem; border-radius: 12px; background: #ebf7ee; color: #144c36; font-size: .9rem; line-height: 1.45; overflow-wrap: anywhere; }
+.brand-iso summary { cursor:pointer; font-weight:750; }
+.brand-iso p { margin:.55rem 0; color:inherit; }
+.brand-iso a { color:inherit; text-decoration:underline; font-weight:700; }
+.brand-iso.unknown { background:#f3f5f4; color:#45534d; }
 </style>
 </head>
 <body>
@@ -2212,6 +2217,106 @@ dialog::backdrop { background: rgba(4, 25, 12, 0.55); backdrop-filter: blur(4px)
   <script>
 (() => {
 "use strict";
+// Public reports describe specific sites, never a product rating.
+const brandReports = [
+  {
+    "name": "Samsung",
+    "iso": [
+      14001,
+      50001
+    ],
+    "scope": "Centros de trabajo de Samsung Electronics.",
+    "url": "https://www.samsung.com/us/sustainability/environment/eco-conscious-worksites/"
+  },
+  {
+    "name": "Apple",
+    "iso": [
+      14001
+    ],
+    "scope": "Planta de Cork, Irlanda. Informe ambiental de 2026, anexo E.",
+    "url": "https://www.apple.com/environment/pdf/Apple_Environmental_Progress_Report_2026.pdf#page=110"
+  },
+  {
+    "name": "Xiaomi",
+    "iso": [
+      14001
+    ],
+    "scope": "Operaciones incluidas en el informe de Xiaomi de 2024.",
+    "url": "https://ir.mi.com/system/files-encrypted/nasdaq_kms/assets/2025/04/24/5-27-15/%E8%8B%B1%E6%96%87.pdf#page=160"
+  },
+  {
+    "name": "LG",
+    "iso": [
+      14001,
+      45001,
+      9001
+    ],
+    "scope": "Plantas de Monterrey y Reynosa, México. Informe 2023–2024.",
+    "url": "https://www.lg.com/content/dam/lge/global/sustainability/pdf/2023-2024_Sustainability_Report_English_.pdf#page=125"
+  },
+  {
+    "name": "Sony",
+    "iso": [
+      14001
+    ],
+    "scope": "Sedes incluidas en el registro ambiental del grupo Sony.",
+    "url": "https://www.sony.com/en/SonyInfo/csr_report/environment/data/iso/"
+  },
+  {
+    "name": "Logitech",
+    "iso": [
+      14001
+    ],
+    "scope": "Planta de fabricación de Suzhou, China.",
+    "url": "https://secure.logitech.com/en-us/sustainability/climate-action"
+  },
+  {
+    "name": "Motorola",
+    "iso": [
+      14001
+    ],
+    "scope": "Diseño y desarrollo en Motorola Mobility LLC, Chicago.",
+    "url": "https://www.lenovo.com/content/dam/lenovo/site-design/esg-document-library/global/corp-policies/iso-certs/iso14001/lenovo-iso-14001-certificate-dekra.pdf#page=3"
+  },
+  {
+    "name": "Indurama",
+    "iso": [
+      9001
+    ],
+    "scope": "Sistema de calidad de Indurama, según su balance de 2025.",
+    "url": "https://aldia.indurama.com/indurama-consolida-un-2025-de-excelencia-con-recertificaciones-claves-y-cumplimiento-total-del-plan-macro-de-auditorias/"
+  },
+  {
+    "name": "Google",
+    "iso": [
+      14001
+    ],
+    "scope": "Solo centros de datos incluidos en el certificado de Google. No cubre la fabricación de teléfonos.",
+    "url": "https://cloud.google.com/security/compliance/iso-14001"
+  },
+  {
+    "name": "JBL",
+    "iso": [
+      14001
+    ],
+    "scope": "Dato histórico de HARMAN, grupo de JBL. Su informe de 2018 incluye plantas certificadas.",
+    "url": "https://sustainability.harman.com/2018/assets/pdfs/Harman_Sustainability_Report_2018.pdf#page=40"
+  }
+];
+const isoTopics = {14001:"Gestión ambiental",50001:"Gestión de la energía",9001:"Gestión de la calidad",45001:"Seguridad y salud en el trabajo"};
+function brandISO(product, expanded=false) {
+  const key = String(product.brand || "").trim().toLowerCase();
+  const canonical = new Map([["samsung electronics","samsung"],["lg electronics","lg"],["motorola mobility","motorola"],["apple inc.","apple"],["sony corporation","sony"]]).get(key) || key;
+  const report = brandReports.find(r => r.name.toLowerCase() === canonical);
+  if (!report) return `<details class="brand-iso unknown"><summary>Certificaciones ISO · Sin confirmar</summary><p>Aún no tenemos una fuente para esta marca. Puedes consultar el registro con la razón social del fabricante.</p><a href="https://www.iafcertsearch.org/" target="_blank" rel="noopener noreferrer">Consultar IAF CertSearch ↗</a></details>`;
+  return `<details class="brand-iso" ${expanded?"open":""}>
+    <summary>Normas de ${report.name} · ${report.iso.map(code=>"ISO "+code).join(", ")}</summary>
+    ${report.iso.map(code=>`<p><strong>ISO ${code}</strong> · ${isoTopics[code]}</p>`).join("")}
+    <p><strong>Alcance</strong> · ${report.scope}</p>
+    <p>Estas normas se refieren a la gestión de la organización. No certifican este producto. EcoCompra no ha verificado la vigencia actual.</p>
+    <a href="${report.url}" target="_blank" rel="noopener noreferrer">Ver fuente oficial ↗</a>
+  </details>`;
+}
 const __ecoModules = Object.create(null);
 {
 
@@ -8040,6 +8145,7 @@ function initRealCatalog({ packagedAndroid, devices, media }) {
           <div class="product-body">
             <p class="product-brand">${html(product.brand)}</p>
             <h3>${html(product.name)}</h3>
+          ${brandISO(product)}
             ${media.gallery(product, true)}
             <dl class="spec-snapshot">
               <div><dt>Autonomía declarada</dt><dd>${html(valueOf(product, "batteryHours"))}</dd></div>
@@ -8295,6 +8401,7 @@ function initLiveSearch({ packagedAndroid, devices, media }) {
         <div class="product-body">
           <p class="product-brand">${escaped(product.category || "Candidato de búsqueda")}</p>
           <h3>${escaped(product.name)}</h3>
+          ${brandISO(product)}
           ${product.identity === "reference" ? "" : media.gallery(product, true)}
           ${product.description ? `<p class="product-description">${escaped(product.description)}</p>` : ""}
           ${product.brand ? `<p class="live-fact"><strong>Marca o fabricante</strong> ${escaped(product.brand)}</p>` : ""}
@@ -9653,6 +9760,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         ${facts.length?'<p class="card-specs">'+facts.map(f=>esc(f.label||f.key)+" · "+specValue(f)).join("　")+'</p>':""}
         ${buyer.quote(product)!==null?`<p class="shop-price-preview"><strong>${money.format(buyer.quote(product))}</strong> · tu cotización</p>`:pricePreview(groupShoppingOffers(offers))}
         <p class="card-coverage">${shopCount ? shopCount+" "+(shopCount===1?"tienda":"tiendas")+" · "+priced.length+" "+(priced.length===1?"publicación":"publicaciones") : "Sin precio disponible"}</p>
+        ${brandISO(product)}
         <p class="buyer-signal">${buyer.signal(product)}</p>
         <button class="primary-button sheet-open" type="button" data-shop-action="detail" data-value="${identifier}">Ver ofertas y características</button>
         <div class="shop-card-actions"><button type="button" class="secondary-button shop-select" data-shop-action="toggle" data-value="${identifier}" aria-pressed="${included}">${included?"En comparación":"Comparar"}</button>
@@ -9684,7 +9792,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
     const otherShops=merchantSearchLinks(product.name).filter(m=>m.region==="peru");
     node("shop-detail-category").textContent=product.category||"Producto";
     node("shop-detail-name").textContent=product.name;
-    node("shop-detail-content").innerHTML=`<section><h3>Ofertas por tienda</h3>
+    node("shop-detail-content").innerHTML=`${brandISO(product,true)}<section><h3>Ofertas por tienda</h3>
       <p class="sheet-hint">De menor a mayor precio dentro de cada grupo. El envío depende de tu distrito.</p>
       <p class="sheet-status" role="status">${esc(status)}</p>${offerList(offers)}</section>
       <section><h3>Características</h3>${facts.length?`<dl class="spec-snapshot">${facts.map(f=>
@@ -10146,6 +10254,7 @@ function initDeviceInsights({ packagedAndroid, showView, media }) {
     if (assessment.evidence.level !== "unknown" || estimate || facts.length) {
       output.innerHTML = `<article class="research-card">
         <h3>${escaped(profile.name)}</h3>
+          ${brandISO(profile)}
         ${modelGallery}
         <h4>Impacto potencial al desechar</h4>${materialLevel(assessment)}
         ${estimate ? `<h4>Posibles componentes y riesgos</h4>${estimateScenarios(estimate)}`
