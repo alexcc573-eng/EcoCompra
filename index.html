@@ -9475,7 +9475,9 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
       "mi.com","xiaomi.com","falabella.com.pe","mercadolibre.com.pe","ripley.com.pe","hiraoka.com.pe",
       "promart.pe","plazavea.com.pe","oechsle.pe","coolbox.pe","metro.pe","wong.pe","sodimac.com.pe","tottus.com.pe"
     ];
-    const requested = searchTokens(query).filter(token => !genericTerms.has(token) && !intentTerms.has(token));
+    const tokensOf = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().match(/[a-z0-9]+/g) || [];
+    const requested = tokensOf(query).filter(token => !genericTerms.has(token) && !intentTerms.has(token));
     const numeric = requested.filter(token => /\d/.test(token));
     const modelModifiers = requested.filter(token => modifiers.has(token));
     const brandTokens = requested.filter(token => !/\d/.test(token) && !modifiers.has(token));
@@ -9489,7 +9491,7 @@ function initShopping({ packagedAndroid, devices, media, commerce, openCompare, 
         const trusted = trustedRetailDomains.some(domain => host === domain || host.endsWith("." + domain));
         const productPath = /\/product\/|\/p\/|pmp\d+/i.test(url.pathname);
         if (!trusted || !productPath) return false;
-        const titleTokens = searchTokens(item.title || "");
+        const titleTokens = tokensOf(item.title || "");
         const accessoryWords = new Set(["funda","fundas","carcasa","carcasas","protector","protectores","case","cover","mica","lamina","cargador","adaptador","repuesto","estuche","almohadilla"]);
         const queryHasAccessory = requested.some(token => accessoryWords.has(token));
         if (!queryHasAccessory && titleTokens.some(token => accessoryWords.has(token))) return false;
