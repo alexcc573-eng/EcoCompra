@@ -91,6 +91,39 @@ test("excludes accessory listings from an exact device model search", () => {
   assert.equal(results.length, 0);
 });
 
+test("matches the exact POCO X8 Pro Max model and its storage variant", () => {
+  const product = {
+    id: "poco-x8-pro-max",
+    name: "POCO X8 Pro Max Negro 12GB 512GB",
+    brand: "POCO",
+    model: "X8 Pro Max",
+    category: "Celulares",
+    selectedStorageGb: 512,
+    specs: [{ key: "ram", value: 12, unit: "GB" }, { key: "storage", value: 512, unit: "GB" }],
+    offers: [offer()],
+    identifiers: { gtin: [] }
+  };
+  const results = rank("celular POCO X8 Pro Max 12GB 512GB", [product], { requireMatch: true });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, "poco-x8-pro-max");
+});
+
+test("supports broad product categories beyond phones and audio", () => {
+  const monitor = {
+    id: "lg-monitor",
+    name: "LG UltraGear 27 pulgadas",
+    brand: "LG",
+    model: "UltraGear 27",
+    category: "Monitores",
+    specs: [],
+    offers: [offer()],
+    identifiers: { gtin: [] }
+  };
+  const results = rank("monitor", [monitor], { requireMatch: true });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, "lg-monitor");
+});
+
 test("allows a relevant product listing to appear when the retailer has no published price", () => {
   const product = {
     id: "poco-no-price",
